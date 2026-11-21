@@ -41,6 +41,12 @@ enum class CaptureMethod {
 	COUNT
 };
 
+// Параметры показа фотографий. Изображения не проходят через захват окна: декодируются в собственном разрешении и сразу попадают в эффект-цепь;
+// плейлист, автолистание и ввод ведёт фронт, переключение кадра — ScalingRuntime::RequestPhotoFile.
+struct PhotoSessionOptions {
+	std::wstring firstFile;
+};
+
 enum class MultiMonitorUsage {
 	Closest,
 	Intersected,
@@ -636,6 +642,8 @@ struct ScalingOptions {
 	std::wstring scalingModeName;
 	std::vector<LiveScalingModeOption> availableScalingModes;
 	std::optional<OverlaySessionState> initialOverlayState;
+	// Показ фотографий. При наличии отключает путь захвата окна, используется PhotoFrameSource.
+	std::optional<PhotoSessionOptions> photoSession;
 	uint32_t flags = ScalingFlags::AdjustCursorSpeed;
 	Cropping cropping{};
 	HWND cropTargetChildHwnd = nullptr;

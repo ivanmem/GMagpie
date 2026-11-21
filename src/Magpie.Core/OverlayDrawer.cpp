@@ -1600,14 +1600,18 @@ bool OverlayDrawer::_DrawToolbar(uint32_t fps, int& itemId) noexcept {
 		bool parametersVisible = _isEffectParametersVisible;
 		drawToggleButton(parametersVisible, OverlayHelper::SegoeIcons::Parameters, parametersStr.c_str(), paramsDesc.empty() ? nullptr : paramsDesc.c_str());
 		if (parametersVisible != _isEffectParametersVisible) InvokeAction(OverlayAction::EffectParameters);
-		drawGroupDivider();
-		Renderer& renderer = ScalingWindow::Get().Renderer();
-		bool passThrough = renderer.IsPassThroughRequested();
-		const std::string comparisonTip = tooltip(L"Overlay_Toolbar_PassThrough", shortcuts.comparison);
-		const std::string compDesc = _GetResourceString(L"Overlay_Toolbar_PassThrough_Desc");
-		drawToggleButton(passThrough, OverlayHelper::SegoeIcons::View, comparisonTip.c_str(), compDesc.empty() ? nullptr : compDesc.c_str(), true);
-		if (passThrough != renderer.IsPassThroughRequested()) {
-			_pendingPassThroughToggle = passThrough;
+		// В фото-сессии сравнение (pass-through) невозможно, поэтому и кнопку
+		// не показываем: иначе клик «меняет картинку» без видимого смысла
+		if (!ScalingWindow::Get().Options().photoSession) {
+			drawGroupDivider();
+			Renderer& renderer = ScalingWindow::Get().Renderer();
+			bool passThrough = renderer.IsPassThroughRequested();
+			const std::string comparisonTip = tooltip(L"Overlay_Toolbar_PassThrough", shortcuts.comparison);
+			const std::string compDesc = _GetResourceString(L"Overlay_Toolbar_PassThrough_Desc");
+			drawToggleButton(passThrough, OverlayHelper::SegoeIcons::View, comparisonTip.c_str(), compDesc.empty() ? nullptr : compDesc.c_str(), true);
+			if (passThrough != renderer.IsPassThroughRequested()) {
+				_pendingPassThroughToggle = passThrough;
+			}
 		}
 #ifdef _DEBUG
 		ImGui::SameLine();

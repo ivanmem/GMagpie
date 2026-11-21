@@ -84,6 +84,12 @@ public:
 
 	bool Render() noexcept;
 	bool RenderOverlay() noexcept;
+
+	// В фото-сессии — перейти к следующей фотографии; в остальных режимах игнорируется
+	void RequestPhotoFile(std::wstring path) noexcept;
+
+	// В фото-сессии — намёк заранее декодировать следующую фотографию; в остальных режимах игнорируется
+	void RequestPhotoPrefetch(std::wstring path) noexcept;
 	bool RenderNextDLSSFGFrame() noexcept;
 	bool HasPendingDLSSFGFrame() const noexcept { return !_dlssFgFrameJobs.empty(); }
 	bool HasPendingFrontendRender() const noexcept { return _frontendRenderPending; }
