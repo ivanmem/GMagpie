@@ -236,7 +236,7 @@
 						ItemsSource="{x:Bind ViewModel.CaptureMethods, Mode=OneTime}"
 						SelectedIndex="{x:Bind ViewModel.CaptureMethod, Mode=TwoWay}"/>
 				</local:SettingsCard>
-				<muxc:InfoBar x:Uid="Profile_General_DesktopDuplicationWarning"
+				<muxc:InfoBar x:Uid="Profile_General_DesktopDuplicationWarning" Visibility="Collapsed"
 					IsClosable="False"
 					IsOpen="{x:Bind ViewModel.IsCaptureMethodDesktopDuplication, Mode=OneWay}"
 					Severity="Warning"/>
@@ -848,7 +848,7 @@
 				<local:SettingsCard x:Name="LaunchParametersSettingsCard"
 					ContentAlignment="Vertical"
 					HorizontalContentAlignment="Stretch"
-					x:Uid="Profile_Advanced_LaunchParameters"
+					x:Uid="Profile_Advanced_LaunchParameters" Visibility="Collapsed"
 					x:Load="{x:Bind ViewModel.IsNotDefaultProfile, Mode=OneTime}"
 					IsWrapEnabled="True">
 					<local:SettingsCard.HeaderIcon>
