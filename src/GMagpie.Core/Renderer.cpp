@@ -5511,7 +5511,9 @@ bool Renderer::_ReleaseNgxConsumers() noexcept {
 void Renderer::_UpdateDestRect() noexcept {
 	const auto& scaling = ScalingWindow::Get();
 	const RECT& rendererRect = scaling.RendererRect();
-	const DestAlignment alignment = scaling.Options().destAlignment;
+	// Фото всегда вписывается по центру: настройка выравнивания относится к обычному масштабированию
+	const DestAlignment alignment = scaling.Options().photoSession ?
+		DestAlignment::Center : scaling.Options().destAlignment;
 
 	LONG destWidth;
 	LONG destHeight;
