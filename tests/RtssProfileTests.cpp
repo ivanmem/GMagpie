@@ -3,7 +3,7 @@
 #include <stdexcept>
 #include <string_view>
 
-using namespace Magpie;
+using namespace GMagpie;
 
 namespace {
 unsigned checks = 0;

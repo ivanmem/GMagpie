@@ -14,7 +14,7 @@
 #include <cmath>
 #include <stdexcept>
 
-using namespace Magpie;
+using namespace GMagpie;
 constexpr uint64_t CAPTURE_SESSION = 1001;
 static winrt::com_ptr<ID3D11InfoQueue> messages11;
 static winrt::com_ptr<ID3D12InfoQueue> messages12;

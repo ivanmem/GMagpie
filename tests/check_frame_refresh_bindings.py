@@ -11,8 +11,8 @@ def read(path):
     return (repo / path).read_text(encoding="utf-8-sig")
 
 x = "{http://schemas.microsoft.com/winfx/2006/xaml}"
-local = "{using:Magpie}"
-profile = ET.fromstring(read("src/Magpie/ProfilePage.xaml"))
+local = "{using:GMagpie}"
+profile = ET.fromstring(read("src/GMagpie/ProfilePage.xaml"))
 group = next(n for n in profile.iter() if n.get(x + "Name") == "FrameRefreshGroup")
 uids = {n.get(x + "Uid"): n for n in group.iter() if n.get(x + "Uid")}
 sections = [n for n in group if n.tag in (local+"SettingsExpander", local+"SettingsCard")]
@@ -58,26 +58,26 @@ launch = page_uids["Profile_Advanced_LaunchParameters"]
 assert launch.get("ContentAlignment") == "Vertical" and "IsNotDefaultProfile" in launch.get(x+"Load", "")
 assert page_uids["Profile_SourceWindow_CaptureTitleBar"].get("IsEnabled") == "{x:Bind ViewModel.CanCaptureTitleBar, Mode=OneWay}"
 assert "ShowMultimonitorSettings" in page_uids["Profile_General_Multimonitor"].get("Visibility", "")
-page_cpp = read("src/Magpie/ProfilePage.cpp")
+page_cpp = read("src/GMagpie/ProfilePage.cpp")
 assert "SettingsCardContentMinWidth" not in page_cpp, "scale selection must not restore the old global width"
 assert "ControlHelper::NumberBox_Loaded(sender)" in page_cpp and "ControlHelper::ComboBox_DropDownOpened(sender)" in page_cpp
-home = read("src/Magpie/HomePage.xaml")
+home = read("src/GMagpie/HomePage.xaml")
 assert "MinFrameRateIndex" not in home and "DefaultFrameRefreshSummary" not in home and "EditDefaultFrameRefresh" not in home
-assert "Profile_Cursor_Refresh" not in read("src/Magpie/ProfilePage.xaml")
-assert "Profile_Performance_FrameRateLimiter" not in read("src/Magpie/ProfilePage.xaml")
-idl = read("src/Magpie/ProfileViewModel.idl")
-header = read("src/Magpie/ProfileViewModel.h")
-vm = read("src/Magpie/ProfileViewModel.cpp")
+assert "Profile_Cursor_Refresh" not in read("src/GMagpie/ProfilePage.xaml")
+assert "Profile_Performance_FrameRateLimiter" not in read("src/GMagpie/ProfilePage.xaml")
+idl = read("src/GMagpie/ProfileViewModel.idl")
+header = read("src/GMagpie/ProfileViewModel.h")
+vm = read("src/GMagpie/ProfileViewModel.cpp")
 names = set(re.findall(r"ViewModel\.([A-Za-z]+)", ET.tostring(group, encoding="unicode")))
 for name in names:
     assert name in idl and name in header and "ProfileViewModel::" + name + "(" in vm, name
     if name not in ("ResetFrameRefresh", "RetryRtss", "OpenSettingsRtss"):
         assert f'L"{name}"' in vm, name
-fallback_root = ET.fromstring(read("src/Magpie/Resources.language-en-US.resw"))
+fallback_root = ET.fromstring(read("src/GMagpie/Resources.language-en-US.resw"))
 fallback = {n.get("name"): n.findtext("value") for n in fallback_root.findall("data")}
-for file in (repo / "src/Magpie").glob("Resources.language-*.resw"):
+for file in (repo / "src/GMagpie").glob("Resources.language-*.resw"):
     lang = file.stem.removeprefix("Resources.language-")
-    root = ET.fromstring(read(f"src/Magpie/Resources.language-{lang}.resw"))
+    root = ET.fromstring(read(f"src/GMagpie/Resources.language-{lang}.resw"))
     resources = {n.get("name"): n.findtext("value") for n in root.findall("data")}
     assert len(resources) == len(root.findall("data")), lang
     resources = fallback | resources
@@ -98,21 +98,21 @@ for file in (repo / "src/Magpie").glob("Resources.language-*.resw"):
             assert resources[uid + "_Input.[using:Windows.UI.Xaml.Automation]AutomationProperties.Name" if not uid.endswith("_Input") else uid + ".[using:Windows.UI.Xaml.Automation]AutomationProperties.Name"], (lang, uid)
         else:
             assert resources.get(uid + ".Content") or resources.get(uid + ".Text") or resources.get(uid + ".Header"), (lang, uid)
-renderer = read("src/Magpie.Core/Renderer.cpp")
+renderer = read("src/GGMagpie.Core/Renderer.cpp")
 assert re.search(r"const bool paced = frontEdgePacing &&\s+\(\(!stableBaseOnly && IsContentUpdate\(updateReason\)\)\s*\|\|\s*\(stableBaseOnly && idleRedraw && vrrCaptureRefresh\)\);", renderer)
 assert re.search(r"else if \(!stableBaseOnly && !frontEdgePacing\) \{\s+_frontEdgeClock\.Reset\(\);", renderer)
 assert re.search(r"if \(submitted && \(contentFrame \|\| \(stableBaseOnly && idleRedraw && _UsesVrrCaptureRefresh\(\)\)\) &&\s+ActiveFrameSyncBackend\(\) == FrameSyncBackend::FrontEdge", renderer)
 assert re.search(r"!stableBaseOnly && _frontendPresentedBaseValid && overlayPending &&\s+_FrontendRender\(false, sharedTextureSlot, nullptr, true\);", renderer)
-window = read("src/Magpie.Core/ScalingWindow.cpp")
-service = read("src/Magpie/ScalingService.cpp")
+window = read("src/GGMagpie.Core/ScalingWindow.cpp")
+service = read("src/GMagpie/ScalingService.cpp")
 assert "ApplyFrameRefreshSettings(_options, frameRefresh, _options.isSimpleFrameRefresh)" in window
 assert "ApplyFrameRefreshSettings(options, profile.frameRefresh, false)" in service
-settings = read("src/Magpie/AppSettings.cpp")
+settings = read("src/GMagpie/AppSettings.cpp")
 assert "_LoadProfile(defaultProfileObj, _defaultProfile, true, legacyDefaults);" in settings
 assert "_LoadProfile(profileObj, rule, false, legacyDefaults)" in settings
 assert "MergeFrameRefreshSettings(mergedFrameRefresh, request.previousFrameRefresh, request.frameRefresh)" in service
 assert "FindProfileByIdentity" in service and "scalingRunId" in service
-overlay = read("src/Magpie.Core/OverlayDrawer.cpp")
+overlay = read("src/GGMagpie.Core/OverlayDrawer.cpp")
 assert "FrameRefresh_Mode" not in overlay, "Toolbar must not expose the global mode selector"
 assert "FrameRefresh_Cursor/Header" not in overlay and "FrameRefresh_Idle/Header" not in overlay
 assert 'L"FrameRefresh_Source/Content", L"FrameRefresh_Custom/Content"' in overlay

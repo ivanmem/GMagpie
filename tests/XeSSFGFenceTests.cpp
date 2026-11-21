@@ -7,7 +7,7 @@
 #include <stdexcept>
 #include <thread>
 
-namespace Magpie {
+namespace GMagpie {
 struct TestEvent {
     HANDLE value = CreateEventW(nullptr, FALSE, FALSE, nullptr);
     TestEvent() { if (!value) throw std::runtime_error("CreateEvent failed"); }
@@ -54,7 +54,7 @@ static void Require(bool condition, const char* message) {
 }
 
 int main() try {
-    using namespace Magpie;
+    using namespace GMagpie;
     using Action = TestFence::Action;
     const auto healthyDevice = []() noexcept -> HRESULT { return S_OK; };
 

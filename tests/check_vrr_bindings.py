@@ -1,4 +1,4 @@
-"""Check VRR integration boundaries without compiling or running Magpie.
+"""Check VRR integration boundaries without compiling or running GMagpie.
 
 These source/XML checks do not establish C++ compilation, driver behavior,
 hardware eligibility, G-SYNC activation, input behavior, or performance.
@@ -14,7 +14,7 @@ def read(path):
     return (repo / path).read_text(encoding="utf-8-sig")
 
 
-xaml = ET.fromstring(read("src/Magpie/ProfilePage.xaml"))
+xaml = ET.fromstring(read("src/GMagpie/ProfilePage.xaml"))
 x = "{http://schemas.microsoft.com/winfx/2006/xaml}"
 group = next(node for node in xaml.iter() if node.get(x + "Name") == "FrameRefreshGroup")
 sync_card = next(node for node in group if node.get(x + "Uid") == "FrameRefresh_SyncMode")
@@ -39,26 +39,26 @@ assert "GraphicsCardSettingsCard" in render_perf_names
 assert "Profile_RenderPerformance_GpuPriority" in render_perf_uids
 assert "Profile_RenderPerformance_CpuPriority" in render_perf_uids
 assert "Profile_Advanced_DisableDirectFlip" in render_perf_uids
-idl = read("src/Magpie/ProfileViewModel.idl")
+idl = read("src/GMagpie/ProfileViewModel.idl")
 assert "Boolean IsVRREnabled;" in idl
 assert "Int32 SyncModeIndex;" in idl
 assert "Int32 TargetFrameQueueIndex;" in idl
 assert "Int32 GpuPriorityIndex;" in idl
 assert "Int32 CpuPriorityIndex;" in idl
-assert "_data->frameRefresh.vrrEnabled" in read("src/Magpie/ProfileViewModel.cpp")
-model = read("src/Magpie.Core/include/FrameRefreshSettings.h")
+assert "_data->frameRefresh.vrrEnabled" in read("src/GMagpie/ProfileViewModel.cpp")
+model = read("src/GGMagpie.Core/include/FrameRefreshSettings.h")
 assert "bool vrrEnabled = false;" in model
 assert "MERGE_REFRESH(vrrEnabled)" in model
 assert "options.isVRREnabled = effective.vrrEnabled;" in model
-serialization = read("src/Magpie/ProfileFrameRefresh.h")
+serialization = read("src/GMagpie/ProfileFrameRefresh.h")
 assert 'boolean("vrrEnabled", result.vrrEnabled);' in serialization
 assert 'writer.Key("vrrEnabled"); writer.Bool(s.vrrEnabled);' in serialization
 assert '"vrr"' not in serialization, "Dormant global field was migrated"
-service = read("src/Magpie/ScalingService.cpp")
+service = read("src/GMagpie/ScalingService.cpp")
 assert "options.isVRREnabled = false;" not in service
 assert "ApplyFrameRefreshSettings(options, profile.frameRefresh, false)" in service
 for lang in ("en-US", "zh-Hans", "zh-Hant"):
-    nodes = ET.fromstring(read(f"src/Magpie/Resources.language-{lang}.resw")).findall("data")
+    nodes = ET.fromstring(read(f"src/GMagpie/Resources.language-{lang}.resw")).findall("data")
     values = {node.get("name"): node.findtext("value") for node in nodes}
     assert len(nodes) == len(values), f"Duplicate resources: {lang}"
     for key in (
@@ -87,8 +87,8 @@ def strip_cpp_comments(text):
 
 
 for name in ("AdaptivePresenter", "XeSSFGPresenter"):
-    source = read(f"src/Magpie.Core/{name}.cpp")
-    combined = source if name == "AdaptivePresenter" else (source + "\n" + read("src/Magpie.Core/XeSSFGWorker.cpp"))
+    source = read(f"src/GGMagpie.Core/{name}.cpp")
+    combined = source if name == "AdaptivePresenter" else (source + "\n" + read("src/GGMagpie.Core/XeSSFGWorker.cpp"))
     combined_code = strip_cpp_comments(combined)
     assert "_vrr.CreationFlags()" in combined and "_vrr.ResizeFlags()" in combined
     assert ("_PresentWithVRR(" in combined or
@@ -101,26 +101,26 @@ for name in ("AdaptivePresenter", "XeSSFGPresenter"):
         # XeSS-FG proxy swap chain in XeSSFGWorker.cpp intentionally omits WaitLat1
         # to avoid DWM throughput halving on libxess_fg 1.3.1.78, while
         # XeSSFGPresenter delegates UI/cursor to True-Dormant IndependentOverlayLayer.
-        worker_code = strip_cpp_comments(read("src/Magpie.Core/XeSSFGWorker.cpp"))
+        worker_code = strip_cpp_comments(read("src/GGMagpie.Core/XeSSFGWorker.cpp"))
         assert "DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT" not in worker_code
         assert "IndependentOverlayLayer" in strip_cpp_comments(source)
-        overlay_code = strip_cpp_comments(read("src/Magpie.Core/IndependentOverlayLayer.cpp"))
-        overlay_hdr = strip_cpp_comments(read("src/Magpie.Core/IndependentOverlayLayer.h"))
+        overlay_code = strip_cpp_comments(read("src/GGMagpie.Core/IndependentOverlayLayer.cpp"))
+        overlay_hdr = strip_cpp_comments(read("src/GGMagpie.Core/IndependentOverlayLayer.h"))
         assert "CreateVirtualSurface(" in overlay_code
         assert "CreateSwapChain" not in overlay_code and "IDXGISwapChain" not in overlay_hdr
     assert "DXGI_PRESENT_ALLOW_TEARING" not in combined_code, "Presenter bypasses shared policy"
     assert not re.search(r"\.Flags\s*=.*isVRREnabled", combined_code), "Mutable request used as immutable swap-chain flags"
-base = read("src/Magpie.Core/PresenterBase.cpp")
+base = read("src/GGMagpie.Core/PresenterBase.cpp")
 assert "flags && hr == DXGI_ERROR_INVALID_CALL" in base
 assert "_vrr.RejectPresent();" in base
 assert "active=unknown vendorCompatibilityRequested=" in base
-xess = read("src/Magpie.Core/XeSSFGPresenter.cpp")
+xess = read("src/GGMagpie.Core/XeSSFGPresenter.cpp")
 assert "_PrepareAsyncVRRPresent()" in xess and "_CompleteAsyncVRRPresent(" in xess
-assert "_PresentWithVRR(_dxgiSwapChain.get(), true)" in read("src/Magpie.Core/AdaptivePresenter.cpp")
+assert "_PresentWithVRR(_dxgiSwapChain.get(), true)" in read("src/GGMagpie.Core/AdaptivePresenter.cpp")
 
 ns = "{http://schemas.microsoft.com/developer/msbuild/2003}"
-project = ET.fromstring(read("src/Magpie.Core/Magpie.Core.vcxproj"))
-filters = ET.fromstring(read("src/Magpie.Core/Magpie.Core.vcxproj.filters"))
+project = ET.fromstring(read("src/GGMagpie.Core/GGMagpie.Core.vcxproj"))
+filters = ET.fromstring(read("src/GGMagpie.Core/GGMagpie.Core.vcxproj.filters"))
 for root in (project, filters):
     assert sum(node.get("Include") == "VRRPresentationPolicy.h" for node in root.iter(ns + "ClInclude")) == 1
 

@@ -1,0 +1,41 @@
+namespace GMagpie {
+	runtimeclass HomeViewModel : Windows.UI.Xaml.Data.INotifyPropertyChanged {
+		Boolean ShowDlssNrStatus { get; };
+		String DlssNrStatusSummary { get; };
+		void OpenDlssNrEffects();
+		Boolean ShowRecentIssue;
+		String RecentIssueSummary { get; };
+		Microsoft.UI.Xaml.Controls.InfoBarSeverity RecentIssueSeverity { get; };
+		Boolean HasRecentIssueAction { get; };
+		String RecentIssueActionText { get; };
+		Boolean ShowIssueHistory { get; };
+		void InvokeRecentIssueAction();
+		void ShowRecentIssueDetails();
+		Boolean ShowUpdateCard;
+		String UpdateCardTitle { get; };
+		Boolean IsAutoCheckForUpdates;
+		void ReleaseNotes();
+		void RemindMeLater();
+
+		String TimerDescription { get; };
+		Boolean IsTimerOn { get; };
+		Double TimerProgressRingValue { get; };
+		String TimerLabelText { get; };
+		Boolean IsNotRunning { get; };
+		UInt32 Delay;
+		String DelayText { get; };
+
+		String TimerButtonText(Boolean windowedMode);
+		String TimerButtonTooltip(Boolean windowedMode);
+		void ToggleTimerFullscreen();
+		void ToggleTimerWindowed();
+
+		Double GalleryInterval;
+		void PickGalleryFolder();
+		void ResumeGallery();
+		void StopGallery();
+		Boolean HasGalleryResume { get; };
+		String GalleryResumeInfo { get; };
+		String GalleryProgressText { get; };
+	}
+}

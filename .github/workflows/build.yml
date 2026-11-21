@@ -2,9 +2,9 @@ name: build
 
 on:
   push:
-    paths: [ '.github/workflows/build.yml', 'Magpie.slnx', '*.props', 'README*.md', 'version.json', 'scripts/**', 'src/**', 'tests/**', 'docs/**', 'presets/**', 'conan-locks/**' ]
+    paths: [ '.github/workflows/build.yml', 'GMagpie.slnx', '*.props', 'README*.md', 'version.json', 'scripts/**', 'src/**', 'tests/**', 'docs/**', 'presets/**', 'conan-locks/**' ]
   pull_request:
-    paths: [ '.github/workflows/build.yml', 'Magpie.slnx', '*.props', 'README*.md', 'version.json', 'scripts/**', 'src/**', 'tests/**', 'docs/**', 'presets/**', 'conan-locks/**' ]
+    paths: [ '.github/workflows/build.yml', 'GMagpie.slnx', '*.props', 'README*.md', 'version.json', 'scripts/**', 'src/**', 'tests/**', 'docs/**', 'presets/**', 'conan-locks/**' ]
 
 env:
   CONAN_VERSION: '2.30.0'
@@ -70,5 +70,5 @@ jobs:
     - name: Store build
       uses: actions/upload-artifact@v7
       with: 
-          name: Magpie-dev-${{ steps.hash.outputs.sha_short }}-${{ matrix.compiler }}-${{ matrix.platform }}
+          name: GMagpie-dev-${{ steps.hash.outputs.sha_short }}-${{ matrix.compiler }}-${{ matrix.platform }}
           path: ./publish/${{ matrix.platform }}

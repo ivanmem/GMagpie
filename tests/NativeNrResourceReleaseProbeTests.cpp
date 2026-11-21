@@ -25,7 +25,7 @@
 #include <type_traits>
 #include <vector>
 
-namespace FT = Magpie::FrameTrace;
+namespace FT = GMagpie::FrameTrace;
 namespace AllocationFailure {
 thread_local int after = -1;
 thread_local bool observed = false;
@@ -107,7 +107,7 @@ template<class... Args> Observed::Log format(const char*, Args... args) {
     }
 }
 }
-namespace Magpie {
+namespace GMagpie {
 struct Logger {
     static Logger& Get() { static Logger logger; return logger; }
     void Info(const Observed::Log& log) {
@@ -134,7 +134,7 @@ static void SetEvaluateParametersUnsafe(DLSSNRFilter::Impl& impl, const DLSSNRSe
 }
 #include "NativeNrParametersWrapper.inl"
 }
-namespace Magpie::FrameTrace {
+namespace GGMagpie::FrameTrace {
 bool NativeNrStagesEnabled() noexcept { return Observed::enabled; }
 int64_t Tick() noexcept { LARGE_INTEGER tick{}; QueryPerformanceCounter(&tick); return tick.QuadPart; }
 void Record(Event event, int64_t, int64_t, uint64_t frame, int64_t stage, int64_t pass) noexcept {
@@ -142,7 +142,7 @@ void Record(Event event, int64_t, int64_t, uint64_t frame, int64_t stage, int64_
     Observed::events.push_back({event,frame,stage,pass,GetCurrentThreadId()});
 }
 }
-static_assert(std::is_convertible_v<decltype(&Magpie::NrResourceReleaseCallback), PFN_NVSDK_NGX_ResourceReleaseCallback>);
+static_assert(std::is_convertible_v<decltype(&GMagpie::NrResourceReleaseCallback), PFN_NVSDK_NGX_ResourceReleaseCallback>);
 
 struct Counts {
     std::atomic_uint addRefs = 0, releases = 0;
@@ -151,7 +151,7 @@ struct Counts {
     HANDLE entered = nullptr, permit = nullptr;
     bool* deviceAlive = nullptr;
     bool releasedBeforeDeviceTeardown = true, permitSucceeded = true;
-    Magpie::NrResourceReleaseContext atRelease;
+    GMagpie::NrResourceReleaseContext atRelease;
 };
 class Resource final : public IUnknown {
 public:
@@ -160,7 +160,7 @@ public:
     ULONG STDMETHODCALLTYPE AddRef() override { ++_counts.addRefs; return ++_refs; }
     ULONG STDMETHODCALLTYPE Release() override {
         ++_counts.releases;
-        _counts.atRelease = Magpie::g_nrResourceReleaseContext;
+        _counts.atRelease = GMagpie::g_nrResourceReleaseContext;
         _counts.releaseThread = GetCurrentThreadId();
         if (_counts.entered) SetEvent(_counts.entered);
         if (_counts.permit) _counts.permitSucceeded = WaitForSingleObject(_counts.permit, 5000) == WAIT_OBJECT_0;
@@ -283,14 +283,14 @@ static winrt::com_ptr<Fence> MakeFence(uint64_t completed=1) {
 static void Gate() {
     for (const auto* option : {L"",L"0",L"01",L"true",L"1 "}) {
         SetEnvironmentVariableW(L"MAGPIE_DIAG_NR_RELEASE_CALLBACK", option);
-        Require(!Magpie::NrSynchronousReleaseRequested(true), "Probe must require exact opt-in");
+        Require(!GMagpie::NrSynchronousReleaseRequested(true), "Probe must require exact opt-in");
     }
     SetEnvironmentVariableW(L"MAGPIE_DIAG_NR_RELEASE_CALLBACK", L"1");
-    Require(!Magpie::NrSynchronousReleaseRequested(false), "Probe must not apply to non-signed backends");
+    Require(!GMagpie::NrSynchronousReleaseRequested(false), "Probe must not apply to non-signed backends");
     Observed::enabled = false;
-    Require(!Magpie::NrSynchronousReleaseRequested(true), "Probe must not apply without fine stages");
+    Require(!GMagpie::NrSynchronousReleaseRequested(true), "Probe must not apply without fine stages");
     Observed::enabled = true;
-    Require(Magpie::NrSynchronousReleaseRequested(true), "Signed NR/fine-stage/exact opt-in must enable the probe");
+    Require(GMagpie::NrSynchronousReleaseRequested(true), "Signed NR/fine-stage/exact opt-in must enable the probe");
     SetEnvironmentVariableW(L"MAGPIE_DIAG_NR_RELEASE_CALLBACK", nullptr);
 }
 
@@ -299,15 +299,15 @@ static void DirectReleaseAndAttribution() {
     int owner = 0;
     auto* resource = new Resource(counts);
     const auto pointer = reinterpret_cast<uintptr_t>(resource);
-    const auto previous = Magpie::g_nrResourceReleaseCalls.load();
+    const auto previous = GMagpie::g_nrResourceReleaseCalls.load();
     {
-        Magpie::NrResourceReleaseScope scope(&owner, 1189, 2, "evaluate");
-        Magpie::NrResourceReleaseCallback(resource);
+        GMagpie::NrResourceReleaseScope scope(&owner, 1189, 2, "evaluate");
+        GMagpie::NrResourceReleaseCallback(resource);
         Require(counts.destroyed, "Probe must finish synchronous destruction before returning");
     }
     Require(counts.addRefs == 0 && counts.releases == 1 && counts.atRelease.owner == &owner &&
         counts.atRelease.frame == 1189 && counts.atRelease.pass == 2, "Probe must transfer no reference or owner");
-    Require(Magpie::g_nrResourceReleaseContext.owner == nullptr, "Owner context must restore after the API call");
+    Require(GMagpie::g_nrResourceReleaseContext.owner == nullptr, "Owner context must restore after the API call");
     const auto& log = Observed::logs.back();
     Require(log.call == previous + 1 && log.owner == reinterpret_cast<uintptr_t>(&owner) && log.frame == 1189 &&
         log.pass == 2 && std::string(log.phase) == "evaluate" && log.thread == GetCurrentThreadId() &&
@@ -322,16 +322,16 @@ static void DirectReleaseAndAttribution() {
 
 static void NestedAndOtherThread() {
     int first = 0, second = 0;
-    Magpie::NrResourceReleaseOwner queue;
+    GMagpie::NrResourceReleaseOwner queue;
     Require(queue.Start(), "Cannot start the native release owner");
-    Magpie::NrResourceReleaseBatch batch(&queue);
+    GMagpie::NrResourceReleaseBatch batch(&queue);
     {
-        Magpie::NrResourceReleaseScope outer(&first, 10, 1, "evaluate", &batch, true);
-        { Magpie::NrResourceReleaseScope inner(&second, 20, 2, "feature-release");
-          Require(Magpie::g_nrResourceReleaseContext.owner == &second, "Nested SDK owner must become current"); }
-        Require(Magpie::g_nrResourceReleaseContext.owner == &first, "Nested SDK owner must restore");
+        GMagpie::NrResourceReleaseScope outer(&first, 10, 1, "evaluate", &batch, true);
+        { GMagpie::NrResourceReleaseScope inner(&second, 20, 2, "feature-release");
+          Require(GMagpie::g_nrResourceReleaseContext.owner == &second, "Nested SDK owner must become current"); }
+        Require(GMagpie::g_nrResourceReleaseContext.owner == &first, "Nested SDK owner must restore");
         Counts counts;
-        std::thread worker([&] { Magpie::NrResourceReleaseCallback(new Resource(counts)); });
+        std::thread worker([&] { GMagpie::NrResourceReleaseCallback(new Resource(counts)); });
         worker.join();
         Require(counts.releases == 1 && counts.destroyed && counts.atRelease.owner == nullptr &&
             counts.atRelease.frame == 0 && counts.atRelease.pass == 0, "SDK worker must remain explicitly unbound");
@@ -344,7 +344,7 @@ static void NestedAndOtherThread() {
 }
 
 static void OriginalReferenceAndGuardIndependence() {
-    Magpie::NrResourceReleaseOwner owner;
+    GMagpie::NrResourceReleaseOwner owner;
     Require(owner.Start(), "Cannot start the native release owner");
     bool deviceAlive = true;
     Counts counts;
@@ -354,12 +354,12 @@ static void OriginalReferenceAndGuardIndependence() {
     Require(counts.entered && counts.permit, "Cannot create release barrier events");
     int featureOwner = 0;
     auto fence = MakeFence();
-    Magpie::NrResourceReleaseBatch batch(&owner);
+    GMagpie::NrResourceReleaseBatch batch(&owner);
     bool enteredWhileGuardHeld = false;
     DWORD seh = 0;
-    const auto submitted = Magpie::NgxRuntimeGuard::Invoke([&] {
-        Magpie::NrResourceReleaseScope call(&featureOwner,1201,1,"evaluate",&batch,true);
-        Magpie::NrResourceReleaseCallback(new Resource(counts));
+    const auto submitted = GMagpie::NgxRuntimeGuard::Invoke([&] {
+        GMagpie::NrResourceReleaseScope call(&featureOwner,1201,1,"evaluate",&batch,true);
+        GMagpie::NrResourceReleaseCallback(new Resource(counts));
         Require(batch.Submit(fence.get(),1),"A submitted fence must transfer the job-local references");
         // A worker that also takes the NGX lock cannot enter Release here.
         enteredWhileGuardHeld = WaitForSingleObject(counts.entered,1000) == WAIT_OBJECT_0;
@@ -392,26 +392,26 @@ static void OriginalReferenceAndGuardIndependence() {
 
 static void StopAndFailureFallback() {
     int featureOwner = 0;
-    Magpie::NrResourceReleaseOwner unavailable;
-    Magpie::NrResourceReleaseBatch unavailableBatch(&unavailable);
+    GMagpie::NrResourceReleaseOwner unavailable;
+    GMagpie::NrResourceReleaseBatch unavailableBatch(&unavailable);
     Counts fallback;
     {
-        Magpie::NrResourceReleaseScope call(&featureOwner,2,1,"evaluate",&unavailableBatch,true);
-        Magpie::NrResourceReleaseCallback(new Resource(fallback));
+        GMagpie::NrResourceReleaseScope call(&featureOwner,2,1,"evaluate",&unavailableBatch,true);
+        GMagpie::NrResourceReleaseCallback(new Resource(fallback));
     }
     Require(fallback.releases == 1 && fallback.destroyed && fallback.releaseThread == GetCurrentThreadId() &&
         unavailable.Drain().fallback == 1, "An unavailable owner must leave the original reference for synchronous release");
 
-    Magpie::NrResourceReleaseOwner owner;
+    GMagpie::NrResourceReleaseOwner owner;
     Require(owner.Start(), "Cannot start release owner for stop test");
     auto fence=MakeFence();
-    Magpie::NrResourceReleaseBatch batch(&owner);
+    GMagpie::NrResourceReleaseBatch batch(&owner);
     Counts pending;
     pending.entered = CreateEventW(nullptr,TRUE,FALSE,nullptr);
     pending.permit = CreateEventW(nullptr,TRUE,FALSE,nullptr);
     {
-        Magpie::NrResourceReleaseScope call(&featureOwner,3,1,"evaluate",&batch,true);
-        Magpie::NrResourceReleaseCallback(new Resource(pending));
+        GMagpie::NrResourceReleaseScope call(&featureOwner,3,1,"evaluate",&batch,true);
+        GMagpie::NrResourceReleaseCallback(new Resource(pending));
     }
     Require(batch.Submit(fence.get(),1),"Cannot submit the stop fixture's retired references");
     const bool workerEntered = WaitForSingleObject(pending.entered,1000) == WAIT_OBJECT_0;
@@ -425,20 +425,20 @@ static void StopAndFailureFallback() {
         "Stop must finish accepted work and join the worker before closing the owner");
     Counts late;
     {
-        Magpie::NrResourceReleaseScope call(&featureOwner,4,1,"evaluate",&batch,true);
-        Magpie::NrResourceReleaseCallback(new Resource(late));
+        GMagpie::NrResourceReleaseScope call(&featureOwner,4,1,"evaluate",&batch,true);
+        GMagpie::NrResourceReleaseCallback(new Resource(late));
     }
     Require(late.releases == 1 && late.destroyed && late.releaseThread == GetCurrentThreadId(),
         "A callback after owner closure must synchronously consume its reference once");
 
-    Magpie::NrResourceReleaseOwner logging;
+    GMagpie::NrResourceReleaseOwner logging;
     Require(logging.Start(), "Cannot start release owner for logging failure test");
-    Magpie::NrResourceReleaseBatch loggingBatch(&logging);
+    GMagpie::NrResourceReleaseBatch loggingBatch(&logging);
     Counts released;
     Observed::throwLog = true;
     {
-        Magpie::NrResourceReleaseScope call(&featureOwner,5,1,"evaluate",&loggingBatch,true);
-        Magpie::NrResourceReleaseCallback(new Resource(released));
+        GMagpie::NrResourceReleaseScope call(&featureOwner,5,1,"evaluate",&loggingBatch,true);
+        GMagpie::NrResourceReleaseCallback(new Resource(released));
     }
     Require(loggingBatch.Submit(fence.get(),1),"Cannot submit the logging failure fixture");
     const auto stats = logging.Drain();
@@ -452,33 +452,33 @@ static void FactoryFailureAndDefaultPolicy() {
     for (int failAfter : {0,1,2,3}) {
         AllocationFailure::observed = false;
         AllocationFailure::after = failAfter;
-        auto unavailable = Magpie::CreateNrResourceReleaseOwner();
+        auto unavailable = GMagpie::CreateNrResourceReleaseOwner();
         AllocationFailure::after = -1;
         Require(AllocationFailure::observed && !unavailable,
             "Owner allocation/initialization failure must be contained by its noexcept factory");
         Counts fallback;
         int featureOwner = 0;
-        Magpie::NrResourceReleaseBatch batch(unavailable.get());
+        GMagpie::NrResourceReleaseBatch batch(unavailable.get());
         {
-            Magpie::NrResourceReleaseScope call(&featureOwner,6,1,"evaluate",&batch,true);
-            Magpie::NrResourceReleaseCallback(new Resource(fallback));
+            GMagpie::NrResourceReleaseScope call(&featureOwner,6,1,"evaluate",&batch,true);
+            GMagpie::NrResourceReleaseCallback(new Resource(fallback));
         }
         Require(fallback.releases == 1 && fallback.destroyed && fallback.releaseThread == GetCurrentThreadId() &&
-            !Magpie::NgxRuntimeGuard::IsFaulted(), "Missing owner must preserve synchronous Release without faulting NGX");
+            !GMagpie::NgxRuntimeGuard::IsFaulted(), "Missing owner must preserve synchronous Release without faulting NGX");
     }
 
     Observed::enabled = false;
-    Magpie::g_nrReleaseDiagnostics = false;
+    GMagpie::g_nrReleaseDiagnostics = false;
     const auto logs = Observed::logs.size(), events = Observed::events.size();
-    auto owner = Magpie::CreateNrResourceReleaseOwner();
+    auto owner = GMagpie::CreateNrResourceReleaseOwner();
     Require(bool(owner), "Default owner creation failed");
     Counts deferred;
     int featureOwner = 0;
     auto fence=MakeFence();
-    Magpie::NrResourceReleaseBatch batch(owner.get());
+    GMagpie::NrResourceReleaseBatch batch(owner.get());
     {
-        Magpie::NrResourceReleaseScope call(&featureOwner,7,1,"evaluate",&batch,true);
-        Magpie::NrResourceReleaseCallback(new Resource(deferred));
+        GMagpie::NrResourceReleaseScope call(&featureOwner,7,1,"evaluate",&batch,true);
+        GMagpie::NrResourceReleaseCallback(new Resource(deferred));
     }
     Require(batch.Submit(fence.get(),1),"Cannot submit the default-policy fixture");
     const auto stats = owner->Drain();
@@ -488,29 +488,29 @@ static void FactoryFailureAndDefaultPolicy() {
         Observed::logs.size() == logs && Observed::events.size() == events,
         "Formal deferred policy must work without trace, fine stages or the diagnostic environment");
     Observed::enabled = true;
-    Magpie::g_nrReleaseDiagnostics = true;
+    GMagpie::g_nrReleaseDiagnostics = true;
 }
 
 static void ParameterWrapperNeverQueues() {
-    auto owner = Magpie::CreateNrResourceReleaseOwner();
+    auto owner = GMagpie::CreateNrResourceReleaseOwner();
     Require(bool(owner), "Cannot create a release owner for parameter scope test");
     Counts counts;
-    Magpie::DLSSNRFilter::Impl impl{new Resource(counts)};
+    GMagpie::DLSSNRFilter::Impl impl{new Resource(counts)};
     DWORD seh = 123;
     int featureOwner = 0;
-    Magpie::NrResourceReleaseBatch batch(owner.get());
+    GMagpie::NrResourceReleaseBatch batch(owner.get());
     const auto firstEvent = Observed::events.size();
     bool synchronous = false, outerRestored = false;
     {
         // Even an enclosing Evaluate context must not leak defer permission
         // into the production parameter wrapper.
-        Magpie::NrResourceReleaseScope outer(&featureOwner,1201,1,"evaluate",&batch,true);
-        const bool success = Magpie::SetEvaluateParametersSafely(impl,{}, {},false,&seh,1202,2);
+        GMagpie::NrResourceReleaseScope outer(&featureOwner,1201,1,"evaluate",&batch,true);
+        const bool success = GMagpie::SetEvaluateParametersSafely(impl,{}, {},false,&seh,1202,2);
         synchronous = success && seh == 0 && impl.parameterCalls == 1 && counts.destroyed &&
             counts.releases == 1 && counts.addRefs == 0 && counts.releaseThread == GetCurrentThreadId() &&
             counts.atRelease.owner == &impl && counts.atRelease.frame == 1202 && counts.atRelease.pass == 2 &&
             std::string(counts.atRelease.phase) == "parameters" && !counts.atRelease.batch && !counts.atRelease.defer;
-        outerRestored = Magpie::g_nrResourceReleaseContext.batch == &batch && Magpie::g_nrResourceReleaseContext.defer;
+        outerRestored = GMagpie::g_nrResourceReleaseContext.batch == &batch && GMagpie::g_nrResourceReleaseContext.defer;
     }
     const auto stats = owner->Drain();
     owner->Stop();
@@ -526,17 +526,17 @@ static void ParameterWrapperNeverQueues() {
 }
 
 static void SubmittedTicketRetiresBeforeRelease() {
-    Magpie::NrResourceReleaseOwner owner;
+    GMagpie::NrResourceReleaseOwner owner;
     Require(owner.Start(),"Cannot start the fence retirement fixture");
     auto fence=MakeFence(0);
     fence->waitEntered=CreateEventW(nullptr,TRUE,FALSE,nullptr);
     Counts counts;
     counts.entered=CreateEventW(nullptr,TRUE,FALSE,nullptr);
     int featureOwner=0;
-    Magpie::NrResourceReleaseBatch batch(&owner);
+    GMagpie::NrResourceReleaseBatch batch(&owner);
     {
-        Magpie::NrResourceReleaseScope call(&featureOwner,1301,2,"evaluate",&batch,true);
-        Magpie::NrResourceReleaseCallback(new Resource(counts));
+        GMagpie::NrResourceReleaseScope call(&featureOwner,1301,2,"evaluate",&batch,true);
+        GMagpie::NrResourceReleaseCallback(new Resource(counts));
     }
     const bool heldBeforeSubmission=WaitForSingleObject(counts.entered,10)==WAIT_TIMEOUT;
     Require(heldBeforeSubmission && owner.Drain().accepted==0 && !batch.Empty(),
@@ -561,14 +561,14 @@ static void SubmittedTicketRetiresBeforeRelease() {
 }
 
 static void UnsubmittedAndWaitFailure() {
-    auto owner=Magpie::CreateNrResourceReleaseOwner();
+    auto owner=GMagpie::CreateNrResourceReleaseOwner();
     Require(bool(owner),"Cannot create the failure retirement fixture");
     int featureOwner=0;
     Counts unsubmitted;
     {
-        Magpie::NrResourceReleaseBatch batch(owner.get());
-        Magpie::NrResourceReleaseScope call(&featureOwner,1302,1,"evaluate",&batch,true);
-        Magpie::NrResourceReleaseCallback(new Resource(unsubmitted));
+        GMagpie::NrResourceReleaseBatch batch(owner.get());
+        GMagpie::NrResourceReleaseScope call(&featureOwner,1302,1,"evaluate",&batch,true);
+        GMagpie::NrResourceReleaseCallback(new Resource(unsubmitted));
         Require(!unsubmitted.destroyed && !batch.Submit(nullptr,0) && owner->Drain().accepted==0,
             "Failed Close/Signal must not publish a never-signalled GPU ticket");
         // No GPU work was submitted by this host. Production first drains
@@ -584,10 +584,10 @@ static void UnsubmittedAndWaitFailure() {
         fence->failWait=true;
         Counts counts;
         counts.entered=CreateEventW(nullptr,TRUE,FALSE,nullptr);
-        Magpie::NrResourceReleaseBatch batch(owner.get());
+        GMagpie::NrResourceReleaseBatch batch(owner.get());
         {
-            Magpie::NrResourceReleaseScope call(&featureOwner,1303,1,"evaluate",&batch,true);
-            Magpie::NrResourceReleaseCallback(new Resource(counts));
+            GMagpie::NrResourceReleaseScope call(&featureOwner,1303,1,"evaluate",&batch,true);
+            GMagpie::NrResourceReleaseCallback(new Resource(counts));
         }
         Require(batch.Submit(fence.get(),10),"Cannot publish the wait-failure fixture");
         const bool waitAttempted=WaitForSingleObject(fence->waitEntered,1000)==WAIT_OBJECT_0;
@@ -607,29 +607,29 @@ static void UnsubmittedAndWaitFailure() {
 }
 
 static void EmptyBatchAndStagingAllocationFailure() {
-    auto owner=Magpie::CreateNrResourceReleaseOwner();
+    auto owner=GMagpie::CreateNrResourceReleaseOwner();
     Require(bool(owner),"Cannot create the lazy batch fixture");
     AllocationFailure::observed=false;
     AllocationFailure::after=100;
-    { Magpie::NrResourceReleaseBatch empty(owner.get()); }
+    { GMagpie::NrResourceReleaseBatch empty(owner.get()); }
     const int remaining=AllocationFailure::after;
     AllocationFailure::after=-1;
     Require(remaining==100 && !AllocationFailure::observed,
         "Constructing and destroying a callback-free job batch must perform no allocation");
 
     Observed::enabled=false;
-    Magpie::g_nrReleaseDiagnostics=false;
+    GMagpie::g_nrReleaseDiagnostics=false;
     const auto logs=Observed::logs.size(),events=Observed::events.size();
     int featureOwner=0;
     for (int failure : {0,1,2}) {
         Counts counts;
-        Magpie::NrResourceReleaseBatch batch(owner.get());
+        GMagpie::NrResourceReleaseBatch batch(owner.get());
         auto* resource=new Resource(counts);
         AllocationFailure::observed=false;
         AllocationFailure::after=failure;
         {
-            Magpie::NrResourceReleaseScope call(&featureOwner,1304,1,"evaluate",&batch,true);
-            Magpie::NrResourceReleaseCallback(resource);
+            GMagpie::NrResourceReleaseScope call(&featureOwner,1304,1,"evaluate",&batch,true);
+            GMagpie::NrResourceReleaseCallback(resource);
         }
         AllocationFailure::after=-1;
         Require(AllocationFailure::observed && batch.Empty() && counts.destroyed && counts.releases==1 &&
@@ -642,33 +642,33 @@ static void EmptyBatchAndStagingAllocationFailure() {
         Observed::logs.size()==logs && Observed::events.size()==events,
         "Failed staging must leave no owner work, leaks or disabled diagnostic work");
     Observed::enabled=true;
-    Magpie::g_nrReleaseDiagnostics=true;
+    GMagpie::g_nrReleaseDiagnostics=true;
 }
 
 static void BoundedUploadRetentionAndLifecycle() {
     constexpr uint64_t actualSdkWidth=113907200, expectedCharge=113967104;
-    constexpr uint64_t limit=Magpie::NR_UPLOAD_RETENTION_LIMIT_BYTES;
+    constexpr uint64_t limit=GMagpie::NR_UPLOAD_RETENTION_LIMIT_BYTES;
     Observed::retainedSeen=CreateEventW(nullptr,TRUE,FALSE,nullptr);
     Counts first,second,excess,laterCounts;
     excess.entered=CreateEventW(nullptr,TRUE,FALSE,nullptr);
-    auto owner=Magpie::CreateNrResourceReleaseOwner();
+    auto owner=GMagpie::CreateNrResourceReleaseOwner();
     Require(bool(owner) && Observed::retainedSeen && excess.entered,"Cannot create upload retention fixture");
     auto fence=MakeFence(0);
     fence->waitEntered=CreateEventW(nullptr,TRUE,FALSE,nullptr);
     int firstFeature=0,secondFeature=0;
     const auto firstLog=Observed::logs.size();
-    Magpie::NrResourceReleaseBatch firstBatch(owner.get()),secondBatch(owner.get());
+    GMagpie::NrResourceReleaseBatch firstBatch(owner.get()),secondBatch(owner.get());
     auto firstProperties=UploadBufferProperties(actualSdkWidth);
     firstProperties.heapFlags=static_cast<D3D12_HEAP_FLAGS>(0xc0);
     {
-        Magpie::NrResourceReleaseScope call(&firstFeature,1501,2,"evaluate",&firstBatch,true);
-        Magpie::NrResourceReleaseCallback(new Resource12(first,firstProperties));
+        GMagpie::NrResourceReleaseScope call(&firstFeature,1501,2,"evaluate",&firstBatch,true);
+        GMagpie::NrResourceReleaseCallback(new Resource12(first,firstProperties));
     }
     Require(firstBatch.Submit(fence.get(),12),"Cannot publish first feature's upload candidate");
     {
-        Magpie::NrResourceReleaseScope call(&secondFeature,1502,1,"evaluate",&secondBatch,true);
-        Magpie::NrResourceReleaseCallback(new Resource12(second,UploadBufferProperties(limit-expectedCharge)));
-        Magpie::NrResourceReleaseCallback(new Resource12(excess,UploadBufferProperties(1)));
+        GMagpie::NrResourceReleaseScope call(&secondFeature,1502,1,"evaluate",&secondBatch,true);
+        GMagpie::NrResourceReleaseCallback(new Resource12(second,UploadBufferProperties(limit-expectedCharge)));
+        GMagpie::NrResourceReleaseCallback(new Resource12(excess,UploadBufferProperties(1)));
     }
     Require(secondBatch.Submit(fence.get(),12),"Cannot publish second feature's upload candidates");
     const bool waitedForGpu=WaitForSingleObject(fence->waitEntered,1000)==WAIT_OBJECT_0 &&
@@ -705,10 +705,10 @@ static void BoundedUploadRetentionAndLifecycle() {
         "Drain must physically release retained originals and refund their entire shared budget");
 
     ResetEvent(Observed::retainedSeen);
-    Magpie::NrResourceReleaseBatch later(owner.get());
+    GMagpie::NrResourceReleaseBatch later(owner.get());
     {
-        Magpie::NrResourceReleaseScope call(&firstFeature,1503,1,"evaluate",&later,true);
-        Magpie::NrResourceReleaseCallback(new Resource12(laterCounts,UploadBufferProperties(limit)));
+        GMagpie::NrResourceReleaseScope call(&firstFeature,1503,1,"evaluate",&later,true);
+        GMagpie::NrResourceReleaseCallback(new Resource12(laterCounts,UploadBufferProperties(limit)));
     }
     Require(later.Submit(fence.get(),12),"Cannot publish a resource after a prior drain");
     const bool retainedAgain=WaitForSingleObject(Observed::retainedSeen,1000)==WAIT_OBJECT_0;
@@ -724,7 +724,7 @@ static void BoundedUploadRetentionAndLifecycle() {
 }
 
 static void IneligibleResourceAndBudgetFailures() {
-    constexpr uint64_t limit=Magpie::NR_UPLOAD_RETENTION_LIMIT_BYTES;
+    constexpr uint64_t limit=GMagpie::NR_UPLOAD_RETENTION_LIMIT_BYTES;
     std::vector<ResourceProperties> cases;
     auto properties=TextureProperties(); properties.heap.Type=D3D12_HEAP_TYPE_UPLOAD; cases.push_back(properties);
     properties=UploadBufferProperties(65536); properties.heap.Type=D3D12_HEAP_TYPE_DEFAULT; cases.push_back(properties);
@@ -742,17 +742,17 @@ static void IneligibleResourceAndBudgetFailures() {
     cases.push_back(UploadBufferProperties(UINT64_MAX));
     cases.push_back(UploadBufferProperties(limit+1));
     cases.push_back(UploadBufferProperties(1,UINT64_C(1)<<63));
-    auto owner=Magpie::CreateNrResourceReleaseOwner();
+    auto owner=GMagpie::CreateNrResourceReleaseOwner();
     Require(bool(owner),"Cannot create resource eligibility fixture");
     auto fence=MakeFence();
     int featureOwner=0;
     for (const auto& value:cases) {
         Counts current;
         current.entered=CreateEventW(nullptr,TRUE,FALSE,nullptr);
-        Magpie::NrResourceReleaseBatch batch(owner.get());
+        GMagpie::NrResourceReleaseBatch batch(owner.get());
         {
-            Magpie::NrResourceReleaseScope call(&featureOwner,1601,1,"evaluate",&batch,true);
-            Magpie::NrResourceReleaseCallback(new Resource12(current,value));
+            GMagpie::NrResourceReleaseScope call(&featureOwner,1601,1,"evaluate",&batch,true);
+            GMagpie::NrResourceReleaseCallback(new Resource12(current,value));
         }
         Require(batch.Submit(fence.get(),1),"Cannot publish resource eligibility case");
         const bool releasedWithoutDrain=WaitForSingleObject(current.entered,1000)==WAIT_OBJECT_0;
@@ -767,19 +767,19 @@ static void IneligibleResourceAndBudgetFailures() {
 
 static void NormalTraceOffRetainsUploads() {
     Observed::enabled=false;
-    Magpie::g_nrReleaseDiagnostics=false;
+    GMagpie::g_nrReleaseDiagnostics=false;
     const auto firstLog=Observed::logs.size(),firstEvent=Observed::events.size();
     Counts upload,barrier;
     barrier.entered=CreateEventW(nullptr,TRUE,FALSE,nullptr);
-    auto owner=Magpie::CreateNrResourceReleaseOwner();
+    auto owner=GMagpie::CreateNrResourceReleaseOwner();
     Require(bool(owner),"Cannot create ordinary-mode upload retention fixture");
     auto fence=MakeFence();
     int featureOwner=0;
-    Magpie::NrResourceReleaseBatch batch(owner.get());
+    GMagpie::NrResourceReleaseBatch batch(owner.get());
     {
-        Magpie::NrResourceReleaseScope call(&featureOwner,1701,1,"evaluate",&batch,true);
-        Magpie::NrResourceReleaseCallback(new Resource12(upload,UploadBufferProperties(1)));
-        Magpie::NrResourceReleaseCallback(new Resource(barrier));
+        GMagpie::NrResourceReleaseScope call(&featureOwner,1701,1,"evaluate",&batch,true);
+        GMagpie::NrResourceReleaseCallback(new Resource12(upload,UploadBufferProperties(1)));
+        GMagpie::NrResourceReleaseCallback(new Resource(barrier));
     }
     Require(batch.Submit(fence.get(),1),"Cannot publish ordinary-mode retention fixture");
     const bool processed=WaitForSingleObject(barrier.entered,1000)==WAIT_OBJECT_0;
@@ -795,7 +795,7 @@ static void NormalTraceOffRetainsUploads() {
         Observed::logs.back().retainedBytes==65536,
         "The bounded policy must work by default without trace or fine stages, with an explicit retention receipt");
     Observed::enabled=true;
-    Magpie::g_nrReleaseDiagnostics=true;
+    GMagpie::g_nrReleaseDiagnostics=true;
 }
 
 static void DrainPrefixWithConcurrentFeatureSubmission() {
@@ -807,32 +807,32 @@ static void DrainPrefixWithConcurrentFeatureSubmission() {
     afterBarrier.entered=CreateEventW(nullptr,TRUE,FALSE,nullptr);
     HANDLE captured=CreateEventW(nullptr,TRUE,FALSE,nullptr);
     HANDLE drained=CreateEventW(nullptr,TRUE,FALSE,nullptr);
-    auto owner=Magpie::CreateNrResourceReleaseOwner();
+    auto owner=GMagpie::CreateNrResourceReleaseOwner();
     Require(bool(owner) && retained.entered && retained.permit && beforeBarrier.entered && beforeBarrier.permit &&
         afterBarrier.entered && captured && drained,"Cannot create mixed Drain barrier fixture");
     auto fence=MakeFence();
     int firstFeature=0,otherFeature=0;
-    Magpie::NrResourceReleaseBatch original(owner.get());
+    GMagpie::NrResourceReleaseBatch original(owner.get());
     {
-        Magpie::NrResourceReleaseScope call(&firstFeature,1801,1,"evaluate",&original,true);
-        Magpie::NrResourceReleaseCallback(new Resource12(retained,UploadBufferProperties(65536)));
-        Magpie::NrResourceReleaseCallback(new Resource(beforeBarrier));
+        GMagpie::NrResourceReleaseScope call(&firstFeature,1801,1,"evaluate",&original,true);
+        GMagpie::NrResourceReleaseCallback(new Resource12(retained,UploadBufferProperties(65536)));
+        GMagpie::NrResourceReleaseCallback(new Resource(beforeBarrier));
     }
     const bool firstSubmitted=original.Submit(fence.get(),1);
     const bool beforeEntered=WaitForSingleObject(beforeBarrier.entered,1000)==WAIT_OBJECT_0;
     Observed::drainTarget=0;
     Observed::drainCaptured=captured;
-    Magpie::NrResourceReleaseOwner::Statistics drainStats{};
+    GMagpie::NrResourceReleaseOwner::Statistics drainStats{};
     std::thread drain([&] { drainStats=owner->Drain(); SetEvent(drained); });
     const bool ticketCaptured=WaitForSingleObject(captured,1000)==WAIT_OBJECT_0;
     const auto ticket=Observed::drainTarget.load();
     Observed::drainCaptured=nullptr;
-    Magpie::NrResourceReleaseBatch later(owner.get());
+    GMagpie::NrResourceReleaseBatch later(owner.get());
     {
         // The observer fired inside real Drain's mutex. Both the callback's
         // Accepting check and Submit now use that same mutex after its unlock.
-        Magpie::NrResourceReleaseScope call(&otherFeature,1802,1,"evaluate",&later,true);
-        Magpie::NrResourceReleaseCallback(new Resource(afterBarrier));
+        GMagpie::NrResourceReleaseScope call(&otherFeature,1802,1,"evaluate",&later,true);
+        GMagpie::NrResourceReleaseCallback(new Resource(afterBarrier));
     }
     const bool laterSubmitted=later.Submit(fence.get(),1);
     SetEvent(beforeBarrier.permit);
@@ -856,7 +856,7 @@ static void DrainPrefixWithConcurrentFeatureSubmission() {
 }
 
 int main() try {
-    Magpie::g_nrReleaseDiagnostics = true;
+    GMagpie::g_nrReleaseDiagnostics = true;
     Gate(); DirectReleaseAndAttribution(); NestedAndOtherThread();
     OriginalReferenceAndGuardIndependence(); StopAndFailureFallback();
     FactoryFailureAndDefaultPolicy();
@@ -867,10 +867,10 @@ int main() try {
     DrainPrefixWithConcurrentFeatureSubmission();
     Counts counts;
     Observed::throwLog = true;
-    Magpie::NrResourceReleaseCallback(new Resource(counts));
+    GMagpie::NrResourceReleaseCallback(new Resource(counts));
     Require(counts.releases == 1 && counts.destroyed, "Logging failure must not skip or repeat the real Release");
     Observed::throwLog = false;
-    Magpie::NrResourceReleaseCallback(nullptr);
+    GMagpie::NrResourceReleaseCallback(nullptr);
     Require(Observed::logs.back().resource == 0, "Null callback input must be represented explicitly");
     std::puts("NR release owner: original-reference transfer, GPU retirement, lazy/OOM fallback, bounded upload retention, QI identity, trace-off default policy, lifecycle drain/stop, guard and parameter contracts passed.");
     return 0;

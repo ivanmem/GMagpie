@@ -141,7 +141,7 @@ void ReadClipboardFormats(
 }
 
 void TestSdrBgraOpaqueAlpha() {
-	using namespace Magpie;
+	using namespace GMagpie;
 	constexpr uint32_t kWidth = 16;
 	constexpr uint32_t kHeight = 8;
 	constexpr uint32_t kRowPitch = kWidth * 4;
@@ -197,7 +197,7 @@ void TestSdrBgraOpaqueAlpha() {
 }
 
 void TestLinearHdrFp16() {
-	using namespace Magpie;
+	using namespace GMagpie;
 	constexpr uint32_t kWidth = 8;
 	constexpr uint32_t kHeight = 4;
 	constexpr uint32_t kRowPitch = kWidth * 8;

@@ -23,7 +23,7 @@ def extract(path, signatures):
     return "\n".join(methods)
 
 
-vm = extract("src/Magpie/ProfileViewModel.cpp", [
+vm = extract("src/GMagpie/ProfileViewModel.cpp", [
     "int32_t ProfileViewModel::RtssModeIndex() const noexcept",
     "void ProfileViewModel::RtssModeIndex(int32_t value)",
     "bool ProfileViewModel::IsRtssManaged() const noexcept",
@@ -31,7 +31,7 @@ vm = extract("src/Magpie/ProfileViewModel.cpp", [
     "bool ProfileViewModel::_ShowRtssSyncedRate() const noexcept",
     "bool ProfileViewModel::IsRtssSyncAvailable() const noexcept",
 ])
-service = extract("src/Magpie/RtssService.cpp", [
+service = extract("src/GMagpie/RtssService.cpp", [
     "uint64_t RtssService::Begin(",
     "void RtssService::ContentTargetChanged(",
     "void RtssService::End()",

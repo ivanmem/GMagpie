@@ -4,7 +4,7 @@
 #include <cassert>
 #include <iostream>
 
-using namespace Magpie;
+using namespace GMagpie;
 
 static void TestComputeCroppingFromScreenRect() {
 	// 1. PotPlayer 1940x1160 outer base rect with 1920x1080 inner video child rect.

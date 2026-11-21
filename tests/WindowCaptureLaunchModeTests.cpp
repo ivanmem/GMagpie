@@ -6,7 +6,7 @@
 #include <rapidjson/prettywriter.h>
 #include <rapidjson/stringbuffer.h>
 
-namespace Magpie {
+namespace GMagpie {
 
 struct JsonHelper {
 	static bool ReadBool(
@@ -103,10 +103,10 @@ static ResolveResult ResolveWindowLaunchMode(
 	return result;
 }
 
-} // namespace Magpie
+} // namespace GMagpie
 
 int main() {
-	using namespace Magpie;
+	using namespace GMagpie;
 	auto& settings = AppSettings::Get();
 
 	// 1. Default unset state omits "windowCapture" and preserves nullopt on load.

@@ -28,7 +28,7 @@
 
 ## 安装、升级与回退
 
-首次安装与升级均使用完整主包 **`Magpie-Experimental-x64.zip`**。先备份设置并从系统托盘完全退出旧版，将压缩包解压到新目录后运行 `Magpie.exe`。
+首次安装与升级均使用完整主包 **`Magpie-Experimental-x64.zip`**。先备份设置并从系统托盘完全退出旧版，将压缩包解压到新目录后运行 `GMagpie.exe`。
 
 保留旧版目录和设置备份即可随时回退：完全退出当前版本，恢复设置备份后从旧目录启动。
 
@@ -37,7 +37,7 @@
 | 文件 | 用途 |
 | --- | --- |
 | `Magpie-Experimental-x64.zip` | 完整独立安装包，内置 310.9.16 社区兼容 DLSSNR（适用于 RTX 20 / 30 / 40 系列）。 |
-| `DLSSNR-DLL-Options.zip` | 包含 NVIDIA 原版（RTX 50）与社区兼容版（RTX 20 / 30 / 40）两套 DLL。替换前先退出 Magpie 并备份原文件，将所选 `nvngx_dlssnr.dll` 放到 `Magpie.exe` 同级目录，步骤见包内说明。 |
+| `DLSSNR-DLL-Options.zip` | 包含 NVIDIA 原版（RTX 50）与社区兼容版（RTX 20 / 30 / 40）两套 DLL。替换前先退出 Magpie 并备份原文件，将所选 `nvngx_dlssnr.dll` 放到 `GMagpie.exe` 同级目录，步骤见包内说明。 |
 | `NGX_OTA_Switch.bat` | 可选的 NVIDIA NGX OTA 更新排错工具，需要管理员权限，`Restore default` 可还原默认。常规安装无需运行。 |
 
 ## 致谢
@@ -76,7 +76,7 @@ Restart scaling after changing DLSSNR model, processing mode, or resolution sett
 
 ## Installation, upgrades and rollback
 
-Use the full **`Magpie-Experimental-x64.zip`** package for fresh installs and upgrades. Back up your settings, fully exit the previous version from the system tray, extract the ZIP into a new folder, and run `Magpie.exe`.
+Use the full **`Magpie-Experimental-x64.zip`** package for fresh installs and upgrades. Back up your settings, fully exit the previous version from the system tray, extract the ZIP into a new folder, and run `GMagpie.exe`.
 
 Keep your previous program folder and settings backup to roll back at any time: fully exit this version, restore your backup settings, and launch from the older folder.
 
@@ -85,7 +85,7 @@ Keep your previous program folder and settings backup to roll back at any time: 
 | File | Purpose |
 | --- | --- |
 | `Magpie-Experimental-x64.zip` | Complete standalone package bundling the 310.9.16 community compatibility DLSSNR (RTX 20 / 30 / 40 series). |
-| `DLSSNR-DLL-Options.zip` | Includes both the NVIDIA original (RTX 50) and community compatibility (RTX 20 / 30 / 40) DLLs. Exit Magpie and back up your current DLL before placing the chosen `nvngx_dlssnr.dll` beside `Magpie.exe`; see the included README for steps. |
+| `DLSSNR-DLL-Options.zip` | Includes both the NVIDIA original (RTX 50) and community compatibility (RTX 20 / 30 / 40) DLLs. Exit Magpie and back up your current DLL before placing the chosen `nvngx_dlssnr.dll` beside `GMagpie.exe`; see the included README for steps. |
 | `NGX_OTA_Switch.bat` | Optional NVIDIA NGX OTA troubleshooting script requiring administrator privileges (`Restore default` restores defaults). Not needed for normal installation. |
 
 ## Acknowledgments

@@ -18,8 +18,8 @@ def read(path):
 
 
 x = "{http://schemas.microsoft.com/winfx/2006/xaml}"
-root = ET.fromstring(read("src/Magpie/ProfilePage.xaml"))
-settings_xaml = ET.fromstring(read("src/Magpie/SettingsPage.xaml"))
+root = ET.fromstring(read("src/GMagpie/ProfilePage.xaml"))
+settings_xaml = ET.fromstring(read("src/GMagpie/SettingsPage.xaml"))
 nodes = list(root.iter())
 settings_nodes = list(settings_xaml.iter())
 uids = {n.get(x + "Uid"): n for n in nodes if n.get(x + "Uid")}
@@ -52,12 +52,12 @@ check("{x:Bind ViewModel.RtssStatusTitle, Mode=OneWay}" in texts and
       status.get("Description") == "{x:Bind ViewModel.RtssStatusDescription, Mode=OneWay}", "independent status title and detail")
 check(any(n.get("AutomationProperties.LiveSetting") == "Polite" for n in presentation.iter()), "accessible status updates")
 
-idl = read("src/Magpie/ProfileViewModel.idl")
-header = read("src/Magpie/ProfileViewModel.h")
-vm = read("src/Magpie/ProfileViewModel.cpp")
-settings_vm = read("src/Magpie/SettingsViewModel.cpp")
-settings_idl = read("src/Magpie/SettingsViewModel.idl")
-settings_header = read("src/Magpie/SettingsViewModel.h")
+idl = read("src/GMagpie/ProfileViewModel.idl")
+header = read("src/GMagpie/ProfileViewModel.h")
+vm = read("src/GMagpie/ProfileViewModel.cpp")
+settings_vm = read("src/GMagpie/SettingsViewModel.cpp")
+settings_idl = read("src/GMagpie/SettingsViewModel.idl")
+settings_header = read("src/GMagpie/SettingsViewModel.h")
 check("RtssSyncedRate" not in idl, "sync rate property simplified out in Beta 2")
 check("ShowRtssCustomRate" not in idl and "RtssCustomRate" not in idl and "ProfileViewModel::RtssCustomRate(" not in vm,
       "deprecated custom RTSS rate bindings removed")
@@ -86,7 +86,7 @@ for member in console_members:
 
 resource_maps = []
 for lang in ("en-US", "zh-Hans", "zh-Hant"):
-    path = repo / f"src/Magpie/Resources.language-{lang}.resw"
+    path = repo / f"src/GMagpie/Resources.language-{lang}.resw"
     data = ET.parse(path).getroot().findall("data")
     resources = {n.get("name"): n.findtext("value") for n in data}
     check(len(resources) == len(data), "duplicate resources in " + path.name)
@@ -111,7 +111,7 @@ for language, expected in {
     "en-US": {"Rtss_Rate_Sync.Content": "Sync content frame rate", "Rtss_Status_Written": "RTSS is ready"}
 }.items():
     resources = {n.get("name"): n.findtext("value") for n in
-                 ET.parse(repo / f"src/Magpie/Resources.language-{language}.resw").getroot().findall("data")}
+                 ET.parse(repo / f"src/GMagpie/Resources.language-{language}.resw").getroot().findall("data")}
     for key, value in expected.items():
         check(resources[key] == value, "concise wording: " + language + " " + key)
 for resources in resource_maps:
@@ -121,14 +121,14 @@ for resources in resource_maps:
           "no defensive RTSS UI wording")
 for uid in (n.get(x + "Uid") for n in rtss.iter() if n.get(x + "Uid", "").startswith("Rtss_")):
     check(any(key.startswith(uid + ".") for key in resource_maps[0]), "resource for " + uid)
-for key in set(re.findall(r'L"(Rtss_[A-Za-z0-9_]+)"', vm + read("src/Magpie/RtssService.cpp"))):
+for key in set(re.findall(r'L"(Rtss_[A-Za-z0-9_]+)"', vm + read("src/GMagpie/RtssService.cpp"))):
     check(key in resource_maps[0], "dynamic resource " + key)
 
-settings = read("src/Magpie/AppSettings.cpp")
-profile = read("src/Magpie/Profile.h")
-service = read("src/Magpie/RtssService.cpp")
-access = read("src/Magpie/RtssProfileAccess.cpp")
-access_header = read("src/Magpie/RtssProfileAccess.h")
+settings = read("src/GMagpie/AppSettings.cpp")
+profile = read("src/GMagpie/Profile.h")
+service = read("src/GMagpie/RtssService.cpp")
+access = read("src/GMagpie/RtssProfileAccess.cpp")
+access_header = read("src/GMagpie/RtssProfileAccess.h")
 trusted_publisher = access_header.split("static bool IsTrustedPublisher(", 1)[1].split("\n\t}", 1)[0]
 check('L"MICRO-STAR INTERNATIONAL CO., LTD."' in trusted_publisher and
       'L"Alexey Nicolaychuk"' in trusted_publisher and
@@ -157,23 +157,23 @@ check('actual == contents' in access and 'FILE_SHARE_READ,' in access and 'tempo
 check('MOVEFILE_REPLACE_EXISTING' not in access and 'sourceLock' in access, "new profile never overwrites and Global source is locked")
 worker_initialization = service.split("void RtssService::_InitializeMagpie() {", 1)[1].split("\n}", 1)[0]
 check('session->original =' not in worker_initialization and 'session->lastWritten =' not in worker_initialization and 'selfInitialization = true' in worker_initialization and 'GetExePath().filename()' in worker_initialization, "worker initializes actual self name without session mutation")
-startup = read("src/Magpie/App.cpp")
-check('bool _isAlwaysRunAsAdmin = true' in read('src/Magpie/AppSettings.h'), "fresh settings request admin")
+startup = read("src/GMagpie/App.cpp")
+check('bool _isAlwaysRunAsAdmin = true' in read('src/GMagpie/AppSettings.h'), "fresh settings request admin")
 check('ReadAdminStartupSettings(' in settings and 'CanElevateAsCurrentUser()' in settings and 'adminStartupDefaultsVersion' in settings, "versioned admin defaults migration respects account type")
 check(startup.index('if (ShouldElevateOnStartup(') < startup.index('settings.UpdateAdminAutoStart()'), "auto-start migration follows elevation")
 check('if (ShouldElevateOnStartup()) return true;' in settings, "startup persistence waits for elevation")
 check('adminAutoStartDefaultsVersion' in settings and 'AutoStartHelper::EnableAutoStart(_isAlwaysRunAsAdmin)' in settings, "existing auto-start reconciled once")
 update_auto_start = settings.split("void AppSettings::UpdateAdminAutoStart() noexcept {", 1)[1].split("\n}", 1)[0]
 check('if (!Win32Helper::CanElevateAsCurrentUser()) return;' in update_auto_start, "standard users skip admin auto-start migration")
-scaling = read("src/Magpie/ScalingService.cpp")
-renderer = read("src/Magpie.Core/Renderer.cpp")
+scaling = read("src/GMagpie/ScalingService.cpp")
+renderer = read("src/GGMagpie.Core/Renderer.cpp")
 check("_defaultProfile.rtss = ReadProfileRtss(" in settings and "profile.rtss = ReadProfileRtss(" in settings, "default and application load")
 check("WriteProfileRtss(writer, profile.rtss)" in settings, "save preferences")
 check("rtss = other.rtss" in profile, "copy preferences")
 check("ContentTargetChanged(rtssSession, source, fixed, baseRate, constrained)" in scaling, "generation-tagged content target")
 check("options.contentTargetChanged(ScalingWindow::Get().SrcTracker().Handle(), fixedContent, _baseFrameRateLimit, constrained)" in renderer, "actual resolved base target")
 check("rebound->SameProcess(*session->initialTarget)" in service and "std::atomic<std::shared_ptr<TargetIdentity>>" in service, "same-process HWND rebuild preserves the session baseline")
-check("RestoreOriginal" in read("src/Magpie/RtssSettings.h"), "restore default")
+check("RestoreOriginal" in read("src/GMagpie/RtssSettings.h"), "restore default")
 check("stillValid()" in access and access.index("if (!stillValid())") < access.index("_CallProfile(_save, profile.c_str())"), "cancel check before save")
 check("saveAttempted = true" in access and "else if (saveAttempted &&" in service, "failed readback retains cleanup")
 check("readbackComplete && RtssProfileAccess::SameRate(before, written)" in service, "verified unchanged failed writes do not fabricate ownership")
@@ -220,8 +220,8 @@ check("failure.fileError == ERROR_ACCESS_DENIED" in service and "Rtss_Failure_Pe
       "permission errors have a specific UI result")
 
 ns = {"msb": "http://schemas.microsoft.com/developer/msbuild/2003"}
-project = ET.fromstring(read("src/Magpie/Magpie.vcxproj"))
-filters = ET.fromstring(read("src/Magpie/Magpie.vcxproj.filters"))
+project = ET.fromstring(read("src/GMagpie/GGMagpie.vcxproj"))
+filters = ET.fromstring(read("src/GMagpie/GGMagpie.vcxproj.filters"))
 for tree in (project, filters):
     registered = [n.get("Include") for n in tree.findall(".//msb:ClCompile", ns) + tree.findall(".//msb:ClInclude", ns)]
     for name in ("RtssSettings.h", "ProfileRtss.h", "RtssProfileAccess.h", "RtssProfileAccess.cpp", "RtssService.h", "RtssService.cpp"):

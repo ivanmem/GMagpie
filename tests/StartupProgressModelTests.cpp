@@ -5,7 +5,7 @@
 #include "StartupProgressModel.h"
 
 int main() {
-	using namespace Magpie;
+	using namespace GMagpie;
 
 	// 1. Native effect classification
 	assert(ClassifyNativeEffectStartupStage("DLSSNR\\DLSSNR_AI_Filter") == StartupStage::DLSSNR);

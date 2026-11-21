@@ -9,7 +9,7 @@ $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer
 $vs = & $vswhere -latest -products * -requires Microsoft.Component.MSBuild -property installationPath | Select-Object -First 1
 Import-Module (Join-Path $vs 'Common7/Tools/Microsoft.VisualStudio.DevShell.dll')
 Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64' | Out-Null
-& cl.exe /nologo /std:c++20 /EHsc /utf-8 /W4 /WX /MT /O2 /DNOMINMAX /DUNICODE /D_UNICODE "/I$repo/src/Magpie.Core" `
+& cl.exe /nologo /std:c++20 /EHsc /utf-8 /W4 /WX /MT /O2 /DNOMINMAX /DUNICODE /D_UNICODE "/I$repo/src/GMagpie.Core" `
     (Join-Path $PSScriptRoot 'XeSSFGFenceTests.cpp') "/Fe:$OutputDirectory/XeSSFGFenceTests.exe" "/Fo:$OutputDirectory/XeSSFGFenceTests.obj"
 if ($LASTEXITCODE) { throw 'XeSSFG fence fixture compilation failed.' }
 & (Join-Path $OutputDirectory 'XeSSFGFenceTests.exe')

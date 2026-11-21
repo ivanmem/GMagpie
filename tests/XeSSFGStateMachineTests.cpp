@@ -7,7 +7,7 @@ static void Require(bool cond, const char* msg) {
 }
 
 int main() try {
-	using namespace Magpie;
+	using namespace GMagpie;
 
 	// 1. Steady 15-20 FPS heavy workload (e.g. DLSSNR + AMD OF + XeSS FG 2x: 58-78ms)
 	// MUST stay cleanly in ActiveFG without idle oscillation or spurious history reset.

@@ -10,7 +10,7 @@
 #include <thread>
 #include <vector>
 
-namespace FT = Magpie::FrameTrace;
+namespace FT = GMagpie::FrameTrace;
 
 static void Require(bool condition, const char* message) {
     if (!condition) throw std::runtime_error(message);
@@ -35,7 +35,7 @@ std::vector<Row> Copy() { std::lock_guard lock(mutex); return rows; }
 }
 
 #ifdef MP_ENABLE_FRAME_TRACE
-namespace Magpie::FrameTrace {
+namespace GGMagpie::FrameTrace {
 bool NativeNrStagesEnabled() noexcept { return Observed::enabled; }
 int64_t Tick() noexcept {
     ++Observed::ticks;
@@ -58,7 +58,7 @@ struct NVSDK_NGX_Handle {};
 struct NVSDK_NGX_Parameter {};
 using NVSDK_NGX_Result = uint32_t;
 constexpr NVSDK_NGX_Result NVSDK_NGX_Result_FAIL_PlatformError = 0xbad00000u;
-namespace Magpie {
+namespace GMagpie {
 struct DLSSNRSettings {};
 struct FrameGuidanceView {};
 struct DLSSNRFilter {
@@ -115,15 +115,15 @@ static void CheckPair(bool parametersCall, uint64_t frame, uint32_t pass, bool e
 static void Invoke(bool parametersCall, uint64_t frame, uint32_t pass) {
     DWORD seh = 123;
     if (parametersCall) {
-        Magpie::DLSSNRFilter::Impl impl;
-        Require(Magpie::SetEvaluateParametersSafely(impl, {}, {}, true, &seh, frame, pass) &&
+        GMagpie::DLSSNRFilter::Impl impl;
+        Require(GMagpie::SetEvaluateParametersSafely(impl, {}, {}, true, &seh, frame, pass) &&
             impl.parameterCalls == 1 && impl.lastReset, "Parameter wrapper must call the original body once");
     } else {
         const auto previous = evaluateCalls;
-        Require(Magpie::CallEvaluateFeatureSafely(Evaluate, &list, &feature, &parameters, &seh, frame, pass) == evaluateResult &&
+        Require(GMagpie::CallEvaluateFeatureSafely(Evaluate, &list, &feature, &parameters, &seh, frame, pass) == evaluateResult &&
             evaluateCalls == previous + 1, "Evaluate wrapper must preserve the raw result and call count");
     }
-    Require(seh == 0 && !Magpie::NgxRuntimeGuard::IsFaulted(), "Tracing must preserve normal guard/SEH state");
+    Require(seh == 0 && !GMagpie::NgxRuntimeGuard::IsFaulted(), "Tracing must preserve normal guard/SEH state");
 }
 
 #ifdef MP_ENABLE_FRAME_TRACE
@@ -138,7 +138,7 @@ static void Contention(bool parametersCall) {
     std::atomic_bool heldOk = false, observedOuterOnly = false;
     std::thread holder([&] {
         DWORD seh = 0;
-        Magpie::NgxRuntimeGuard::Invoke([&] {
+        GMagpie::NgxRuntimeGuard::Invoke([&] {
             Observed::guardHeld = true;
             SetEvent(held);
             heldOk = WaitForSingleObject(release, 5000) == WAIT_OBJECT_0;

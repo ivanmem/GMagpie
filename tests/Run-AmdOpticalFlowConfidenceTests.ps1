@@ -14,7 +14,7 @@ if (!$OutputDirectory) {
 }
 $outputPath = [IO.Path]::GetFullPath($OutputDirectory)
 New-Item -ItemType Directory -Path $outputPath -Force | Out-Null
-$relativeSource = 'src/Magpie.Core/AmdOpticalFlowProvider.cpp'
+$relativeSource = 'src/GMagpie.Core/AmdOpticalFlowProvider.cpp'
 $candidate = (Get-Content -LiteralPath (Join-Path $repo $relativeSource) -Raw) -replace "\r\n?", "`n"
 $referenceLines = & git -C $repo show "$($ReferenceCommit):$relativeSource"
 if ($LASTEXITCODE) { throw 'Cannot read the fixed unmodified provider reference.' }

@@ -1,0 +1,1708 @@
+#include "pch.h"
+#include "ProfileViewModel.h"
+#if __has_include("ProfileViewModel.g.cpp")
+#include "ProfileViewModel.g.cpp"
+#endif
+#include "XamlHelper.h"
+#include "Profile.h"
+#include "AppXReader.h"
+#include "IconHelper.h"
+#include "ProfileService.h"
+#include "RegionPickerService.h"
+#include "StrHelper.h"
+#include "Win32Helper.h"
+#include "AppSettings.h"
+#include "Logger.h"
+#include "ScalingMode.h"
+#include "ScalingService.h"
+#include "FileDialogHelper.h"
+#include "CommonSharedConstants.h"
+#include "App.h"
+#include "MainWindow.h"
+#include "RootPage.h"
+#include "AdaptersService.h"
+#include <limits>
+
+using namespace ::GMagpie;
+using namespace winrt;
+using namespace Windows::Graphics::Display;
+using namespace Windows::Graphics::Imaging;
+using namespace Windows::UI::Xaml::Controls;
+using namespace Windows::UI::Xaml::Media::Imaging;
+
+namespace winrt::GGMagpie::implementation {
+
+ProfileViewModel::ProfileViewModel(int profileIdx, bool initializePageData)
+	: _isDefaultProfile(profileIdx < 0) {
+	if (_isDefaultProfile) {
+		_data = &ProfileService::Get().DefaultProfile();
+	} else {
+		_index = (uint32_t)profileIdx;
+		_data = &ProfileService::Get().GetProfile(profileIdx);
+
+		// 占位
+		if (initializePageData) {
+			_icon = FontIcon();
+
+			_appThemeChangedRevoker = App::Get().ThemeChanged(auto_revoke, [this](bool) { _LoadIcon(); });
+			_dpiChangedRevoker = App::Get().MainWindow().DpiChanged(
+				auto_revoke, [this](uint32_t) { _LoadIcon(); });
+		}
+
+		if (_data->isPackaged) {
+			AppXReader appxReader;
+			_isProgramExist = appxReader.Initialize(_data->pathRule);
+		} else {
+			_isProgramExist = Win32Helper::FileExists(_data->pathRule.c_str());
+		}
+
+		if (initializePageData) {
+			_LoadIcon();
+		}
+	}
+
+	if (!initializePageData) {
+		return;
+	}
+
+	_frameSyncChangedRevoker = ProfileService::Get().FrameRefreshChanged(auto_revoke, [this](const Profile& profile) {
+		if (profile.runtimeIdentity != _data->runtimeIdentity) return;
+		_NotifyFrameRefreshChanged();
+	});
+	_scalingModeChangedRevoker = ProfileService::Get().ScalingModeChanged(auto_revoke, [this](const Profile& profile) {
+		if (!_data || profile.runtimeIdentity != _data->runtimeIdentity) return;
+		RaisePropertyChanged(L"ScalingMode");
+		RaisePropertyChanged(L"SelectedScalingModeName");
+		RaisePropertyChanged(L"ScalingModeDescription");
+		RaisePropertyChanged(L"OpenScalingModeTooltip");
+		RaisePropertyChanged(L"FrameRefreshNotice");
+		RaisePropertyChanged(L"ShowFrameRefreshNotice");
+	});
+	_croppingChangedRevoker = ProfileService::Get().CroppingChanged(auto_revoke, [this](const Profile& profile) {
+		if (!_data || profile.runtimeIdentity != _data->runtimeIdentity) return;
+		RaisePropertyChanged(L"IsCroppingEnabled");
+		RaisePropertyChanged(L"CroppingLeft");
+		RaisePropertyChanged(L"CroppingTop");
+		RaisePropertyChanged(L"CroppingRight");
+		RaisePropertyChanged(L"CroppingBottom");
+	});
+	_BuildMonitorOptions();
+	_BuildGraphicsCards();
+	_rtssStatusRevoker = RtssService::Get().StatusChanged(auto_revoke, [this] {
+		_NotifyRtssChanged();
+		if (RtssService::Get().Status().profileIdentity.lock() != _data->runtimeIdentity) _LoadRtssPreview();
+	});
+	_scalingStatusRevoker = ScalingService::Get().IsScalingChanged(auto_revoke, [this](bool) { _NotifyRtssChanged(); });
+	_LoadRtssPreview();
+
+	_adaptersChangedRevoker = AdaptersService::Get().AdaptersChanged(auto_revoke,
+		std::bind_front(&ProfileViewModel::_RefreshGraphicsCardSettings, this));
+}
+
+ProfileViewModel::~ProfileViewModel() {}
+
+void ProfileViewModel::Rebind(uint32_t index) noexcept {
+	if (_isDefaultProfile) {
+		return;
+	}
+
+	_index = index;
+	_data = &ProfileService::Get().GetProfile(index);
+	RaisePropertyChanged(L"Name");
+	RaisePropertyChanged(L"ProfilePathRule");
+	RaisePropertyChanged(L"HasCustomLauncher");
+	RaisePropertyChanged(L"CanDrag");
+	RaisePropertyChanged(L"CanMoveUp");
+	RaisePropertyChanged(L"CanMoveDown");
+}
+
+bool ProfileViewModel::IsNotDefaultProfile() const noexcept {
+	return _data && !_data->name.empty();
+}
+
+hstring ProfileViewModel::ProfilePathRule() const noexcept {
+	return _data && !_data->name.empty() ? hstring(_data->pathRule) : hstring{};
+}
+
+bool ProfileViewModel::HasCustomLauncher() const noexcept {
+	return _data && !_data->isPackaged && !_data->launcherPath.empty();
+}
+
+void ProfileViewModel::ResetLauncher() {
+	if (!_data || _data->isPackaged || _data->launcherPath.empty()) {
+		return;
+	}
+
+	_data->launcherPath.clear();
+	AppSettings::Get().SaveAsync();
+	RaisePropertyChanged(L"HasCustomLauncher");
+}
+
+bool ProfileViewModel::IsNotPackaged() const noexcept {
+	return _data && !_data->isPackaged;
+}
+
+fire_and_forget ProfileViewModel::OpenProgramLocation() const noexcept {
+	if (!_data || !_isProgramExist) {
+		co_return;
+	}
+
+	std::wstring programLocation;
+	if (_data->isPackaged) {
+		AppXReader appxReader;
+		[[maybe_unused]] bool result = appxReader.Initialize(_data->pathRule);
+		assert(result);
+
+		programLocation = appxReader.GetExecutablePath();
+		if (programLocation.empty()) {
+			// 找不到可执行文件则打开应用文件夹
+			Win32Helper::ShellOpen(appxReader.GetPackagePath().c_str());
+			co_return;
+		}
+	} else {
+		programLocation = _data->pathRule;
+	}
+
+	co_await resume_background();
+	Win32Helper::OpenFolderAndSelectFile(programLocation.c_str());
+}
+
+static std::wstring ExtractFolder(const std::wstring& path) noexcept {
+	const size_t delimPos = path.find_last_of(L'\\');
+	if (delimPos == std::wstring::npos) {
+		assert(false);
+		return {};
+	}
+
+	std::wstring result = path.substr(0, delimPos);
+	if (Win32Helper::DirExists(result.c_str())) {
+		return result;
+	} else {
+		return {};
+	}
+}
+
+static std::wstring GetStartFolderForSettingLauncher(const Profile& profile) noexcept {
+	if (profile.launcherPath.empty()) {
+		// 无启动器
+		return ExtractFolder(profile.pathRule);
+	}
+
+	std::wstring result = ExtractFolder(profile.launcherPath);
+	if (result.empty()) {
+		// 启动器路径失效
+		return ExtractFolder(profile.pathRule);
+	} else {
+		return result;
+	}
+}
+
+fire_and_forget ProfileViewModel::ChangeExeForLaunching() noexcept {
+	if (!_data || !_isProgramExist || _data->isPackaged) {
+		co_return;
+	}
+
+	const ResourceLoader resourceLoader =
+		ResourceLoader::GetForCurrentView(CommonSharedConstants::APP_RESOURCE_MAP_ID);
+	const hstring titleStr = ResourceLoader::GetForCurrentView(CommonSharedConstants::APP_RESOURCE_MAP_ID)
+		.GetString(L"Dialog_SelectLauncher_Title");
+	const hstring exeFileStr = ResourceLoader::GetForCurrentView(CommonSharedConstants::APP_RESOURCE_MAP_ID)
+		.GetString(L"Dialog_ExeFile");
+
+	std::wstring startFolder = GetStartFolderForSettingLauncher(*_data);
+
+	auto weakThis = get_weak();
+
+	// 在主线程使用 IFileOpenDialog 有些问题，尤其在 Win10 中
+	co_await resume_background();
+
+	com_ptr<IFileOpenDialog> fileDialog = try_create_instance<IFileOpenDialog>(CLSID_FileOpenDialog);
+	if (!fileDialog) {
+		Logger::Get().Error("创建 FileSaveDialog 失败");
+		co_return;
+	}
+
+	fileDialog->SetTitle(titleStr.c_str());
+	{
+		const COMDLG_FILTERSPEC fileType{ exeFileStr.c_str(), L"*.exe" };
+		fileDialog->SetFileTypes(1, &fileType);
+	}
+	fileDialog->SetDefaultExtension(L"exe");
+
+	if (!startFolder.empty()) {
+		com_ptr<IShellItem> shellItem;
+		SHCreateItemFromParsingName(startFolder.c_str(), nullptr, IID_PPV_ARGS(&shellItem));
+		fileDialog->SetFolder(shellItem.get());
+	}
+
+	// GH#1158
+	// 选择 exe 的快捷方式时 IFileOpenDialog 默认解析它指向的文件路径，导致参数丢失。
+	// FOS_NODEREFERENCELINKS 可以禁止解析，直接返回 lnk 文件。
+	std::optional<std::filesystem::path> launcherPath = FileDialogHelper::OpenFileDialog(
+		fileDialog.get(), FOS_STRICTFILETYPES | FOS_NODEREFERENCELINKS);
+	if (!launcherPath || launcherPath->empty()) {
+		co_return;
+	}
+
+	co_await App::Get().Dispatcher();
+
+	if (weakThis.get() && _data) {
+		if (*launcherPath == _data->pathRule) {
+			if (!_data->launcherPath.empty()) {
+				_data->launcherPath.clear();
+				AppSettings::Get().SaveAsync();
+				RaisePropertyChanged(L"HasCustomLauncher");
+			}
+		} else if (_data->launcherPath != *launcherPath) {
+			_data->launcherPath = std::move(*launcherPath);
+			AppSettings::Get().SaveAsync();
+			RaisePropertyChanged(L"HasCustomLauncher");
+		}
+	}
+}
+
+hstring ProfileViewModel::Name() const noexcept {
+	if (!_data) {
+		return {};
+	}
+
+	if (_data->name.empty()) {
+		return ResourceLoader::GetForCurrentView(CommonSharedConstants::APP_RESOURCE_MAP_ID)
+			.GetString(L"Root_Defaults/Content");
+	} else {
+		return hstring(_data->name);
+	}
+}
+
+static void LaunchPackagedApp(const Profile& profile) noexcept {
+	// 关于启动打包应用的讨论:
+	// https://github.com/microsoft/WindowsAppSDK/issues/2856#issuecomment-1224409948
+	// 使用 CLSCTX_LOCAL_SERVER 以在独立的进程中启动应用
+	// 见 https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nn-shobjidl_core-iapplicationactivationmanager
+	com_ptr<IApplicationActivationManager> aam =
+		try_create_instance<IApplicationActivationManager>(CLSID_ApplicationActivationManager, CLSCTX_LOCAL_SERVER);
+	if (!aam) {
+		Logger::Get().Error("创建 ApplicationActivationManager 失败");
+		return;
+	}
+
+	// 确保启动为前台窗口
+	HRESULT hr = CoAllowSetForegroundWindow(aam.get(), nullptr);
+	if (FAILED(hr)) {
+		Logger::Get().ComError("创建 CoAllowSetForegroundWindow 失败", hr);
+	}
+
+	DWORD procId;
+	hr = aam->ActivateApplication(profile.pathRule.c_str(), profile.launchParameters.c_str(), AO_NONE, &procId);
+	if (FAILED(hr)) {
+		Logger::Get().ComError("IApplicationActivationManager::ActivateApplication 失败", hr);
+		return;
+	}
+}
+
+static void LaunchWin32App(const Profile& profile) noexcept {
+	const std::wstring& path = !profile.launcherPath.empty() &&
+		Win32Helper::FileExists(profile.launcherPath.c_str()) ? profile.launcherPath.native() : profile.pathRule;
+	Win32Helper::ShellOpen(path.c_str(), profile.launchParameters.c_str());
+}
+
+void ProfileViewModel::Launch() const noexcept {
+	if (!_data || !_isProgramExist) {
+		return;
+	}
+
+	if (_data->isPackaged) {
+		LaunchPackagedApp(*_data);
+	} else {
+		LaunchWin32App(*_data);
+	}
+}
+
+void ProfileViewModel::RenameText(const hstring& value) {
+	if (!_data) {
+		return;
+	}
+
+	_renameText = value;
+	RaisePropertyChanged(L"RenameText");
+
+	_trimedRenameText = value;
+	StrHelper::Trim(_trimedRenameText);
+	bool newEnabled = !_trimedRenameText.empty() && _trimedRenameText != _data->name;
+	if (_isRenameConfirmButtonEnabled != newEnabled) {
+		_isRenameConfirmButtonEnabled = newEnabled;
+		RaisePropertyChanged(L"IsRenameConfirmButtonEnabled");
+	}
+}
+
+void ProfileViewModel::Rename() {
+	if (_isDefaultProfile || !_data || !_isRenameConfirmButtonEnabled) {
+		return;
+	}
+
+	ProfileService::Get().RenameProfile(_index, _trimedRenameText);
+	RaisePropertyChanged(L"Name");
+}
+
+void ProfileViewModel::RenameFlyout_Opening() {
+	if (_isDefaultProfile || !_data) {
+		return;
+	}
+
+	RenameText(Name());
+	RaisePropertyChanged(L"RenameTextBoxSelectionStart");
+}
+
+void ProfileViewModel::RenameTextBox_KeyDown(
+	IInspectable const&,
+	Input::KeyRoutedEventArgs const& args) {
+	if (args.Key() == VirtualKey::Enter) {
+		RenameButton_Click();
+	}
+}
+
+void ProfileViewModel::RenameButton_Click() {
+	if (_isDefaultProfile || !_data || !_isRenameConfirmButtonEnabled) {
+		return;
+	}
+
+	XamlHelper::ClosePopups(App::Get().RootPage()->XamlRoot());
+	Rename();
+}
+
+bool ProfileViewModel::CanDrag() const noexcept {
+	return !_isDefaultProfile && _data && ProfileService::Get().GetProfileCount() > 1;
+}
+
+bool ProfileViewModel::CanMoveUp() const noexcept {
+	return CanDrag() && _index > 0;
+}
+
+bool ProfileViewModel::CanMoveDown() const noexcept {
+	return CanDrag() && _index + 1 < ProfileService::Get().GetProfileCount();
+}
+
+void ProfileViewModel::MoveUp() {
+	if (CanMoveUp()) ProfileService::Get().MoveProfile(_index, _index - 1);
+}
+
+void ProfileViewModel::MoveDown() {
+	if (CanMoveDown()) ProfileService::Get().MoveProfile(_index, _index + 1);
+}
+
+void ProfileViewModel::Delete() {
+	if (_isDefaultProfile || !_data) {
+		return;
+	}
+
+	auto lifetime = get_strong();
+	XamlHelper::ClosePopups(App::Get().RootPage()->XamlRoot());
+	ProfileService::Get().RemoveProfile(_index);
+	_data = nullptr;
+}
+
+IVector<IInspectable> ProfileViewModel::ScalingModes() const noexcept {
+	ResourceLoader resourceLoader =
+		ResourceLoader::GetForCurrentView(CommonSharedConstants::APP_RESOURCE_MAP_ID);
+	
+	std::vector<IInspectable> scalingModes;
+	scalingModes.push_back(box_value(resourceLoader.GetString(L"Profile_General_ScalingMode_None")));
+	for (const ::GGMagpie::ScalingMode& sm : AppSettings::Get().ScalingModes()) {
+		scalingModes.push_back(box_value(sm.name));
+	}
+
+	return single_threaded_vector(std::move(scalingModes));
+}
+
+int ProfileViewModel::ScalingMode() const noexcept {
+	if (!_data) return 0;
+	const auto& modes = AppSettings::Get().ScalingModes();
+	if (_data->scalingMode < 0 || static_cast<size_t>(_data->scalingMode) >= modes.size()) {
+		return 0;
+	}
+	return _data->scalingMode + 1;
+}
+
+void ProfileViewModel::ScalingMode(int value) {
+	if (!_data) return;
+	const auto& modes = AppSettings::Get().ScalingModes();
+	if (value < 0 || static_cast<size_t>(value) > modes.size()) return;
+	if (_data->scalingMode == value - 1) return;
+	_data->scalingMode = value - 1;
+	AppSettings::Get().SaveAsync();
+
+	RaisePropertyChanged(L"ScalingMode");
+	RaisePropertyChanged(L"SelectedScalingModeName");
+	RaisePropertyChanged(L"ScalingModeDescription");
+	RaisePropertyChanged(L"OpenScalingModeTooltip");
+	RaisePropertyChanged(L"FrameRefreshNotice");
+	RaisePropertyChanged(L"ShowFrameRefreshNotice");
+}
+
+hstring ProfileViewModel::SelectedScalingModeName() const noexcept {
+	const auto loader = ResourceLoader::GetForCurrentView(CommonSharedConstants::APP_RESOURCE_MAP_ID);
+	const auto& modes = AppSettings::Get().ScalingModes();
+	if (_data && _data->scalingMode >= 0 && static_cast<size_t>(_data->scalingMode) < modes.size()) {
+		return hstring(modes[_data->scalingMode].name);
+	}
+	return loader.GetString(L"Profile_General_ScalingMode_None");
+}
+
+hstring ProfileViewModel::ScalingModeDescription() const noexcept {
+	const auto& modes = AppSettings::Get().ScalingModes();
+	if (!_data || _data->scalingMode < 0 || static_cast<size_t>(_data->scalingMode) >= modes.size()) {
+		return {};
+	}
+	const std::wstring chain = FormatScalingModeEffects(modes[_data->scalingMode].effects);
+	if (!chain.empty()) {
+		return hstring(chain);
+	}
+	return ResourceLoader::GetForCurrentView(CommonSharedConstants::APP_RESOURCE_MAP_ID)
+		.GetString(L"Profile_General_ScalingMode_Empty");
+}
+
+hstring ProfileViewModel::OpenScalingModeTooltip() const noexcept {
+	const auto loader = ResourceLoader::GetForCurrentView(CommonSharedConstants::APP_RESOURCE_MAP_ID);
+	const auto& modes = AppSettings::Get().ScalingModes();
+	if (_data && _data->scalingMode >= 0 && static_cast<size_t>(_data->scalingMode) < modes.size()) {
+		return loader.GetString(L"Profile_General_ScalingMode_JumpToGroup");
+	}
+	return loader.GetString(L"Profile_General_ScalingMode_JumpToList");
+}
+
+void ProfileViewModel::OpenSelectedScalingMode() const {
+	const auto& rootPage = App::Get().RootPage();
+	if (!rootPage) return;
+	const auto& modes = AppSettings::Get().ScalingModes();
+	if (_data && _data->scalingMode >= 0 && static_cast<size_t>(_data->scalingMode) < modes.size()) {
+		rootPage->NavigateToScalingMode(static_cast<uint32_t>(_data->scalingMode));
+	} else {
+		rootPage->NavigateToScalingModes();
+	}
+}
+
+IVector<IInspectable> ProfileViewModel::CaptureMethods() const noexcept {
+	ResourceLoader resourceLoader =
+		ResourceLoader::GetForCurrentView(CommonSharedConstants::APP_RESOURCE_MAP_ID);
+
+	std::vector<IInspectable> captureMethods;
+	captureMethods.reserve(4);
+	captureMethods.push_back(box_value(L"Graphics Capture"));
+	if (Win32Helper::GetOSVersion().Is20H1OrNewer()) {
+		// Desktop Duplication 要求 Win10 20H1+
+		captureMethods.push_back(box_value(L"Desktop Duplication"));
+	}
+	captureMethods.push_back(box_value(L"GDI"));
+	captureMethods.push_back(box_value(L"DwmSharedSurface"));
+
+	return single_threaded_vector(std::move(captureMethods));
+}
+
+int ProfileViewModel::CaptureMethod() const noexcept {
+	if (Win32Helper::GetOSVersion().Is20H1OrNewer() || _data->captureMethod < CaptureMethod::DesktopDuplication) {
+		return (int)_data->captureMethod;
+	} else {
+		return (int)_data->captureMethod - 1;
+	}
+}
+
+void ProfileViewModel::CaptureMethod(int value) {
+	if (value < 0) {
+		return;
+	}
+
+	if (!Win32Helper::GetOSVersion().Is20H1OrNewer() && value >= (int)CaptureMethod::DesktopDuplication) {
+		++value;
+	}
+
+	enum CaptureMethod captureMethod = (enum CaptureMethod)value;
+	if (_data->captureMethod == captureMethod) {
+		return;
+	}
+
+	_data->captureMethod = captureMethod;
+	RaisePropertyChanged(L"CaptureMethod");
+	RaisePropertyChanged(L"IsCaptureMethodDesktopDuplication");
+	RaisePropertyChanged(L"CanCaptureTitleBar");
+	RaisePropertyChanged(L"IsWindowedModeBlocked");
+
+	AppSettings::Get().SaveAsync();
+}
+
+bool ProfileViewModel::IsCaptureMethodDesktopDuplication() const noexcept {
+	return _data->captureMethod == CaptureMethod::DesktopDuplication;
+}
+
+int ProfileViewModel::AutoScale() const noexcept {
+	return (int)_data->autoScale;
+}
+
+void ProfileViewModel::AutoScale(int value) {
+	if (value < 0) {
+		return;
+	}
+
+	enum AutoScale enumValue = (enum AutoScale)value;
+	if (_data->autoScale == enumValue) {
+		return;
+	}
+
+	_data->autoScale = enumValue;
+	AppSettings::Get().SaveAsync();
+
+	RaisePropertyChanged(L"AutoScale");
+	RaisePropertyChanged(L"IsWindowedModeBlocked");
+
+	if (value) {
+		// 立即检查前台窗口是否应自动缩放
+		ScalingService::Get().CheckForeground();
+	}
+}
+
+bool ProfileViewModel::IsWindowedModeBlocked() const noexcept {
+	return _data->autoScale == ::GMagpie::AutoScale::Windowed &&
+		(_data->Is3DGameMode() || _data->captureMethod == CaptureMethod::DesktopDuplication);
+}
+
+bool ProfileViewModel::IsParameterFocusSwitchingEnabled() const noexcept {
+	return _data->isParameterFocusSwitchingEnabled;
+}
+
+void ProfileViewModel::IsParameterFocusSwitchingEnabled(bool value) {
+	if (_data->isParameterFocusSwitchingEnabled == value) return;
+	_data->isParameterFocusSwitchingEnabled = value;
+	AppSettings::Get().SaveAsync();
+	RaisePropertyChanged(L"IsParameterFocusSwitchingEnabled");
+}
+
+bool ProfileViewModel::Is3DGameMode() const noexcept {
+	return _data->Is3DGameMode();
+}
+
+void ProfileViewModel::Is3DGameMode(bool value) {
+	if (_data->Is3DGameMode() == value) {
+		return;
+	}
+
+	_data->Is3DGameMode(value);
+	AppSettings::Get().SaveAsync();
+
+	RaisePropertyChanged(L"Is3DGameMode");
+	RaisePropertyChanged(L"IsWindowedModeBlocked");
+}
+
+bool ProfileViewModel::IsHdrCompatibilityEnabled() const noexcept {
+	return _data->IsHdrCompatibilityEnabled();
+}
+
+void ProfileViewModel::IsHdrCompatibilityEnabled(bool value) {
+	if (_data->IsHdrCompatibilityEnabled() == value) {
+		return;
+	}
+
+	_data->IsHdrCompatibilityEnabled(value);
+	AppSettings::Get().SaveAsync();
+
+	RaisePropertyChanged(L"IsHdrCompatibilityEnabled");
+}
+
+bool ProfileViewModel::IsAllowScalingMaximized() const noexcept {
+	return _data->IsAllowScalingMaximized();
+}
+
+void ProfileViewModel::IsAllowScalingMaximized(bool value) {
+	if (_data->IsAllowScalingMaximized() == value) {
+		return;
+	}
+
+	_data->IsAllowScalingMaximized(value);
+	AppSettings::Get().SaveAsync();
+	RaisePropertyChanged(L"IsAllowScalingMaximized");
+}
+
+bool ProfileViewModel::IsSimulateExclusiveFullscreen() const noexcept {
+	return _data->IsSimulateExclusiveFullscreen();
+}
+
+void ProfileViewModel::IsSimulateExclusiveFullscreen(bool value) {
+	if (_data->IsSimulateExclusiveFullscreen() == value) {
+		return;
+	}
+
+	_data->IsSimulateExclusiveFullscreen(value);
+	AppSettings::Get().SaveAsync();
+	RaisePropertyChanged(L"IsSimulateExclusiveFullscreen");
+}
+
+bool ProfileViewModel::IsStopEffectsOnTaskSwitchEnabled() const noexcept {
+	return _data->isStopEffectsOnTaskSwitchEnabled;
+}
+
+void ProfileViewModel::IsStopEffectsOnTaskSwitchEnabled(bool value) {
+	if (_data->isStopEffectsOnTaskSwitchEnabled == value) {
+		return;
+	}
+
+	_data->isStopEffectsOnTaskSwitchEnabled = value;
+	AppSettings::Get().SaveAsync();
+	RaisePropertyChanged(L"IsStopEffectsOnTaskSwitchEnabled");
+}
+
+bool ProfileViewModel::HasMultipleMonitors() const noexcept {
+	return GetSystemMetrics(SM_CMONITORS) > 1;
+}
+
+bool ProfileViewModel::ShowMultimonitorSettings() const noexcept {
+	return HasMultipleMonitors() ||
+		(_data->multiMonitorUsage == ::GMagpie::MultiMonitorUsage::Specific &&
+			!_data->preferredMonitorId.empty());
+}
+
+void ProfileViewModel::_BuildMonitorOptions() {
+	ResourceLoader resourceLoader =
+		ResourceLoader::GetForCurrentView(CommonSharedConstants::APP_RESOURCE_MAP_ID);
+	std::vector<IInspectable> options;
+	options.emplace_back(box_value(resourceLoader.GetString(
+		L"Profile_General_Multimonitor_Closest/Content")));
+	options.emplace_back(box_value(resourceLoader.GetString(
+		L"Profile_General_Multimonitor_Intersected/Content")));
+	options.emplace_back(box_value(resourceLoader.GetString(
+		L"Profile_General_Multimonitor_All/Content")));
+
+	const std::vector<Win32Helper::DisplayMonitorInfo> monitors =
+		Win32Helper::GetDisplayMonitors();
+	_monitorIds.reserve(monitors.size() + 1);
+	_monitorNames.reserve(monitors.size() + 1);
+	for (size_t i = 0; i < monitors.size(); ++i) {
+		const Win32Helper::DisplayMonitorInfo& monitor = monitors[i];
+		const SIZE size = Win32Helper::GetSizeOfRect(monitor.rect);
+		options.emplace_back(box_value(hstring(fmt::format(
+			L"{} — {}×{} (#{})",
+			monitor.friendlyName,
+			size.cx,
+			size.cy,
+			i + 1))));
+		_monitorIds.emplace_back(monitor.deviceId);
+		_monitorNames.emplace_back(monitor.friendlyName);
+	}
+
+	if (_data->multiMonitorUsage == ::GGMagpie::MultiMonitorUsage::Specific &&
+		!_data->preferredMonitorId.empty()) {
+		const bool configuredMonitorFound = std::any_of(
+			_monitorIds.begin(), _monitorIds.end(), [this](const std::wstring& id) {
+				return CompareStringOrdinal(
+					id.c_str(), (int)id.size(),
+					_data->preferredMonitorId.c_str(),
+					(int)_data->preferredMonitorId.size(), TRUE) == CSTR_EQUAL;
+			});
+		if (!configuredMonitorFound) {
+			const hstring unavailable = resourceLoader.GetString(
+				L"Profile_General_Multimonitor_Unavailable");
+			const std::wstring name = _data->preferredMonitorName.empty() ?
+				_data->preferredMonitorId : _data->preferredMonitorName;
+			options.emplace_back(box_value(hstring(fmt::format(
+				L"{} ({})", name, unavailable.c_str()))));
+			_monitorIds.emplace_back(_data->preferredMonitorId);
+			_monitorNames.emplace_back(name);
+		}
+	}
+
+	_monitorOptions = single_threaded_vector(std::move(options));
+}
+
+int ProfileViewModel::MonitorSelection() const noexcept {
+	if (_data->multiMonitorUsage != ::GGMagpie::MultiMonitorUsage::Specific) {
+		return (int)_data->multiMonitorUsage;
+	}
+
+	for (size_t i = 0; i < _monitorIds.size(); ++i) {
+		if (CompareStringOrdinal(
+			_monitorIds[i].c_str(), (int)_monitorIds[i].size(),
+			_data->preferredMonitorId.c_str(),
+			(int)_data->preferredMonitorId.size(), TRUE) == CSTR_EQUAL) {
+			return (int)i + (int)::GGMagpie::MultiMonitorUsage::Specific;
+		}
+	}
+
+	return (int)::GGMagpie::MultiMonitorUsage::Closest;
+}
+
+void ProfileViewModel::MonitorSelection(int value) {
+	if (value < 0) {
+		return;
+	}
+
+	const int specificBase = (int)::GGMagpie::MultiMonitorUsage::Specific;
+	::GGMagpie::MultiMonitorUsage usage;
+	std::wstring monitorId;
+	std::wstring monitorName;
+	if (value < specificBase) {
+		usage = (::GGMagpie::MultiMonitorUsage)value;
+	} else {
+		const size_t monitorIndex = (size_t)(value - specificBase);
+		if (monitorIndex >= _monitorIds.size()) {
+			return;
+		}
+		usage = ::GGMagpie::MultiMonitorUsage::Specific;
+		monitorId = _monitorIds[monitorIndex];
+		monitorName = _monitorNames[monitorIndex];
+	}
+
+	if (_data->multiMonitorUsage == usage &&
+		_data->preferredMonitorId == monitorId) {
+		return;
+	}
+
+	_data->multiMonitorUsage = usage;
+	_data->preferredMonitorId = std::move(monitorId);
+	_data->preferredMonitorName = std::move(monitorName);
+	AppSettings::Get().SaveAsync();
+
+	RaisePropertyChanged(L"MonitorSelection");
+}
+
+int ProfileViewModel::InitialWindowedScaleFactor() const noexcept {
+	return InitialWindowedScaleFactorToSelectedIndex(_data->initialWindowedScaleFactor);
+}
+
+void ProfileViewModel::InitialWindowedScaleFactor(int value) {
+	if (value < 0 || value >= (int)InitialWindowedScaleFactor::COUNT) {
+		return;
+	}
+
+	::GGMagpie::InitialWindowedScaleFactor factor = InitialWindowedScaleFactorFromSelectedIndex(value);
+	if (_data->initialWindowedScaleFactor == factor) {
+		return;
+	}
+
+	_data->initialWindowedScaleFactor = factor;
+	AppSettings::Get().SaveAsync();
+
+	RaisePropertyChanged(L"InitialWindowedScaleFactor");
+}
+
+double ProfileViewModel::CustomInitialWindowedScaleFactor() const noexcept {
+	return _data->customInitialWindowedScaleFactor;
+}
+
+void ProfileViewModel::CustomInitialWindowedScaleFactor(double value) {
+	if (_data->customInitialWindowedScaleFactor == value) {
+		return;
+	}
+
+	_data->customInitialWindowedScaleFactor = std::isnan(value) ? 1.0f : (float)value;
+	AppSettings::Get().SaveAsync();
+
+	RaisePropertyChanged(L"CustomInitialWindowedScaleFactor");
+}
+
+IVector<IInspectable> ProfileViewModel::GraphicsCards() const noexcept {
+	return _graphicsCards;
+}
+
+void ProfileViewModel::_BuildGraphicsCards() {
+	std::vector<IInspectable> graphicsCards;
+	std::vector<GraphicsCardId> options;
+	const auto& adapterInfos = AdaptersService::Get().AdapterInfos();
+	ResourceLoader resources = ResourceLoader::GetForCurrentView(CommonSharedConstants::APP_RESOURCE_MAP_ID);
+	const auto add = [&](hstring const& label, GraphicsCardId id) {
+		graphicsCards.push_back(box_value(label));
+		options.push_back(id);
+	};
+
+	if (adapterInfos.empty()) {
+		// A disabled placeholder must not erase a saved, temporarily absent GPU.
+		add(resources.GetString(L"Profile_General_GraphicsCard_None"), _data->graphicsCardId);
+	} else {
+		add(resources.GetString(L"Profile_General_GraphicsCard_Auto"), {});
+		for (const AdapterInfo& ai : adapterInfos) {
+			add(hstring(ai.description), { (int)ai.idx, ai.vendorId, ai.deviceId });
+		}
+		if (ShowGraphicsCardUnavailableWarning()) {
+			add(resources.GetString(L"Profile_General_GraphicsCard_Unavailable"), _data->graphicsCardId);
+		}
+	}
+	_graphicsCardOptions = std::move(options);
+	_graphicsCards = single_threaded_vector(std::move(graphicsCards));
+}
+
+IInspectable ProfileViewModel::GraphicsCard() const noexcept {
+	if (!_graphicsCards) {
+		return nullptr;
+	}
+	const auto& id = _data->graphicsCardId;
+	for (uint32_t i = 0; i < _graphicsCardOptions.size(); ++i) {
+		const auto& option = _graphicsCardOptions[i];
+		if (option.idx == id.idx && option.vendorId == id.vendorId && option.deviceId == id.deviceId) {
+			return _graphicsCards.GetAt(i);
+		}
+	}
+	return nullptr;
+}
+
+void ProfileViewModel::GraphicsCard(IInspectable const& value) {
+	if (!value || !_graphicsCards || _isHandlingAdapterChanged || IsNoGraphicsCard()) {
+		return;
+	}
+	// Bind to item identity, not its shifting list index. Deferred writes from an
+	// earlier list (including its Auto item) must never modify the current intent.
+	uint32_t index = 0;
+	if (!_graphicsCards.IndexOf(value, index)) {
+		return;
+	}
+	const auto selected = _graphicsCardOptions[index];
+	const auto& current = _data->graphicsCardId;
+	if (selected.idx == current.idx && selected.vendorId == current.vendorId && selected.deviceId == current.deviceId) {
+		return;
+	}
+	_data->graphicsCardId = selected;
+	AppSettings::Get().SaveAsync();
+	_RefreshGraphicsCardSettings();
+}
+
+bool ProfileViewModel::IsGraphicsCardSelectionEnabled() const noexcept {
+	return !IsNoGraphicsCard();
+}
+
+bool ProfileViewModel::IsNoGraphicsCard() const noexcept {
+	return AdaptersService::Get().AdapterInfos().empty();
+}
+
+bool ProfileViewModel::ShowGraphicsCardUnavailableWarning() const noexcept {
+	const auto& id = _data->graphicsCardId;
+	const auto& adapters = AdaptersService::Get().AdapterInfos();
+	if (adapters.empty() || (id.idx < 0 && id.vendorId == 0 && id.deviceId == 0)) {
+		return false;
+	}
+	return std::none_of(adapters.begin(), adapters.end(), [&](const AdapterInfo& ai) {
+		return (int)ai.idx == id.idx && ai.vendorId == id.vendorId && ai.deviceId == id.deviceId;
+	});
+}
+
+void ProfileViewModel::_NotifyFrameRefreshChanged() {
+	RaisePropertyChanged(L"IsVRREnabled");
+	RaisePropertyChanged(L"SyncModeIndex");
+	RaisePropertyChanged(L"TargetFrameQueueIndex");
+	_NotifyRtssChanged();
+	RaisePropertyChanged(L"ContentFrameRateModeIndex");
+	RaisePropertyChanged(L"ContentFrameRate");
+	RaisePropertyChanged(L"FrameSyncModeIndex");
+	RaisePropertyChanged(L"IsContentPacingEnabled");
+	RaisePropertyChanged(L"ShowContentFrameRate");
+	RaisePropertyChanged(L"DuplicateFrameDetectionMode");
+	RaisePropertyChanged(L"GpuPriorityIndex");
+	RaisePropertyChanged(L"CpuPriorityIndex");
+	RaisePropertyChanged(L"PublicationBufferModeIndex");
+	RaisePropertyChanged(L"AdvancedFrameRefreshSummary");
+	RaisePropertyChanged(L"FrameRefreshNotice");
+	RaisePropertyChanged(L"ShowFrameRefreshNotice");
+}
+
+void ProfileViewModel::_SaveFrameRefresh() {
+	ProfileService::Get().FrameRefreshChanged.Invoke(*_data);
+	AppSettings::Get().SaveAsync();
+}
+
+bool ProfileViewModel::IsVRREnabled() const noexcept { return _data->frameRefresh.IsVrrRequested(); }
+void ProfileViewModel::IsVRREnabled(bool value) {
+	if (_data->frameRefresh.IsVrrRequested() == value) return;
+	_data->frameRefresh.SetVrrEnabled(value);
+	_SaveFrameRefresh();
+	RaisePropertyChanged(L"IsVRREnabled");
+	RaisePropertyChanged(L"SyncModeIndex");
+	RaisePropertyChanged(L"FrameRefreshNotice");
+	RaisePropertyChanged(L"ShowFrameRefreshNotice");
+}
+
+int32_t ProfileViewModel::SyncModeIndex() const noexcept {
+	return int32_t(EffectiveFrameRefreshSettings(_data->frameRefresh, false).syncMode);
+}
+void ProfileViewModel::SyncModeIndex(int32_t value) {
+	if (value < 0 || value > 3) return;
+	const auto next = RenderSyncMode(value);
+	if (_data->frameRefresh.syncMode == next &&
+		_data->frameRefresh.vrrEnabled == (next == RenderSyncMode::VRR)) {
+		return;
+	}
+	_data->frameRefresh.SetSyncMode(next);
+	_SaveFrameRefresh();
+	RaisePropertyChanged(L"SyncModeIndex");
+	RaisePropertyChanged(L"IsVRREnabled");
+	RaisePropertyChanged(L"FrameRefreshNotice");
+	RaisePropertyChanged(L"ShowFrameRefreshNotice");
+}
+
+int32_t ProfileViewModel::TargetFrameQueueIndex() const noexcept {
+	return int32_t(EffectiveFrameRefreshSettings(_data->frameRefresh, false).targetFrameQueue);
+}
+void ProfileViewModel::TargetFrameQueueIndex(int32_t value) {
+	if (value < 0 || value > 3) return;
+	const uint32_t next = static_cast<uint32_t>(value);
+	if (_data->frameRefresh.targetFrameQueue == next) return;
+	_data->frameRefresh.targetFrameQueue = next;
+	_SaveFrameRefresh();
+	RaisePropertyChanged(L"TargetFrameQueueIndex");
+}
+
+int32_t ProfileViewModel::GpuPriorityIndex() const noexcept {
+	return int32_t(NormalizeGpuPriorityMode(static_cast<uint32_t>(_data->gpuPriority)));
+}
+void ProfileViewModel::GpuPriorityIndex(int32_t value) {
+	if (value < 0 || value > 2) return;
+	const auto next = GpuPriorityMode(value);
+	if (_data->gpuPriority == next) return;
+	_data->gpuPriority = next;
+	_SaveFrameRefresh();
+	RaisePropertyChanged(L"GpuPriorityIndex");
+}
+
+int32_t ProfileViewModel::CpuPriorityIndex() const noexcept {
+	return int32_t(NormalizeCpuPriorityMode(static_cast<uint32_t>(_data->cpuPriority)));
+}
+void ProfileViewModel::CpuPriorityIndex(int32_t value) {
+	if (value < 0 || value > 2) return;
+	const auto next = CpuPriorityMode(value);
+	if (_data->cpuPriority == next) return;
+	_data->cpuPriority = next;
+	_SaveFrameRefresh();
+	RaisePropertyChanged(L"CpuPriorityIndex");
+}
+
+int32_t ProfileViewModel::PublicationBufferModeIndex() const noexcept {
+	return int32_t(NormalizePublicationBufferMode(static_cast<uint32_t>(_data->publicationBufferMode)));
+}
+void ProfileViewModel::PublicationBufferModeIndex(int32_t value) {
+	if (value < 0 || value > 1) return;
+	const auto next = PublicationBufferMode(value);
+	if (_data->publicationBufferMode == next) return;
+	_data->publicationBufferMode = next;
+	_SaveFrameRefresh();
+	RaisePropertyChanged(L"PublicationBufferModeIndex");
+}
+
+void ProfileViewModel::_NotifyRtssChanged() {
+	for (const auto property : { L"RtssStatusTitle", L"RtssStatusDescription", L"RtssStatusGlyph", L"IsRtssBusy",
+		L"RtssModeIndex", L"RtssTargetScopeIndex", L"ShowRtssOptions", L"ShowContentPacing", L"ShowRtssDownload", L"CanRetryRtss",
+		L"RtssExitPolicyIndex", L"IsRtssManaged", L"IsRtssSyncAvailable",
+		L"FrameRefreshNotice", L"ShowFrameRefreshNotice" })
+		RaisePropertyChanged(property);
+}
+
+void ProfileViewModel::_SaveRtss() {
+	ProfileService::Get().RtssSettingsChanged.Invoke(*_data);
+	AppSettings::Get().SaveAsync();
+	_NotifyRtssChanged();
+	_LoadRtssPreview();
+}
+
+void ProfileViewModel::_LoadRtssPreview() {
+	const auto generation = ++_rtssPreviewGeneration;
+	const auto identity = _data->runtimeIdentity;
+	// Packaged identities and the default profile require the actual session target.
+	const auto executable = _data->isPackaged ? std::wstring{} : _data->pathRule;
+	RtssService::Get().Preview(EffectiveRtssSettings(_data->rtss, false), executable, [weak = get_weak(), generation, identity](RtssStatus status) {
+		if (auto self = weak.get(); self && self->_rtssPreviewGeneration == generation && self->_data->runtimeIdentity == identity) {
+			self->_rtssPreview = std::move(status);
+			self->_NotifyRtssChanged();
+		}
+	});
+}
+
+RtssStatus ProfileViewModel::_RtssStatus() const {
+	const auto& service = RtssService::Get();
+	const auto inventory = service.InventoryStatus();
+	if (service.HasSession(_data->runtimeIdentity)) {
+		auto current = service.CurrentSessionStatus(_data->runtimeIdentity);
+		// A read-only recheck can discover a repaired dependency without claiming
+		// that the target cap has been applied. Keep retry explicit.
+		if (inventory.inventoryKnown &&
+			((current.state == RtssState::NotInstalled && !inventory.rtss.executable.empty()) ||
+			 (current.state == RtssState::NotRunning && inventory.rtss.running))) {
+			current.state = RtssState::Failed;
+			current.failureStage = inventory.readReady ? L"Rtss_Detail_RetryReady" : inventory.failureStage;
+		}
+		return current;
+	}
+	auto result = _rtssPreview;
+	result.rtss = inventory.rtss;
+	result.afterburner = inventory.afterburner;
+	result.readReady = inventory.readReady;
+	result.applyReady = inventory.applyReady;
+	result.initializeReady = inventory.initializeReady;
+	result.scope = EffectiveRtssSettings(_data->rtss, false).scope;
+	// Manual initialization/tool results belong to management details. They
+	// must never replace the target's disabled/waiting state.
+	if (!IsRtssManaged()) result.state = RtssState::Disabled;
+	else if (_ShowRtssSyncedRate() && !IsRtssSyncAvailable()) result.state = RtssState::WaitingContent;
+	else {
+		const auto terminal = service.SessionStatus();
+		if (service.IsLatestStatus(terminal, _data->runtimeIdentity) &&
+			(terminal.state == RtssState::RestoreFailed || terminal.state == RtssState::Conflict)) return terminal;
+		if (inventory.state != RtssState::Checking && inventory.rtss.executable.empty()) result.state = RtssState::NotInstalled;
+		else if (result.state == RtssState::Read || result.state == RtssState::MissingProfile || result.state == RtssState::NotRunning)
+			result.state = RtssState::WaitingTarget;
+	}
+	if (result.state == RtssState::Disabled || result.state == RtssState::WaitingContent || result.state == RtssState::WaitingTarget) {
+		result.rateKnown = false; result.profile.clear(); result.failureStage.clear();
+		result.rateUnavailable = result.profileSaved = result.reloaded = false;
+		result.detectionDisabled = result.targetOverridesGlobal = false;
+	}
+	return result;
+}
+
+bool ProfileViewModel::_CanRecheckRtss() const noexcept {
+	const auto& service = RtssService::Get();
+	return !service.IsRechecking() && !service.IsLaunching() && !service.IsInitializingMagpie() && !service.IsPreparing() && !IsRtssBusy();
+}
+
+int32_t ProfileViewModel::RtssModeIndex() const noexcept {
+	return _data->rtss.scope == RtssScope::None ? 0 : 1;
+}
+void ProfileViewModel::RtssModeIndex(int32_t value) {
+	if (value < 0 || value > 1 || value == RtssModeIndex()) return;
+	if (!value) _data->rtss.scope = RtssScope::None;
+	else {
+		if (_data->rtss.scope == RtssScope::None) _data->rtss.scope = RtssScope::Target;
+		_data->rtss.rateMode = RtssRateMode::ContentSync;
+	}
+	_SaveRtss();
+}
+int32_t ProfileViewModel::RtssTargetScopeIndex() const noexcept { return _data->rtss.scope == RtssScope::Global ? 0 : 1; }
+void ProfileViewModel::RtssTargetScopeIndex(int32_t value) {
+	if (value < 0 || value > 1 || !ShowRtssOptions()) return;
+	const auto next = value == 0 ? RtssScope::Global : RtssScope::Target;
+	if (_data->rtss.scope == next) return;
+	_data->rtss.scope = next;
+	_SaveRtss();
+}
+bool ProfileViewModel::ShowRtssOptions() const noexcept { return IsRtssManaged(); }
+bool ProfileViewModel::ShowContentPacing() const noexcept { return IsContentPacingEnabled(); }
+bool ProfileViewModel::ShowRtssDownload() const noexcept { return _RtssStatus().state == RtssState::NotInstalled; }
+bool ProfileViewModel::CanRetryRtss() const noexcept {
+	const auto s = _RtssStatus();
+	return _CanRecheckRtss() && RtssService::Get().HasSession(_data->runtimeIdentity) &&
+		(s.state == RtssState::Failed || s.state == RtssState::ToolStartFailed ||
+		 s.state == RtssState::NotInstalled || s.state == RtssState::Incompatible || s.state == RtssState::NotRunning);
+}
+void ProfileViewModel::RetryRtss() { if (CanRetryRtss()) RtssService::Get().Retry(_data->runtimeIdentity); }
+void ProfileViewModel::OpenSettingsRtss() const noexcept { App::Get().RootPage()->NavigateToSettingsPage(); }
+
+int32_t ProfileViewModel::RtssExitPolicyIndex() const noexcept { return int32_t(_data->rtss.exitPolicy); }
+void ProfileViewModel::RtssExitPolicyIndex(int32_t value) {
+	if (value < 0 || value > 1 || RtssExitPolicyIndex() == value) return;
+	_data->rtss.exitPolicy = RtssExitPolicy(value); _SaveRtss();
+}
+bool ProfileViewModel::IsRtssManaged() const noexcept { return EffectiveRtssSettings(_data->rtss, false).scope != RtssScope::None; }
+bool ProfileViewModel::_ShowRtssSyncedRate() const noexcept { return IsRtssManaged() && EffectiveRtssSettings(_data->rtss, false).rateMode == RtssRateMode::ContentSync; }
+bool ProfileViewModel::IsRtssSyncAvailable() const noexcept { return _data->frameRefresh.contentMode != ContentFrameRateMode::Source; }
+
+namespace {
+constexpr std::wstring_view HEAVY_GPU_EFFECTS[] = {
+	L"DLSSFG\\DLSS_FrameGeneration",
+	L"FSR3FG\\FSR3_FrameGeneration",
+	L"XeSSFG\\XeSS_FrameGeneration",
+	L"NvidiaVFX\\VFG",
+	L"DLSSNR\\DLSSNR_AI_Filter",
+	L"DLSS\\DLSS_SR",
+	L"FSR2\\FSR2_SR",
+	L"FSR3\\FSR3_SR",
+	L"FSR4\\FSR4_SR",
+	L"XeSS\\XeSS_SR",
+	L"NvidiaVFX\\Upscale",
+	L"RTXVideo\\RTXVideo_VSR",
+	L"RTXVideo\\RTXVideo_Denoise",
+	L"RTXVideo\\RTXVideo_HDR"
+};
+
+bool HasHeavyGpuEffects(const ::GMagpie::ScalingMode& mode) noexcept {
+	for (const ::GMagpie::EffectItem& effect : mode.effects) {
+		if (std::ranges::find(HEAVY_GPU_EFFECTS, std::wstring_view(effect.name)) != std::end(HEAVY_GPU_EFFECTS)) {
+			return true;
+		}
+	}
+	return false;
+}
+
+bool HasXeSSFGEffect(const ::GMagpie::ScalingMode& mode) noexcept {
+	for (const ::GMagpie::EffectItem& effect : mode.effects) {
+		if (std::wstring_view(effect.name).starts_with(L"XeSSFG\\")) {
+			return true;
+		}
+	}
+	return false;
+}
+
+bool RtssFailed(RtssState state) {
+	return state == RtssState::Failed || state == RtssState::ToolStartFailed || state == RtssState::Incompatible ||
+		state == RtssState::NotRunning || state == RtssState::Conflict || state == RtssState::RestoreFailed;
+}
+bool RtssBusy(RtssState state) {
+	return state == RtssState::Checking || state == RtssState::StartingTool ||
+		state == RtssState::InitializingMagpie || state == RtssState::Applying;
+}
+}
+
+hstring ProfileViewModel::RtssStatusTitle() const {
+	const auto loader = ResourceLoader::GetForCurrentView(CommonSharedConstants::APP_RESOURCE_MAP_ID);
+	const auto state = _RtssStatus().state;
+	const wchar_t* key = L"Rtss_Status_Failed";
+	switch (state) {
+	case RtssState::Disabled: key = L"Rtss_Status_Disabled"; break;
+	case RtssState::WaitingContent: key = L"Rtss_Title_WaitingContent"; break;
+	case RtssState::NotInstalled: key = L"Rtss_Status_NotInstalled"; break;
+	case RtssState::WaitingTarget: case RtssState::Read: case RtssState::MissingProfile: key = L"Rtss_Status_WaitingTarget"; break;
+	case RtssState::Checking: key = L"Rtss_Status_Checking"; break;
+	case RtssState::StartingTool: key = L"Rtss_Status_StartingTool"; break;
+	case RtssState::InitializingMagpie: key = L"Rtss_Status_InitializingMagpie"; break;
+	case RtssState::Applying: key = L"Rtss_Status_Applying"; break;
+	case RtssState::Written: key = L"Rtss_Status_Written"; break;
+	case RtssState::Restored: key = L"Rtss_Status_Restored"; break;
+	case RtssState::Kept: key = L"Rtss_Status_Kept"; break;
+	default: break;
+	}
+	return loader.GetString(key);
+}
+hstring ProfileViewModel::RtssStatusDescription() const {
+	const auto loader = ResourceLoader::GetForCurrentView(CommonSharedConstants::APP_RESOURCE_MAP_ID);
+	const auto s = _RtssStatus();
+	std::wstring text;
+	const auto add = [&](std::wstring_view value) { if (!value.empty()) { if (!text.empty()) text += L" · "; text += value; } };
+	const wchar_t* key = nullptr;
+	switch (s.state) {
+	case RtssState::Disabled: key = L"Rtss_Detail_Disabled"; break;
+	case RtssState::WaitingContent: key = L"Rtss_Detail_WaitingContent"; break;
+	case RtssState::WaitingTarget: key = L"Rtss_Detail_WaitingTarget"; break;
+	case RtssState::Checking: key = L"Rtss_Detail_Checking"; break;
+	case RtssState::StartingTool: key = L"Rtss_Detail_Starting"; break;
+	case RtssState::InitializingMagpie: key = L"Rtss_Detail_Initializing"; break;
+	case RtssState::Applying: key = L"Rtss_Detail_Applying"; break;
+	case RtssState::NotInstalled: key = L"Rtss_Detail_NotInstalled"; break;
+	case RtssState::NotRunning: key = L"Rtss_Status_NotRunning"; break;
+	case RtssState::Incompatible: key = L"Rtss_Status_Incompatible"; break;
+	case RtssState::Conflict: key = L"Rtss_Status_Conflict"; break;
+	case RtssState::RestoreFailed: key = L"Rtss_Status_RestoreFailed"; break;
+	default: break;
+	}
+	if (key) add(loader.GetString(key));
+	if (s.rateKnown) add(s.timeLimit ? std::wstring(loader.GetString(L"Rtss_TimeLimit")) : s.currentRate > 0 ?
+		fmt::format(fmt::runtime(std::wstring_view(loader.GetString(L"Rtss_ProfileRate"))), s.currentRate) : std::wstring(loader.GetString(L"Rtss_NoLimit")));
+	if (s.state == RtssState::Written) add(loader.GetString(s.scope == RtssScope::Global ? L"Rtss_Detail_Global" : L"Rtss_Detail_Target"));
+	if (!s.profile.empty() && (s.rateKnown || RtssFailed(s.state))) add(s.profile);
+	if (s.rateUnavailable) add(loader.GetString(L"Rtss_RateUnknown"));
+	if (s.profileSaved) add(loader.GetString(L"Rtss_ProfileSaved"));
+	if (!s.failureStage.empty()) add(loader.GetString(s.failureStage));
+	if (s.detectionDisabled) add(loader.GetString(L"Rtss_DetectionDisabled"));
+	if (s.targetOverridesGlobal) add(loader.GetString(L"Rtss_TargetOverridesGlobal"));
+	const auto& service = RtssService::Get();
+	if (service.HasSession(_data->runtimeIdentity) && ScalingService::Get().IsScaling() &&
+		(RtssFailed(s.state) || s.state == RtssState::NotInstalled)) add(loader.GetString(L"Rtss_ScalingContinues"));
+	// A disabled preference must not hide a failed cleanup of this profile.
+	const auto terminal = service.SessionStatus();
+	if ((s.state == RtssState::Disabled || s.state == RtssState::WaitingContent) && service.IsLatestStatus(terminal, _data->runtimeIdentity) &&
+		(terminal.state == RtssState::RestoreFailed || terminal.state == RtssState::Conflict)) {
+		add(loader.GetString(terminal.state == RtssState::RestoreFailed ? L"Rtss_Status_RestoreFailed" : L"Rtss_Status_Conflict"));
+		if (terminal.profileSaved) add(loader.GetString(L"Rtss_ProfileSaved"));
+		if (!terminal.failureStage.empty()) add(loader.GetString(terminal.failureStage));
+	}
+	return hstring(text);
+}
+hstring ProfileViewModel::RtssStatusGlyph() const {
+	const auto state = _RtssStatus().state;
+	if (RtssBusy(state)) return L"";
+	if (state == RtssState::Written) return L"\xE73E";
+	if (RtssFailed(state)) return L"\xE783";
+	if (state == RtssState::NotInstalled) return L"\xE896";
+	return L"\xE823";
+}
+bool ProfileViewModel::IsRtssBusy() const { return RtssBusy(_RtssStatus().state); }
+
+int32_t ProfileViewModel::ContentFrameRateModeIndex() const noexcept {
+	return _data->frameRefresh.contentMode == ContentFrameRateMode::Custom ? 1 : 0;
+}
+void ProfileViewModel::ContentFrameRateModeIndex(int32_t value) {
+	if (value < 0 || value > 1) return;
+	const auto next = value == 1 ? ContentFrameRateMode::Custom : ContentFrameRateMode::Source;
+	if (_data->frameRefresh.contentMode == next) return;
+	_data->frameRefresh.contentMode = next;
+	_data->frameRefresh.ContentEdited();
+	_SaveFrameRefresh();
+	_NotifyFrameRefreshChanged();
+	_LoadRtssPreview();
+}
+
+double ProfileViewModel::ContentFrameRate() const noexcept { return double(_data->frameRefresh.contentRate); }
+void ProfileViewModel::ContentFrameRate(double value) {
+	const auto next = FrameRefreshSettings::ValidateEditedRate(value, 60);
+	if (_data->frameRefresh.contentRate == next) return;
+	_data->frameRefresh.contentRate = next;
+	_data->frameRefresh.ContentEdited();
+	_SaveFrameRefresh();
+	_NotifyFrameRefreshChanged();
+	_LoadRtssPreview();
+}
+
+int32_t ProfileViewModel::FrameSyncModeIndex() const noexcept { return int32_t(_data->frameRefresh.pacing); }
+void ProfileViewModel::FrameSyncModeIndex(int32_t value) {
+	if (value < 0 || value > 2) return;
+	const auto next = FrameSyncMode(value);
+	if (_data->frameRefresh.pacing == next) return;
+	_data->frameRefresh.pacing = next;
+	_data->frameRefresh.ContentEdited();
+	_SaveFrameRefresh();
+	_NotifyFrameRefreshChanged();
+}
+
+bool ProfileViewModel::IsContentPacingEnabled() const noexcept { return _data->frameRefresh.contentMode != ContentFrameRateMode::Source; }
+bool ProfileViewModel::ShowContentFrameRate() const noexcept { return _data->frameRefresh.contentMode == ContentFrameRateMode::Custom; }
+int32_t ProfileViewModel::DuplicateFrameDetectionMode() const noexcept {
+	return int32_t(_data->duplicateFrameDetectionMode);
+}
+void ProfileViewModel::DuplicateFrameDetectionMode(int32_t value) {
+	if (value < 0 || value > int32_t(::GMagpie::DuplicateFrameDetectionMode::Never)) return;
+	const auto mode = ::GMagpie::DuplicateFrameDetectionMode(value);
+	if (_data->duplicateFrameDetectionMode == mode) return;
+	_data->duplicateFrameDetectionMode = mode;
+	if (mode != ::GMagpie::DuplicateFrameDetectionMode::Dynamic) {
+		auto& profiles = ProfileService::Get();
+		bool anyDynamic = profiles.DefaultProfile().duplicateFrameDetectionMode == ::GMagpie::DuplicateFrameDetectionMode::Dynamic;
+		for (uint32_t i = 0; !anyDynamic && i < profiles.GetProfileCount(); ++i) {
+			anyDynamic = profiles.GetProfile(i).duplicateFrameDetectionMode == ::GMagpie::DuplicateFrameDetectionMode::Dynamic;
+		}
+		if (!anyDynamic) {
+			AppSettings::Get().IsStatisticsForDynamicDetectionEnabled(false);
+		}
+	}
+	_SaveFrameRefresh();
+	RaisePropertyChanged(L"DuplicateFrameDetectionMode");
+	RaisePropertyChanged(L"AdvancedFrameRefreshSummary");
+}
+
+hstring ProfileViewModel::AdvancedFrameRefreshSummary() const {
+	const auto loader = ResourceLoader::GetForCurrentView(CommonSharedConstants::APP_RESOURCE_MAP_ID);
+	std::vector<std::wstring> parts;
+	const FrameRefreshSettings defaults;
+	const auto& fr = _data->frameRefresh;
+	if (fr.contentMode != ContentFrameRateMode::Source && fr.pacing != defaults.pacing) {
+		const wchar_t* pacingKey = fr.pacing == FrameSyncMode::FrontEdge ? L"FrameSync_Mode_FrontEdge/Content" :
+			fr.pacing == FrameSyncMode::Async ? L"FrameSync_Mode_Async/Content" : L"FrameSync_Mode_Reflex/Content";
+		parts.emplace_back(loader.GetString(pacingKey));
+	}
+	if (_data->duplicateFrameDetectionMode != ::GMagpie::DuplicateFrameDetectionMode::Dynamic) {
+		const wchar_t* dupKey = _data->duplicateFrameDetectionMode == ::GMagpie::DuplicateFrameDetectionMode::Always
+			? L"Home_Advanced_DeveloperOptions_DuplicateFrameDetection_Always/Content"
+			: L"Home_Advanced_DeveloperOptions_DuplicateFrameDetection_Never/Content";
+		parts.emplace_back(loader.GetString(dupKey));
+	}
+	if (parts.empty()) {
+		return loader.GetString(L"FrameRefresh_AdvancedSummary_Default");
+	}
+	std::wstring result;
+	for (const auto& part : parts) {
+		if (!result.empty()) result += L" · ";
+		result += part;
+	}
+	return hstring(result);
+}
+
+bool ProfileViewModel::ShowFrameRefreshNotice() const noexcept {
+	return !FrameRefreshNotice().empty();
+}
+hstring ProfileViewModel::FrameRefreshNotice() const noexcept {
+	const auto loader = ResourceLoader::GetForViewIndependentUse(CommonSharedConstants::APP_RESOURCE_MAP_ID);
+	const auto s = EffectiveFrameRefreshSettings(_data->frameRefresh, false);
+	std::wstring text;
+	if (s.legacyContentLimit > 0 || s.legacySourceTarget >= 0 || s.legacyLimiterOnly) {
+		text += loader.GetString(L"FrameRefresh_LegacyNotice");
+	}
+	if (s.legacyContentLimit > 0) {
+		text += L"\n";
+		text += fmt::format(fmt::runtime(std::wstring_view(loader.GetString(L"FrameRefresh_LegacyCapNotice"))), s.legacyContentLimit);
+	}
+	if (_ShowRtssSyncedRate() && !IsRtssSyncAvailable()) {
+		if (!text.empty()) text += L"\n";
+		text += loader.GetString(L"FrameRefresh_RtssWaitingContentNotice");
+	}
+	if (_data && s.AllowsTearing() && _data->IsDirectFlipDisabled()) {
+		const hstring directFlipNotice = loader.GetString(L"FrameRefresh_SyncMode_DirectFlipNotice");
+		if (!directFlipNotice.empty()) {
+			if (!text.empty()) text += L"\n";
+			text += directFlipNotice;
+		}
+	}
+	if (_data && s.IsVSyncRequested()) {
+		const auto& modes = AppSettings::Get().ScalingModes();
+		if (_data->scalingMode >= 0 && static_cast<size_t>(_data->scalingMode) < modes.size() &&
+			HasXeSSFGEffect(modes[_data->scalingMode])) {
+			const hstring xessNotice = loader.GetString(L"FrameRefresh_SyncMode_XeSSFGVSyncNotice");
+			if (!xessNotice.empty()) {
+				if (!text.empty()) text += L"\n";
+				text += xessNotice;
+			}
+		}
+	}
+	if (_data && (!IsRtssManaged() || !IsRtssSyncAvailable())) {
+		const auto& modes = AppSettings::Get().ScalingModes();
+		if (_data->scalingMode >= 0 && static_cast<size_t>(_data->scalingMode) < modes.size() &&
+			HasHeavyGpuEffects(modes[_data->scalingMode])) {
+			const hstring headroomNotice = loader.GetString(L"FrameRefresh_GpuHeadroomNotice");
+			if (!headroomNotice.empty()) {
+				if (!text.empty()) text += L"\n";
+				text += headroomNotice;
+			}
+		}
+	}
+	return hstring(text);
+}
+void ProfileViewModel::ResetFrameRefresh() {
+	_data->frameRefresh = {};
+	_data->rtss = {};
+	_data->duplicateFrameDetectionMode = ::GMagpie::DuplicateFrameDetectionMode::Dynamic;
+	_NotifyFrameRefreshChanged();
+	_LoadRtssPreview();
+	ProfileService::Get().RtssSettingsChanged.Invoke(*_data);
+	_SaveFrameRefresh();
+}
+
+bool ProfileViewModel::IsCaptureTitleBar() const noexcept {
+	return _data->IsCaptureTitleBar();
+}
+
+void ProfileViewModel::IsCaptureTitleBar(bool value) {
+	if (_data->IsCaptureTitleBar() == value) {
+		return;
+	}
+
+	_data->IsCaptureTitleBar(value);
+	AppSettings::Get().SaveAsync();
+
+	RaisePropertyChanged(L"IsCaptureTitleBar");
+}
+
+bool ProfileViewModel::CanCaptureTitleBar() const noexcept {
+	return _data->captureMethod == CaptureMethod::GraphicsCapture
+		|| _data->captureMethod == CaptureMethod::DesktopDuplication;
+}
+
+bool ProfileViewModel::IsCroppingEnabled() const noexcept {
+	return _data->isCroppingEnabled;
+}
+
+void ProfileViewModel::IsCroppingEnabled(bool value) {
+	if (_data->isCroppingEnabled == value) {
+		return;
+	}
+
+	_data->isCroppingEnabled = value;
+	AppSettings::Get().SaveAsync();
+
+	RaisePropertyChanged(L"IsCroppingEnabled");
+}
+
+double ProfileViewModel::CroppingLeft() const noexcept {
+	return _data->cropping.Left;
+}
+
+void ProfileViewModel::CroppingLeft(double value) {
+	if (_data->cropping.Left == value) {
+		return;
+	}
+
+	_data->cropping.Left = std::isnan(value) ? 0.0f : (float)value;
+	AppSettings::Get().SaveAsync();
+
+	RaisePropertyChanged(L"CroppingLeft");
+}
+
+double ProfileViewModel::CroppingTop() const noexcept {
+	return _data->cropping.Top;
+}
+
+void ProfileViewModel::CroppingTop(double value) {
+	if (_data->cropping.Top == value) {
+		return;
+	}
+
+	// 用户已清空数字框则重置为 0
+	_data->cropping.Top = std::isnan(value) ? 0.0f : (float)value;
+	AppSettings::Get().SaveAsync();
+
+	RaisePropertyChanged(L"CroppingTop");
+}
+
+double ProfileViewModel::CroppingRight() const noexcept {
+	return _data->cropping.Right;
+}
+
+void ProfileViewModel::CroppingRight(double value) {
+	if (_data->cropping.Right == value) {
+		return;
+	}
+
+	_data->cropping.Right = std::isnan(value) ? 0.0f : (float)value;
+	AppSettings::Get().SaveAsync();
+
+	RaisePropertyChanged(L"CroppingRight");
+}
+
+double ProfileViewModel::CroppingBottom() const noexcept {
+	return _data->cropping.Bottom;
+}
+
+void ProfileViewModel::CroppingBottom(double value) {
+	if (_data->cropping.Bottom == value) {
+		return;
+	}
+
+	_data->cropping.Bottom = std::isnan(value) ? 0.0f : (float)value;
+	AppSettings::Get().SaveAsync();
+
+	RaisePropertyChanged(L"CroppingBottom");
+}
+
+void ProfileViewModel::PickCroppingFromScreen() noexcept {
+	if (!_data) {
+		return;
+	}
+	RegionPickerService::Get().StartPickForProfileCropping(_data->runtimeIdentity);
+}
+
+bool ProfileViewModel::IsAdjustCursorSpeed() const noexcept {
+	return _data->IsAdjustCursorSpeed();
+}
+
+void ProfileViewModel::IsAdjustCursorSpeed(bool value) {
+	if (_data->IsAdjustCursorSpeed() == value) {
+		return;
+	}
+
+	_data->IsAdjustCursorSpeed(value);
+	AppSettings::Get().SaveAsync();
+
+	RaisePropertyChanged(L"IsAdjustCursorSpeed");
+}
+
+int ProfileViewModel::CursorScaling() const noexcept {
+	return (int)_data->cursorScaling;
+}
+
+void ProfileViewModel::CursorScaling(int value) {
+	if (value < 0) {
+		return;
+	}
+
+	::GGMagpie::CursorScaling cursorScaling = (::GGMagpie::CursorScaling)value;
+	if (_data->cursorScaling == cursorScaling) {
+		return;
+	}
+
+	_data->cursorScaling = cursorScaling;
+	AppSettings::Get().SaveAsync();
+
+	RaisePropertyChanged(L"CursorScaling");
+	RaisePropertyChanged(L"IsCursorInterpolationEnabled");
+}
+
+double ProfileViewModel::CustomCursorScaling() const noexcept {
+	return _data->customCursorScaling;
+}
+
+void ProfileViewModel::CustomCursorScaling(double value) {
+	if (_data->customCursorScaling == value) {
+		return;
+	}
+
+	_data->customCursorScaling = std::isnan(value) ? 1.0f : (float)value;
+	AppSettings::Get().SaveAsync();
+
+	RaisePropertyChanged(L"CustomCursorScaling");
+}
+
+bool ProfileViewModel::IsCursorInterpolationEnabled() const noexcept {
+	return _data->cursorScaling != ::GMagpie::CursorScaling::NoScaling;
+}
+
+int ProfileViewModel::CursorInterpolationMode() const noexcept {
+	return (int)_data->cursorInterpolationMode;
+}
+
+void ProfileViewModel::CursorInterpolationMode(int value) {
+	if (value < 0) {
+		return;
+	}
+
+	::GGMagpie::CursorInterpolationMode cursorInterpolationMode = (::GGMagpie::CursorInterpolationMode)value;
+	if (_data->cursorInterpolationMode == cursorInterpolationMode) {
+		return;
+	}
+
+	_data->cursorInterpolationMode = cursorInterpolationMode;
+	AppSettings::Get().SaveAsync();
+
+	RaisePropertyChanged(L"CursorInterpolationMode");
+}
+
+bool ProfileViewModel::IsAutoHideCursorEnabled() const noexcept {
+	return _data->isAutoHideCursorEnabled;
+}
+
+void ProfileViewModel::IsAutoHideCursorEnabled(bool value) {
+	if (_data->isAutoHideCursorEnabled == value) {
+		return;
+	}
+
+	_data->isAutoHideCursorEnabled = value;
+	AppSettings::Get().SaveAsync();
+
+	RaisePropertyChanged(L"IsAutoHideCursorEnabled");
+}
+
+double ProfileViewModel::AutoHideCursorDelay() const noexcept {
+	return _data->autoHideCursorDelay;
+}
+
+void ProfileViewModel::AutoHideCursorDelay(double value) {
+	if (_data->autoHideCursorDelay == value) {
+		return;
+	}
+
+	_data->autoHideCursorDelay = std::isnan(value) ? 3.0f : (float)value;
+	AppSettings::Get().SaveAsync();
+
+	RaisePropertyChanged(L"AutoHideCursorDelay");
+	RaisePropertyChanged(L"AutoHideCursorDelayText");
+}
+
+hstring ProfileViewModel::AutoHideCursorDelayText() const noexcept {
+	const auto loader = ResourceLoader::GetForCurrentView(CommonSharedConstants::APP_RESOURCE_MAP_ID);
+	const hstring formattedDouble = App::Get().DoubleFormatter().FormatDouble(AutoHideCursorDelay());
+	const hstring unit = loader.GetString(L"Profile_Cursor_AutoHide_Delay_Unit");
+	if (unit.empty()) {
+		return formattedDouble;
+	}
+	return hstring(std::wstring(formattedDouble) + L" " + std::wstring(unit));
+}
+
+hstring ProfileViewModel::LaunchParameters() const noexcept {
+	return hstring(_data->launchParameters);
+}
+
+void ProfileViewModel::LaunchParameters(const hstring& value) {
+	std::wstring_view trimmed(value);
+	StrHelper::Trim(trimmed);
+	_data->launchParameters = trimmed;
+	AppSettings::Get().SaveAsync();
+
+	RaisePropertyChanged(L"LaunchParameters");
+}
+
+int ProfileViewModel::DestAlignment() const noexcept {
+	return (int)_data->destAlignment;
+}
+
+void ProfileViewModel::DestAlignment(int value) {
+	if (value < 0) {
+		return;
+	}
+
+	::GGMagpie::DestAlignment alignment = (::GGMagpie::DestAlignment)value;
+	if (_data->destAlignment == alignment) {
+		return;
+	}
+
+	_data->destAlignment = alignment;
+	AppSettings::Get().SaveAsync();
+
+	RaisePropertyChanged(L"DestAlignment");
+}
+
+bool ProfileViewModel::IsDirectFlipDisabled() const noexcept {
+	return _data->IsDirectFlipDisabled();
+}
+
+void ProfileViewModel::IsDirectFlipDisabled(bool value) {
+	if (_data->IsDirectFlipDisabled() == value) {
+		return;
+	}
+
+	_data->IsDirectFlipDisabled(value);
+	AppSettings::Get().SaveAsync();
+
+	RaisePropertyChanged(L"IsDirectFlipDisabled");
+	RaisePropertyChanged(L"FrameRefreshNotice");
+	RaisePropertyChanged(L"ShowFrameRefreshNotice");
+}
+
+fire_and_forget ProfileViewModel::_LoadIcon() {
+	std::wstring iconPath;
+	SoftwareBitmap iconBitmap{ nullptr };
+
+	auto weakThis = get_weak();
+
+	if (_isProgramExist) {
+		const bool preferLightTheme = App::Get().IsLightTheme();
+		const bool isPackaged = _data->isPackaged;
+		const std::wstring path = _data->pathRule;
+		const uint32_t iconSize =
+			(uint32_t)std::lroundf(32.0f * App::Get().MainWindow().CurrentDpi() / USER_DEFAULT_SCREEN_DPI);
+
+		co_await resume_background();
+
+		if (isPackaged) {
+			AppXReader appxReader;
+			[[maybe_unused]] bool result = appxReader.Initialize(path);
+			assert(result);
+
+			std::variant<std::wstring, SoftwareBitmap> uwpIcon =
+				appxReader.GetIcon(iconSize, preferLightTheme);
+			if (uwpIcon.index() == 0) {
+				iconPath = std::get<0>(uwpIcon);
+			} else {
+				iconBitmap = std::get<1>(uwpIcon);
+			}
+		} else {
+			iconBitmap = IconHelper::ExtractIconFromExe(path.c_str(), iconSize);
+		}
+
+		co_await App::Get().Dispatcher();
+		if (!weakThis.get()) {
+			co_return;
+		}
+	}
+
+	if (!iconPath.empty()) {
+		BitmapIcon icon;
+		icon.ShowAsMonochrome(false);
+		icon.UriSource(Uri(iconPath));
+
+		_icon = std::move(icon);
+	} else if (iconBitmap) {
+		SoftwareBitmapSource imageSource;
+		co_await imageSource.SetBitmapAsync(iconBitmap);
+
+		if (!weakThis.get()) {
+			co_return;
+		}
+
+		MUXC::ImageIcon imageIcon;
+		imageIcon.Source(imageSource);
+
+		_icon = std::move(imageIcon);
+	} else {
+		_icon = nullptr;
+	}
+
+	RaisePropertyChanged(L"Icon");
+}
+
+void ProfileViewModel::_RefreshGraphicsCardSettings() {
+	_isHandlingAdapterChanged = true;
+	auto reset = wil::scope_exit([this]() { _isHandlingAdapterChanged = false; });
+	_BuildGraphicsCards();
+	RaisePropertyChanged(L"IsGraphicsCardSelectionEnabled");
+	RaisePropertyChanged(L"IsNoGraphicsCard");
+	RaisePropertyChanged(L"ShowGraphicsCardUnavailableWarning");
+	RaisePropertyChanged(L"GraphicsCards");
+	RaisePropertyChanged(L"GraphicsCard");
+}
+
+}

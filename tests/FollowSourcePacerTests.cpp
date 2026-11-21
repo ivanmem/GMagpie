@@ -4,7 +4,7 @@
 #include <cmath>
 #include <iostream>
 
-using namespace Magpie;
+using namespace GMagpie;
 using namespace std::chrono_literals;
 
 static double ToMs(std::chrono::nanoseconds ns) noexcept {

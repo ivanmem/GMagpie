@@ -1,8 +1,8 @@
-#include "../src/Magpie.Core/FramePresentationTiming.h"
+#include "../src/GMagpie.Core/FramePresentationTiming.h"
 #include <cstdlib>
 #include <iostream>
 
-using namespace Magpie;
+using namespace GMagpie;
 using namespace std::chrono_literals;
 using Clock = OverlayPresentationClock::Clock;
 

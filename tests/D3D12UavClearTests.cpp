@@ -194,7 +194,7 @@ void RunAdapterSuite(IDXGIAdapter1* adapter, const char* adapterLabel, bool debu
 	}
 
 	// 2. Boundary & null guards on D3D12UavClearHeaps.
-	Magpie::D3D12UavClearHeaps heaps;
+	GMagpie::D3D12UavClearHeaps heaps;
 	Require(FAILED(heaps.Initialize(nullptr, 2)), "Initialize(nullptr, 2) must fail");
 	Require(FAILED(heaps.Initialize(device.get(), 0)), "Initialize(device, 0) must fail");
 	Require(!heaps.Bind(cmdList.get()), "Bind before Initialize must fail");

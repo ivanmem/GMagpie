@@ -64,8 +64,8 @@ void Tests() {
 namespace Startup {
 #undef ShellExecuteEx
 #define ShellExecuteEx MockShellExecuteEx
-using Magpie::ADMIN_STARTUP_DEFAULTS_VERSION;
-using Magpie::ShouldElevateOnStartup;
+using GMagpie::ADMIN_STARTUP_DEFAULTS_VERSION;
+using GMagpie::ShouldElevateOnStartup;
 bool elevated = false, canElevateSameUser = true, portable = false, launchSuccess = true, alwaysAdmin = true;
 unsigned launches = 0;
 std::vector<std::string> events;
@@ -73,7 +73,7 @@ std::wstring verb, parameters;
 namespace Win32Helper {
 	bool IsProcessElevated() { return elevated; }
 	bool CanElevateAsCurrentUser() { return canElevateSameUser; }
-	const std::filesystem::path& GetExePath() { static const std::filesystem::path path = L"C:\\isolated\\Magpie.exe"; return path; }
+	const std::filesystem::path& GetExePath() { static const std::filesystem::path path = L"C:\\isolated\\GMagpie.exe"; return path; }
 }
 struct ShortcutService {
 	static ShortcutService& Get() { static ShortcutService instance; return instance; }

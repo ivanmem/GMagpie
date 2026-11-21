@@ -5,7 +5,7 @@ import sys
 repo = Path(__file__).resolve().parents[1]
 output = Path(sys.argv[1])
 output.mkdir(parents=True, exist_ok=True)
-source = (repo / 'src/Magpie.Core/DLSSNRFilter.cpp').read_text(encoding='utf-8-sig')
+source = (repo / 'src/GMagpie.Core/DLSSNRFilter.cpp').read_text(encoding='utf-8-sig')
 
 
 def function(marker):

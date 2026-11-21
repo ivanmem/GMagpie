@@ -10,7 +10,7 @@
 #include <limits>
 #include <memory>
 #include <vector>
-using namespace Magpie;
+using namespace GMagpie;
 struct Window {
 	const Window& Options() const { return *this; }
 	bool IsHdrCompatibilityEnabled() const { return true; }

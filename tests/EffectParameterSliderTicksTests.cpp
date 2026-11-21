@@ -50,37 +50,37 @@ struct SimulatedXamlSlider {
 };
 
 struct SimulatedParameter {
-	Magpie::EffectParameterDesc desc;
+	GMagpie::EffectParameterDesc desc;
 	double value = 0.0;
 	int modelMutationCount = 0;
 
 	bool UseTicks() const noexcept {
 		int tick = 0, maximum = 0;
-		return Magpie::GetEffectParameterTicks(desc, float(value), tick, maximum);
+		return GMagpie::GetEffectParameterTicks(desc, float(value), tick, maximum);
 	}
 	double SliderMinimum() const noexcept {
 		return UseTicks() ? 0.0 : std::visit([](const auto& c) { return double(c.minValue); }, desc.constant);
 	}
 	double SliderMaximum() const noexcept {
 		int tick = 0, maximum = 0;
-		if (Magpie::GetEffectParameterTicks(desc, float(value), tick, maximum)) {
+		if (GMagpie::GetEffectParameterTicks(desc, float(value), tick, maximum)) {
 			return double(maximum);
 		}
 		return std::visit([](const auto& c) { return double(c.maxValue); }, desc.constant);
 	}
 	double SliderValue() const noexcept {
 		int tick = 0, maximum = 0;
-		if (Magpie::GetEffectParameterTicks(desc, float(value), tick, maximum)) {
+		if (GMagpie::GetEffectParameterTicks(desc, float(value), tick, maximum)) {
 			return double(tick);
 		}
 		return value;
 	}
 	void SliderValue(double sliderVal) {
 		int tick = 0, maximum = 0;
-		if (Magpie::GetEffectParameterTicks(desc, float(value), tick, maximum)) {
+		if (GMagpie::GetEffectParameterTicks(desc, float(value), tick, maximum)) {
 			const int targetTick = int(std::lround(sliderVal));
 			if (targetTick == tick) return;
-			const double next = Magpie::GetEffectParameterValueFromTick(desc, targetTick, maximum);
+			const double next = GMagpie::GetEffectParameterValueFromTick(desc, targetTick, maximum);
 			if (value != next) {
 				value = next;
 				++modelMutationCount;
@@ -94,7 +94,7 @@ struct SimulatedParameter {
 	}
 };
 
-void VerifyBindPreservesValue(const Magpie::EffectParameterDesc& desc, double savedValue) {
+void VerifyBindPreservesValue(const GMagpie::EffectParameterDesc& desc, double savedValue) {
 	SimulatedParameter param{ desc, savedValue };
 	SimulatedXamlSlider slider;
 	auto onChanged = [&](double v) { param.SliderValue(v); };
@@ -112,7 +112,7 @@ void VerifyBindPreservesValue(const Magpie::EffectParameterDesc& desc, double sa
 } // namespace
 
 int main() {
-	using namespace Magpie;
+	using namespace GMagpie;
 
 	// 1. DLSS FG / XeSS FG multiplier: int [2, 4], step 1
 	{

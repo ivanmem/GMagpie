@@ -39,7 +39,7 @@
 
 ## 安装、升级与回退
 
-首次安装与升级均使用完整主包 **`Magpie-Experimental-x64.zip`**。先备份设置并从系统托盘完全退出旧版，将压缩包完整解压到**新目录**后运行 `Magpie.exe`（请勿在压缩包内直接运行或仅覆盖单个 EXE）。
+首次安装与升级均使用完整主包 **`Magpie-Experimental-x64.zip`**。先备份设置并从系统托盘完全退出旧版，将压缩包完整解压到**新目录**后运行 `GMagpie.exe`（请勿在压缩包内直接运行或仅覆盖单个 EXE）。
 
 保留旧版目录和设置备份即可随时回退：完全退出当前版本，恢复设置备份后从旧目录启动。
 
@@ -99,7 +99,7 @@ For setup details see [Built-in effects.md](Built-in%20effects.md#current-branch
 
 ## Installation, upgrades and rollback
 
-Use the full **`Magpie-Experimental-x64.zip`** package for fresh installs and upgrades. Back up your settings, fully exit the previous version from the system tray, extract the entire ZIP into a **new folder**, and run `Magpie.exe` (do not run directly from inside the archive or overwrite only the executable).
+Use the full **`Magpie-Experimental-x64.zip`** package for fresh installs and upgrades. Back up your settings, fully exit the previous version from the system tray, extract the entire ZIP into a **new folder**, and run `GMagpie.exe` (do not run directly from inside the archive or overwrite only the executable).
 
 Keep your previous program folder and settings backup to roll back at any time: fully exit this version, restore your backup settings, and launch from the older folder.
 

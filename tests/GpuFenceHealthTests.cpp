@@ -27,7 +27,7 @@ void Require(bool cond, const char* msg) {
 }
 
 int main() try {
-	using namespace Magpie;
+	using namespace GMagpie;
 
 	// 1. Healthy device timeout -> TimedOutDeviceAlive (NOT DeviceLost)
 	{

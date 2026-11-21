@@ -27,7 +27,7 @@
 #include "ConfigRecovery.h"
 #include "D3D12QueueHelper.h"
 
-using namespace Magpie;
+using namespace GMagpie;
 
 namespace {
 
@@ -252,7 +252,7 @@ void TestJsonMigrationAndRoundTrip() {
 }
 
 void TestConfigRecoveryValidation() {
-	using namespace Magpie::ConfigRecovery;
+	using namespace GGMagpie::ConfigRecovery;
 	const std::string base =
 		R"({"experimentalDlssnrSettingsVersion":2,"experimentalDlssSrSettingsVersion":1,"experimentalDepthRemovalVersion":1,"scalingModes":[],)";
 

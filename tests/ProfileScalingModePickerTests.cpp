@@ -84,7 +84,7 @@ int main() {
 		const auto clicked = args.ClickedItem();
 		uint32_t dummy = 0;
 		lastOldIndexOfMatched = listView.Items().IndexOf(clicked, dummy);
-		lastResolvedIdx = Magpie::ResolveClickedScalingModeIndex(listView.Items(), clicked);
+		lastResolvedIdx = GMagpie::ResolveClickedScalingModeIndex(listView.Items(), clicked);
 		if (expectedIdxForCheck >= 0 && static_cast<uint32_t>(expectedIdxForCheck) < listView.Items().Size()) {
 			const auto container = listView.Items().GetAt(static_cast<uint32_t>(expectedIdxForCheck)).as<ListViewItem>();
 			lastClickedIsContent = (clicked == container.Content());
@@ -126,12 +126,12 @@ int main() {
 	};
 
 	// 1. Profile mode: leading "None" item (empty subtitle) + effect groups with subtitles.
-	const std::vector<Magpie::ScalingModePickerEntry> profileEntries{
+	const std::vector<GMagpie::ScalingModePickerEntry> profileEntries{
 		{ L"None", hstring{} },
 		{ L"Group A", L"DLSS SR -> RCAS" },
 		{ L"Group B", L"FSR3 -> Sharp" },
 	};
-	Magpie::PopulateScalingModePickerList(listView, profileEntries, 1);
+	GMagpie::PopulateScalingModePickerList(listView, profileEntries, 1);
 	layoutList();
 
 	assert(listView.Items().Size() == 3);
@@ -156,30 +156,30 @@ int main() {
 	}
 
 	// Direct unit cases for ResolveClickedScalingModeIndex.
-	assert(!Magpie::ResolveClickedScalingModeIndex(listView.Items(), nullptr).has_value());
+	assert(!GMagpie::ResolveClickedScalingModeIndex(listView.Items(), nullptr).has_value());
 
 	StackPanel unrelatedPanel;
-	assert(!Magpie::ResolveClickedScalingModeIndex(listView.Items(), unrelatedPanel).has_value());
+	assert(!GMagpie::ResolveClickedScalingModeIndex(listView.Items(), unrelatedPanel).has_value());
 
 	for (int i = 0; i < 3; ++i) {
 		const auto container = listView.Items().GetAt(static_cast<uint32_t>(i));
-		const auto resolved = Magpie::ResolveClickedScalingModeIndex(listView.Items(), container);
+		const auto resolved = GMagpie::ResolveClickedScalingModeIndex(listView.Items(), container);
 		assert(resolved.has_value() && *resolved == i);
 	}
 
 	// 2. Capture Source mode: no "None" item, initially unselected (selectedIdx == -1), then selected.
-	const std::vector<Magpie::ScalingModePickerEntry> captureEntries{
+	const std::vector<GMagpie::ScalingModePickerEntry> captureEntries{
 		{ L"Video / 2D / Gal Upscaling (RTX 20–50)", L"VSR -> Anime4K" },
 		{ L"OKLab Color Adjustment (Universal)", L"No effects in this group" },
 	};
-	Magpie::PopulateScalingModePickerList(listView, captureEntries, -1);
+	GMagpie::PopulateScalingModePickerList(listView, captureEntries, -1);
 	layoutList();
 
 	assert(listView.Items().Size() == 2);
 	assert(listView.SelectedIndex() == -1);
 	invokeAndAssert(0);
 
-	Magpie::PopulateScalingModePickerList(listView, captureEntries, 0);
+	GMagpie::PopulateScalingModePickerList(listView, captureEntries, 0);
 	layoutList();
 	assert(listView.SelectedIndex() == 0);
 	invokeAndAssert(1);
@@ -191,8 +191,8 @@ int main() {
 	direct1.Text(L"Direct 1");
 	directList.Items().Append(direct0);
 	directList.Items().Append(direct1);
-	assert(Magpie::ResolveClickedScalingModeIndex(directList.Items(), direct0) == 0);
-	assert(Magpie::ResolveClickedScalingModeIndex(directList.Items(), direct1) == 1);
+	assert(GMagpie::ResolveClickedScalingModeIndex(directList.Items(), direct0) == 0);
+	assert(GMagpie::ResolveClickedScalingModeIndex(directList.Items(), direct1) == 1);
 
 	source.Close();
 	DestroyWindow(host);

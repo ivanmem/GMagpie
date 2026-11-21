@@ -17,7 +17,7 @@ try {
     foreach ($enabled in @($true, $false)) {
         $name = if ($enabled) { 'trace-enabled' } else { 'trace-compiled-out' }
         $arguments = @('/nologo', '/std:c++20', '/EHsc', '/utf-8', '/MT', '/O2', '/W4', '/WX', '/DNOMINMAX',
-            '/DUNICODE', '/D_UNICODE', "/I$repo/src/Magpie.Core", "/I$OutputDirectory",
+            '/DUNICODE', '/D_UNICODE', "/I$repo/src/GMagpie.Core", "/I$OutputDirectory",
             "$PSScriptRoot/NativeNrInferenceStageTests.cpp", "/Fe:$OutputDirectory/$name.exe", "/Fo:$OutputDirectory/$name.obj")
         if ($enabled) { $arguments += '/DMP_ENABLE_FRAME_TRACE' }
         & cl.exe @arguments 2>&1 | Tee-Object -FilePath (Join-Path $OutputDirectory "$name-build.log")
@@ -30,7 +30,7 @@ try {
         Where-Object { Test-Path -LiteralPath (Join-Path $_ 'nvsdk_ngx_defs.h') } | Select-Object -First 1
     if (!$sdkInclude) { throw 'The project NVIDIA NGX SDK headers were not found.' }
     & cl.exe /nologo /std:c++20 /EHsc /utf-8 /MT /O2 /W4 /WX /DNOMINMAX /DUNICODE /D_UNICODE /DMP_ENABLE_FRAME_TRACE `
-        "/I$repo/src/Magpie.Core" "/I$OutputDirectory" "/I$sdkInclude" "$PSScriptRoot/NativeNrResourceReleaseProbeTests.cpp" `
+        "/I$repo/src/GMagpie.Core" "/I$OutputDirectory" "/I$sdkInclude" "$PSScriptRoot/NativeNrResourceReleaseProbeTests.cpp" `
         "/Fe:$OutputDirectory/resource-release-probe.exe" "/Fo:$OutputDirectory/resource-release-probe.obj" `
         2>&1 | Tee-Object -FilePath (Join-Path $OutputDirectory 'resource-release-probe-build.log')
     if ($LASTEXITCODE) { throw 'NR release probe contract compilation failed.' }

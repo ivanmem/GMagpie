@@ -1,5 +1,5 @@
 #include <windows.h>
-#include "../src/Magpie.Core/include/SourcePlacementTransition.h"
+#include "../src/GMagpie.Core/include/SourcePlacementTransition.h"
 #include <cassert>
 #include <iostream>
 #include <stdexcept>
@@ -14,7 +14,7 @@ static void Check(bool value, const char* message) {
 }
 
 static void TestDeadline() {
-	using Magpie::SourcePlacementTransition;
+	using GMagpie::SourcePlacementTransition;
 	using Time = SourcePlacementTransition::Clock::time_point;
 	SourcePlacementTransition transition;
 	const Time origin{}; // Zero is a valid first timestamp, not an idle sentinel.
@@ -64,7 +64,7 @@ static BOOL GetMonitorInfoForTest(HMONITOR, MONITORINFO* info) {
 namespace fmt {
 template<class... Args> static std::string_view format(std::string_view text, Args&&...) { return text; }
 }
-namespace Magpie {
+namespace GMagpie {
 struct Logger {
 	static Logger& Get() { static Logger logger; return logger; }
 	void Info(std::string_view) {} void Win32Error(std::string_view) {}
@@ -117,14 +117,14 @@ struct SrcTracker {
 struct StateResult {
 	bool alive, invisible = false, focused = false, rect = false, size = false, moving = false;
 };
-static StateResult Sample(Magpie::SrcTracker& tracker, HWND foreground = otherWindow) {
+static StateResult Sample(GMagpie::SrcTracker& tracker, HWND foreground = otherWindow) {
 	StateResult result{};
 	result.alive = tracker.UpdateState(foreground, false, false,
 		result.invisible, result.focused, result.rect, result.size, result.moving);
 	return result;
 }
 static void TestTrackerCommit() {
-	using Magpie::SrcTracker;
+	using GMagpie::SrcTracker;
 	const RECT smallRect{50, 50, 1499, 751}, maximizedRect{-8, -8, 2568, 1400};
 	observedPlacement.showCmd = SW_SHOWMAXIMIZED;
 	observedRect = smallRect;
@@ -159,7 +159,7 @@ static void TestTrackerCommit() {
 	SrcTracker sameSize;
 	observedPlacement.showCmd = SW_SHOWMAXIMIZED;
 	sameSize._placementTransition.ShouldDeferPlacement(true, true, true,
-		Magpie::SourcePlacementTransition::Clock::now() - 101ms);
+		GMagpie::SourcePlacementTransition::Clock::now() - 101ms);
 	result = Sample(sameSize);
 	Check(result.alive && !sameSize._placementChangeDeferred && sameSize._isMaximized && result.size,
 		"Timed-out same-size state change did not commit and request reconstruction");
