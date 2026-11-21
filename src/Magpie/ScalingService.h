@@ -2,11 +2,13 @@
 #include "Event.h"
 #include "ScalingRuntime.h"
 #include "EffectParameterPersistence.h"
+#include "FrameRefreshSettings.h"
 #include "ScalingOptions.h"
 #include "SourceWindowRelations.h"
 #include <atomic>
 #include <span>
 #include <variant>
+#include <wil/resource.h>
 
 namespace Magpie {
 class ScalingRuntime;
@@ -128,6 +130,20 @@ public:
 		const std::string& parameter, float value);
 	void RetryConfigurationSave(std::function<void(bool)> completed);
 
+	// Показ фотографий: фото идёт в эффект-цепь в собственном разрешении и показывается полноэкранным, без захвата окна.
+	static constexpr wchar_t PHOTO_STAGE_CLASS_NAME[] = L"Magpie.PhotoStage";
+	bool StartPhotoSession(const std::wstring& firstFile, int scalingModeIdx);
+	void StopPhotoSession();
+	bool IsPhotoSession() const noexcept { return _photoSessionActive; }
+	// Перейти к указанной фотографии (плейлист ведёт GalleryService)
+	void RequestPhoto(std::wstring path);
+	// Намёк заранее декодировать следующую фотографию на фоне; неудача не влияет на показ
+	void RequestPhotoPrefetch(std::wstring path);
+	// Рабочая копия эффектов текущей сессии (с фото-переопределениями и заменой апскейлера)
+	std::vector<EffectOption> PhotoEffectsSnapshot() const;
+	// Перезапустить текущую фото-сессию на месте с новым списком эффектов (смена апскейлера по Num6)
+	bool RestartPhotoEffects(std::vector<EffectOption>&& effects);
+
 	Event<bool, bool> IsTimerOnChanged;
 	Event<double> TimerTick;
 	Event<bool> IsScalingChanged;
@@ -157,13 +173,20 @@ private:
 		std::optional<OverlaySessionState> initialOverlayState = {},
 		StartupReason startupReason = StartupReason::InitialStart,
 		std::wstring_view startupTargetLabel = {},
-		std::optional<RegionCropOverride> regionOverride = {});
+		std::optional<RegionCropOverride> regionOverride = {},
+		const PhotoSessionOptions* photo = nullptr);
 	uint64_t _BeginScalingLoading(
 		StartupReason reason,
 		const RECT& monitorRect,
 		std::span<const EffectOption> effects,
 		std::wstring_view targetLabel = {}
 	) noexcept;
+
+	// Окно фото-сцены: прозрачная заглушка окна-источника, чтобы жизнь сессии шла через существующие оконные механизмы
+	HWND _EnsurePhotoStage() noexcept;
+	// Переставляет сцену на монитор текущего положения курсора: показ открывается
+	// там, где мышка
+	void _PlacePhotoStageAtCursor(HWND stage) noexcept;
 	void _SaveToolbarDock(std::weak_ptr<const uint8_t> profileIdentity,
 		bool windowed, ToolbarDock dock, uint32_t runId);
 	void _SyncActiveRtssSession(const Profile& profile);
@@ -258,6 +281,13 @@ private:
 	std::vector<PendingEffectParametersSave> _pendingEffectParametersSaves;
 	std::vector<std::weak_ptr<EffectParametersSaveState>> _parameterSaveStates;
 	std::chrono::steady_clock::time_point _firstEffectParametersEdit{};
+
+	// Состояние фото-сессии
+	wil::unique_hwnd _photoStage;
+	bool _photoSessionActive = false;
+	FrameRefreshSettings _photoFrameRefresh;
+	// Рабочая копия эффектов текущей сессии (фото-переопределения и замены Num6), только UI-поток
+	std::vector<EffectOption> _photoWorkingEffects;
 };
 
 }

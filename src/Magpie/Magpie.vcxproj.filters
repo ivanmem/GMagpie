@@ -28,6 +28,9 @@
     <ClCompile Include="RegionPickerService.cpp">
       <Filter>Services</Filter>
     </ClCompile>
+    <ClCompile Include="GalleryService.cpp">
+      <Filter>Services</Filter>
+    </ClCompile>
     <ClCompile Include="RtssProfileAccess.cpp">
       <Filter>Services</Filter>
     </ClCompile>
@@ -127,6 +130,9 @@
       <Filter>Services</Filter>
     </ClInclude>
     <ClInclude Include="RegionPickerService.h">
+      <Filter>Services</Filter>
+    </ClInclude>
+    <ClInclude Include="GalleryService.h">
       <Filter>Services</Filter>
     </ClInclude>
     <ClInclude Include="AdminStartupSettings.h" />

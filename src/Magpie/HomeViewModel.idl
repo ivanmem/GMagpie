@@ -29,5 +29,13 @@ namespace Magpie {
 		String TimerButtonTooltip(Boolean windowedMode);
 		void ToggleTimerFullscreen();
 		void ToggleTimerWindowed();
+
+		Double GalleryInterval;
+		void PickGalleryFolder();
+		void ResumeGallery();
+		void StopGallery();
+		Boolean HasGalleryResume { get; };
+		String GalleryResumeInfo { get; };
+		String GalleryProgressText { get; };
 	}
 }
