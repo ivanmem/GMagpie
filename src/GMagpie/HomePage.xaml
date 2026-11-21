@@ -48,6 +48,7 @@
 			</muxc:InfoBar>
 			<muxc:InfoBar x:Name="DlssNrStatusCard"
 			              x:Uid="Home_DlssNrStatus"
+			              Visibility="Collapsed"
 			              x:Load="{x:Bind ViewModel.ShowDlssNrStatus, Mode=OneWay}"
 			              IsClosable="False"
 			              IsOpen="True"
@@ -79,7 +80,7 @@
 					        Click="{x:Bind ViewModel.ShowRecentIssueDetails}" />
 				</local:WrapPanel>
 			</muxc:InfoBar>
-			<local:SettingsGroup x:Uid="Home_Activation">
+			<local:SettingsGroup x:Uid="Home_Activation" Visibility="Collapsed">
 				<local:SettingsCard x:Name="CaptureSourceCard"
 				                    x:Uid="Home_CaptureSource"
 				                    IsWrapEnabled="True">
