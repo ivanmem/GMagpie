@@ -1195,6 +1195,16 @@ static void NotifyPhotoUpscaleState(uintptr_t state) noexcept {
 	}
 }
 
+void Renderer::_NotifyPhotoUpscaleStateShown() noexcept {
+	// Апскейл показываемой страницы пришёл - процент зеленеет; апскейл пролистанной
+	// страницы экран не показывает (_IsPhotoOriginalShown), и цвет он не трогает
+	if (!ScalingWindow::Get().Options().photoSession || !_frontendPhotoOriginalValid ||
+		_frontendFrameMetadata.photoPage != _frontendPhotoOriginalPage) {
+		return;
+	}
+	NotifyPhotoUpscaleState(_frontendFrameMetadata.photoUpscaleState);
+}
+
 Renderer::FrontendBaseResult Renderer::_UpdateFrontendBase(uint32_t sharedTextureSlot, bool waitForGpu) noexcept {
 	_frontendWaitingOnBackendGpu = false;
 	FrameTrace::Scope traceBase(FrameTrace::Event::FrontendBase, sharedTextureSlot);
@@ -1356,13 +1366,7 @@ Renderer::FrontendBaseResult Renderer::_UpdateFrontendBase(uint32_t sharedTextur
 		_frontendMotionAvailability = _sharedMotionAvailability[sharedTextureSlot];
 		FrameTrace::SetFrame(_frontendCaptureFrameId);
 		traceBase.FrameId(_frontendCaptureFrameId);
-		const bool photoSession = bool(ScalingWindow::Get().Options().photoSession);
-		// Апскейл показываемой страницы пришёл - процент зеленеет; апскейл пролистанной страницы экран
-		// не показывает (_IsPhotoOriginalShown), и цвет он не трогает
-		if (photoSession && _frontendPhotoOriginalValid &&
-			_frontendFrameMetadata.photoPage == _frontendPhotoOriginalPage) {
-			NotifyPhotoUpscaleState(_frontendFrameMetadata.photoUpscaleState);
-		}
+		_NotifyPhotoUpscaleStateShown();
 		if (_passThroughDemand.load(std::memory_order_acquire)) {
 			if (IDXGIKeyedMutex* ptMutex = _passThroughFrames.FrontendMutex(sharedTextureSlot)) {
 				const uint64_t ptKey = _passThroughMutexKeys[sharedTextureSlot].load(std::memory_order_acquire);
@@ -2087,6 +2091,9 @@ bool Renderer::_FrontendRender(
 		_frontendMotionAvailability = directMotionAvail;
 		_frontendCaptureFrameId = directCaptureFrameId;
 		_frontendFrameMetadata = directMetadata;
+		// Прямой путь не проходит через _UpdateFrontendBase: без этого вызова
+		// процент строки состояния навсегда оставался бы «апскейл в процессе»
+		_NotifyPhotoUpscaleStateShown();
 	}
 
 	winrt::com_ptr<ID3D11Texture2D> frameTex;
@@ -2168,6 +2175,14 @@ bool Renderer::_FrontendRender(
 	if (drawOverlay || drawCursor) {
 		d3dDC->ClearState();
 		d3dDC->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
+	}
+	if (useDirectContent || directPinnedStable) {
+		// Прямой путь не проходит через _UpdateFrontendBase, где геометрия кадра
+		// копируется в _frontendDestRect. Без этого она остаётся пустой, и фото
+		// рисуется 1:1 на весь экран растянутым (фото-сессия идёт именно прямым
+		// путём: Non-FG dual-slot). Пара «новейший кадр + _destRect» - та же, что
+		// в _UpdateFrontendBase сразу после копирования базы.
+		_frontendDestRect = _destRect;
 	}
 	if (useDirectContent) {
 		const uint64_t releaseKey = directAcquireKey + 1;

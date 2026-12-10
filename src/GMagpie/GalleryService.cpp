@@ -1275,27 +1275,27 @@ bool GalleryService::_TryFocusFromPhotoClick(POINT pt) noexcept {
 	return true;
 }
 
-// Клик пришёлся на само фото, а не на окна нашего процесса (меню, тулбар) или topmost-окна поверх него
+// Клик пришёлся на показ фото, а не на чужое topmost-окно поверх него.
+// Надёжность важнее точности: окно вывода то click-through, то нет (CursorManager
+// динамически снимает WS_EX_TRANSPARENT), а строка состояния и оверлеи - topmost
+// окна того же процесса. Поэтому решает не «чьё окно», а «внутри ли кадра»:
+// свои окна показа (вывод, сцена, строка состояния, оверлеи) - это фото;
+// отсекается только чужая всегда-поверх панель (трей, always-on-top).
 bool GalleryService::_IsClickOnPhoto(POINT pt) const noexcept {
 	const HWND output = Win32Helper::FindOwnWindow(CommonSharedConstants::SCALING_WINDOW_CLASS_NAME);
-	const HWND stage = Win32Helper::FindOwnWindow(ScalingService::PHOTO_STAGE_CLASS_NAME);
-	if (!output || !stage || !IsWindowVisible(output)) return false;
+	if (!output || !IsWindowVisible(output)) return false;
 
 	RECT rc;
 	if (!GetWindowRect(output, &rc) || !PtInRect(&rc, pt)) return false;
 
-	if (HWND hit = WindowFromPoint(pt)) {
-		if (HWND root = GetAncestor(hit, GA_ROOT)) {
-			if (root != stage) {
-				DWORD pid = 0;
-				GetWindowThreadProcessId(root, &pid);
-				if (pid == GetCurrentProcessId()) return false;
-				if (GetWindowLongPtrW(root, GWL_EXSTYLE) & WS_EX_TOPMOST) return false;
-				// остальное лежит под фото — клик до него всё равно не дошёл бы
-			}
-		}
-	}
-	return true;
+	const HWND root = GetAncestor(WindowFromPoint(pt), GA_ROOT);
+	if (!root) return true;
+	DWORD pid = 0;
+	GetWindowThreadProcessId(root, &pid);
+	// Открытое меню и тулбар живут в наших окнах и обрабатывают клик сами
+	// (_menuOpen отсекает хук); остальные наши окна - слои показа
+	if (pid == GetCurrentProcessId()) return true;
+	return !(GetWindowLongPtrW(root, GWL_EXSTYLE) & WS_EX_TOPMOST);
 }
 
 // Переход на delta страниц с циклом через границы; направление запоминаем для

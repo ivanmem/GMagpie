@@ -518,6 +518,10 @@ private:
 	// Готовит _photoSrcRect (размер текущей фотографии) перед расчётом целевого
 	// прямоугольника. Только бэкенд-поток — см. поле _photoSrcRect.
 	void _UpdatePhotoSrcRect() noexcept;
+	// Красит процент строки состояния (оригинал/апскейл) по метаданным текущего кадра.
+	// Зовётся из обоих путей принятия кадра: обычного и прямого (_UpdateFrontendBase
+	// прямой путь не проходит).
+	void _NotifyPhotoUpscaleStateShown() noexcept;
 
 	HANDLE _CreateSharedTexture(ID3D11Texture2D* effectsOutput) noexcept;
 

@@ -288,6 +288,13 @@ def run_checks():
           "if (value == ScalingState::Idle && _photoSessionActive) {\n\t\t\t\t_photoStage.reset();" in scaling,
           "an Idle that no longer matches State() (photo session replaced by a forced "
           "game scaling) must still drop the photo flag/stage and notify the gallery")
+    check("click-on-own-output-is-photo",
+          "if (pid == GetCurrentProcessId()) return true;"
+          in body(gallery, "bool GalleryService::_IsClickOnPhoto("),
+          "the output window is sometimes not click-through (CursorManager toggles "
+          "WS_EX_TRANSPARENT dynamically), so rejecting every own window killed right-click "
+          "on the photo and left-click refocus; own windows over the frame are the show's "
+          "layers, only a foreign topmost panel must be rejected")
     check("gallery-start-timer-failure-cleans-up",
           "catch (const winrt::hresult_error& e)" in body(gallery, "bool GalleryService::Start(")
           and "try {\n\t\tProgressChanged.Invoke(0, 0);" in gallery,
@@ -301,6 +308,18 @@ def run_checks():
           "_ShowCurrent runs inside the LL keyboard hook: the page request must go first and the "
           "status line (WIC file read) must be deferred, or a loaded system stalls the hook and "
           "the next key press")
+    check("upscale-state-notified-on-both-paths",
+          re.search(r"_frontendFrameMetadata = directMetadata;\s*(?://[^\n]*\n\s*)*_NotifyPhotoUpscaleStateShown\(\);",
+                    renderer_cpp) is not None,
+          "the direct frontend path bypasses _UpdateFrontendBase: the upscale-state "
+          "notification must also run there, or the status percentage stays red "
+          "('upscale pending') forever even though the upscale frame is on screen")
+    check("direct-path-keeps-geometry",
+          "if (useDirectContent || directPinnedStable) {\n\t\t// Прямой путь не проходит через _UpdateFrontendBase"
+          in renderer_cpp,
+          "the direct frontend path bypasses _UpdateFrontendBase, the only other writer of "
+          "_frontendDestRect: without the copy the photo is drawn 1:1 over the whole target "
+          "(stretched) and the overlay is placed by an empty rectangle")
     check("stale-photo-skipped-with-limit",
           "\t\t\t\tif (_frameSource->HasPendingPhotoRequest()) {\n\t\t\t\t\tLogger::Get().Info(\"Фото: апскейл пропущен" in renderer_cpp
           and "std::chrono::steady_clock::now() < settleEnd" in renderer_cpp
@@ -576,9 +595,18 @@ REGRESSIONS = {
     "page-request-first-in-hook": ("GMagpie/GalleryService.cpp",
         [("\tScalingService::Get().RequestPhoto(_playlist[_index]);\n\t_PrefetchNext();",
           "\t_UpdateStatusOverlay();\n\tScalingService::Get().RequestPhoto(_playlist[_index]);\n\t_PrefetchNext();")]),
+    "upscale-state-notified-on-both-paths": ("GMagpie.Core/Renderer.cpp",
+        [("_frontendFrameMetadata = directMetadata;\n\t\t// Прямой путь",
+          "_frontendFrameMetadata = directMetadata;\n\t\tif (false)\n\t\t// Прямой путь")]),
+    "direct-path-keeps-geometry": ("GMagpie.Core/Renderer.cpp",
+        [("\tif (useDirectContent || directPinnedStable) {\n\t\t// Прямой путь",
+          "\tif (false) {\n\t\t// Прямой путь")]),
     "stale-photo-skipped-with-limit": ("GMagpie.Core/Renderer.cpp",
         [("\t\t\t\tif (_frameSource->HasPendingPhotoRequest()) {\n\t\t\t\t\tLogger::Get().Info(\"Фото: апскейл пропущен",
           "\t\t\t\tif (false) {\n\t\t\t\t\tLogger::Get().Info(\"Фото: апскейл пропущен")]),
+    "click-on-own-output-is-photo": ("GMagpie/GalleryService.cpp",
+        [("if (pid == GetCurrentProcessId()) return true;",
+          "if (pid == GetCurrentProcessId()) return false;")]),
     "fixed-ratio-upscalers-listed": ("GMagpie/GalleryService.cpp",
         [("if (EffectsService::Get().GetEffect(StrHelper::UTF8ToUTF16(effect))) {",
           "if (const auto info = EffectsService::Get().GetEffect(StrHelper::UTF8ToUTF16(effect)); info && info->CanScale()) {")]),
