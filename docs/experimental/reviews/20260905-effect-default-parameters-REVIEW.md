@@ -18,7 +18,7 @@
 
 建议后续统一描述、原生解析和设置结构的默认来源。此处是源码路径确认的问题，尚未实机复现；并非修改后端或参数的记录。
 
-依据：[运动可视化声明](<../../../src/Effects/Diagnostics/FrameGuidance_Motion.hlsl#L5>)、[原生工厂](<../../../src/Magpie.Core/NativeEffectBackendFactory.cpp#L57>)、[参数复制](<../../../src/Magpie/ScalingMode.cpp#L6>)、[原生设置](<../../../src/Magpie.Core/FrameGuidanceDiagnostics.h#L12>)。
+依据：[运动可视化声明](<../../../src/Effects/Diagnostics/FrameGuidance_Motion.hlsl#L5>)、[原生工厂](<../../../src/GMagpie.Core/NativeEffectBackendFactory.cpp#L57>)、[参数复制](<../../../src/GMagpie/ScalingMode.cpp#L6>)、[原生设置](<../../../src/GMagpie.Core/FrameGuidanceDiagnostics.h#L12>)。
 
 ### P2：Jinc 默认 0.825 不在滑条步进上
 
@@ -26,7 +26,7 @@
 
 建议保持声明的 0.825，并使合法刻度能表达它；例如后续单独评估将 STEP 调整为 0.005。不要在本次 review 中把默认值改为 0.83。对全部 144 项声明做静态检查，未发现其他有显著偏差的默认值步进冲突；此检查不替代控件运行验收。
 
-依据：[Jinc 默认](<../../../src/Effects/Jinc.hlsl#L27>)、[数值归一化](<../../../src/Magpie.Core/include/EffectParameterValue.h#L23>)、[HLSL 初始参数](<../../../src/Magpie.Core/EffectDrawer.cpp#L520>)。
+依据：[Jinc 默认](<../../../src/Effects/Jinc.hlsl#L27>)、[数值归一化](<../../../src/GMagpie.Core/include/EffectParameterValue.h#L23>)、[HLSL 初始参数](<../../../src/GMagpie.Core/EffectDrawer.cpp#L520>)。
 
 ## 默认值的含义与 review 边界
 
@@ -527,7 +527,7 @@ Review：默认光流方法为 0（无外部光流）；AMD/NVIDIA 的质量值�
 - Diagnostics/FrameGuidance_Confidence 是诊断效果，输出不是常规增强画面。
 - 源文件中的 SORT_NAME 可能用于排序，不应将它不加核对地当作独立参数或默认档位。
 
-固定后端档位的依据：[NativeEffectBackendFactory.cpp](<../../../src/Magpie.Core/NativeEffectBackendFactory.cpp#L129>)。
+固定后端档位的依据：[NativeEffectBackendFactory.cpp](<../../../src/GMagpie.Core/NativeEffectBackendFactory.cpp#L129>)。
 
 ### Anime4K（23 个）
 

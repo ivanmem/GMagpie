@@ -107,7 +107,7 @@ RTSS 区域的行顺序：管理范围、RTSS 状态、帧率设置、限制帧�
 
 布局、事实提示及两种停止策略已明确；未知值显示、手动偏好保留、显示范围、禁用继承和测试更新已补入实施任务。
 
-源码参照：[配置页面](../../../src/Magpie/ProfilePage.xaml)、[动态文字](../../../src/Magpie/ProfileViewModel.cpp)、[简体资源](../../../src/Magpie/Resources.language-zh-Hans.resw)、[SettingsCard 样式](../../../src/Magpie/SettingsCard.Resource.xaml)、[SettingsExpander 样式](../../../src/Magpie/SettingsExpander.Resource.xaml)及[子项样式应用](../../../src/Magpie/SettingsExpander.cpp)。样式基准沿用[刷新控件样式对齐记录](20261002-v0.6.9-beta2-ui-style-alignment-TODO.md)。
+源码参照：[配置页面](../../../src/GMagpie/ProfilePage.xaml)、[动态文字](../../../src/GMagpie/ProfileViewModel.cpp)、[简体资源](../../../src/GMagpie/Resources.language-zh-Hans.resw)、[SettingsCard 样式](../../../src/GMagpie/SettingsCard.Resource.xaml)、[SettingsExpander 样式](../../../src/GMagpie/SettingsExpander.Resource.xaml)及[子项样式应用](../../../src/GMagpie/SettingsExpander.cpp)。样式基准沿用[刷新控件样式对齐记录](20261002-v0.6.9-beta2-ui-style-alignment-TODO.md)。
 
 ## 本轮完成状态
 

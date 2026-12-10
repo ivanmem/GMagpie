@@ -33,21 +33,21 @@
 
 ### 1. 原图没有可直接使用的前端显示副本
 
-后端从 `_frameSource->GetOutput()` 获取捕获图像，依次执行效果器，再将最终效果输出发布到共享纹理。前端的 `_frontendBaseTexture` 和 `_frontendPresentedBaseTexture` 都保存处理后的内容，没有原图副本。[后端执行](<../../../src/Magpie.Core/Renderer.cpp#L2210>)、[前端选择](<../../../src/Magpie.Core/Renderer.cpp#L595>)。
+后端从 `_frameSource->GetOutput()` 获取捕获图像，依次执行效果器，再将最终效果输出发布到共享纹理。前端的 `_frontendBaseTexture` 和 `_frontendPresentedBaseTexture` 都保存处理后的内容，没有原图副本。[后端执行](<../../../src/GMagpie.Core/Renderer.cpp#L2210>)、[前端选择](<../../../src/GMagpie.Core/Renderer.cpp#L595>)。
 
 因此，原图应在效果前留出分支，并通过有明确所有权及同步规则的共享资源到达前端。不能让前端直接读取仍由捕获线程复用的纹理，也不能把指向捕获帧的裸指针长久保存下来。
 
-当前 WGC 输出是裁剪后的 BGRA8；呈现资源通常为 RGBA8。两者的通道含义及目标尺寸不一致时需要采样／转换，不能将 `CopyResource` 当作颜色转换或缩放。当前前端的 `CopySubresourceRegion` 也只是区域复制。[捕获输出格式](<../../../src/Magpie.Core/GraphicsCaptureFrameSource.cpp#L61>)、[前端复制](<../../../src/Magpie.Core/Renderer.cpp#L644>)。
+当前 WGC 输出是裁剪后的 BGRA8；呈现资源通常为 RGBA8。两者的通道含义及目标尺寸不一致时需要采样／转换，不能将 `CopyResource` 当作颜色转换或缩放。当前前端的 `CopySubresourceRegion` 也只是区域复制。[捕获输出格式](<../../../src/GMagpie.Core/GraphicsCaptureFrameSource.cpp#L61>)、[前端复制](<../../../src/GMagpie.Core/Renderer.cpp#L644>)。
 
 ### 2. 隐藏效果结果后仍必须消费呈现队列
 
-DLSS 补帧的发布路径使用有界共享纹理环。同步发布会等待空槽，前端消费后才能继续复用；如果开启原图时停止处理这些消息，后端会在等待槽位时停住，用户要求的持续运算也就不成立。[槽位数量](<../../../src/Magpie.Core/Renderer.cpp#L1825>)、[发布与同步](<../../../src/Magpie.Core/Renderer.cpp#L2314>)。
+DLSS 补帧的发布路径使用有界共享纹理环。同步发布会等待空槽，前端消费后才能继续复用；如果开启原图时停止处理这些消息，后端会在等待槽位时停住，用户要求的持续运算也就不成立。[槽位数量](<../../../src/GMagpie.Core/Renderer.cpp#L1825>)、[发布与同步](<../../../src/GMagpie.Core/Renderer.cpp#L2314>)。
 
 对比状态只影响最终可见内容。共享槽的消费、锁释放、完成事件、队列代次校验及处理结果前端副本仍要正常更新。
 
 ### 3. XeSS 补帧发生在前端提交之后
 
-DLSS 补帧由后端回调发布生成帧，前端可以在收到帧后选择显示原图。XeSS 补帧则通过代理交换链处理提交内容；把原图替换成它的输入，会让原图也参与补帧，并改变效果分支的时间历史。[DLSS 生成帧回调](<../../../src/Magpie.Core/Renderer.cpp#L2285>)、[XeSS 交换链初始化](<../../../src/Magpie.Core/XeSSFGPresenter.cpp#L547>)。
+DLSS 补帧由后端回调发布生成帧，前端可以在收到帧后选择显示原图。XeSS 补帧则通过代理交换链处理提交内容；把原图替换成它的输入，会让原图也参与补帧，并改变效果分支的时间历史。[DLSS 生成帧回调](<../../../src/GMagpie.Core/Renderer.cpp#L2285>)、[XeSS 交换链初始化](<../../../src/GMagpie.Core/XeSSFGPresenter.cpp#L547>)。
 
 不能用 `xefgSwapChainSetEnabled(false)` 实现这项对比。捆绑的 Intel 文档说明，停用后会将输入帧历史标记为在下次启用时清理，这与保留处理状态的目标相冲突。本地 SDK 说明（工作区 `dependencies/XeSS-SDK-3.0.1/doc/xess_fg_developer_guide_english.md:654`）。
 
@@ -88,7 +88,7 @@ DLSS 生成帧处于两个真实帧之间，不能简单把“最新捕获帧”
 
 ### XeSSFG 的覆盖路径
 
-当前 XeSSFG 已通过 DirectComposition 建立独立 UI 表面，可以作为原图覆盖的候选基础。开启对比时先画不透明原图和必要黑边，再画工具栏、提示及光标；关闭时恢复透明背景，让下方代理交换链显露。[独立表面创建](<../../../src/Magpie.Core/XeSSFGPresenter.cpp#L358>)、[覆盖层绘制](<../../../src/Magpie.Core/Renderer.cpp#L707>)。
+当前 XeSSFG 已通过 DirectComposition 建立独立 UI 表面，可以作为原图覆盖的候选基础。开启对比时先画不透明原图和必要黑边，再画工具栏、提示及光标；关闭时恢复透明背景，让下方代理交换链显露。[独立表面创建](<../../../src/GMagpie.Core/XeSSFGPresenter.cpp#L358>)、[覆盖层绘制](<../../../src/GMagpie.Core/Renderer.cpp#L707>)。
 
 需补充四件事：
 
@@ -103,13 +103,13 @@ DLSS 生成帧处于两个真实帧之间，不能简单把“最新捕获帧”
 
 ### 光标和覆盖层
 
-背景相关的遮罩／单色光标需要读取当前真正可见的背景。现有独立层路径给光标的是 `_frontendPresentedBaseTexture`，即处理结果；直通时必须传原图背景，否则光标反色或遮罩会与背景不匹配。[当前背景传入](<../../../src/Magpie.Core/Renderer.cpp#L725>)。
+背景相关的遮罩／单色光标需要读取当前真正可见的背景。现有独立层路径给光标的是 `_frontendPresentedBaseTexture`，即处理结果；直通时必须传原图背景，否则光标反色或遮罩会与背景不匹配。[当前背景传入](<../../../src/GMagpie.Core/Renderer.cpp#L725>)。
 
 对比开关只选择画面分支；UI、提示、光标、鼠标映射以及交互热区应保持连续。若效果器本身改变几何形状，原图只能提供统一目标矩形下的基础映射，不能声称所有几何变形前后都逐像素对齐。
 
 ### 截图
 
-当前工具栏默认截图取最后一个配置效果器输出，右键可取指定效果／pass／输出；它不是通用的“当前屏幕所见”入口。[工具栏截图](<../../../src/Magpie.Core/OverlayDrawer.cpp#L824>)。
+当前工具栏默认截图取最后一个配置效果器输出，右键可取指定效果／pass／输出；它不是通用的“当前屏幕所见”入口。[工具栏截图](<../../../src/GMagpie.Core/OverlayDrawer.cpp#L824>)。
 
 建议后续让普通截图保存当前选中的画面分支，仍按产品现有习惯不带工具栏；保留右键中间 pass 的诊断截图，明确它仍来自处理链。否则开启原图后按截图却得到处理图，容易误导对比。
 

@@ -1190,7 +1190,7 @@ void Renderer::_ResetDLSSFGSlotEvents() noexcept {
 // Строка состояния галереи красит процент по тому, что сейчас на экране: оригинал или результат апскейла.
 // state - CommonSharedConstants::PhotoUpscaleState
 static void NotifyPhotoUpscaleState(uintptr_t state) noexcept {
-	if (HWND status = FindWindowW(CommonSharedConstants::GALLERY_STATUS_WINDOW_CLASS_NAME, nullptr)) {
+	if (HWND status = Win32Helper::FindOwnWindow(CommonSharedConstants::GALLERY_STATUS_WINDOW_CLASS_NAME)) {
 		PostMessageW(status, CommonSharedConstants::WM_GALLERY_UPSCALE_STATE, state, 0);
 	}
 }
@@ -1565,6 +1565,35 @@ void Renderer::_CopySceneToTarget(ID3D11Texture2D* scene, ID3D11Texture2D* targe
 	static constexpr FLOAT BLACK[4] = { 0.0f, 0.0f, 0.0f, 1.0f };
 	D3D11_TEXTURE2D_DESC targetDesc{}, sceneDesc{};
 	target->GetDesc(&targetDesc);
+	if (!scene) {
+		// Старт фото-сессии: базы (кадра бэкенда) ещё нет, рисовать можно только
+		// оригинал; без этой ветки scene->GetDesc() упал бы на nullptr (0xc0000005)
+		const bool photoOnly = ScalingWindow::Get().Options().photoSession &&
+			_IsPhotoOriginalShown() && _frontendPhotoOriginalSrv;
+		if (photoOnly) {
+			// Рисуем в ту же вписанную рамку, что и обычная оригинальная ветка ниже:
+			// full-target здесь растянул бы фото без сохранения пропорций (инвариант
+			// photo-scene-scaled-to-dest)
+			RECT view = CalcPhotoSceneViewport(_frontendPhotoOriginalDestRect, rendererRect,
+				drawOffset, { static_cast<LONG>(targetDesc.Width), static_cast<LONG>(targetDesc.Height) });
+			if (view.left == 0 && view.top == 0 && view.right == 0 && view.bottom == 0) {
+				view = { 0, 0, static_cast<LONG>(targetDesc.Width), static_cast<LONG>(targetDesc.Height) };
+			}
+			context->ClearRenderTargetView(rtv, BLACK);
+			VRRPerformance::Record(VRRPerformance::Event::TargetClear);
+			if (view.left < view.right && view.top < view.bottom) {
+				_DrawPhotoSceneScaled(nullptr, rtv, view, _frontendPhotoOriginalSrv.get());
+			}
+			VRRPerformance::Record(VRRPerformance::Event::RegionSceneCopy);
+			return;
+		}
+		scene = _frontendPresentedBaseTexture.get();
+		if (!scene) {
+			context->ClearRenderTargetView(rtv, BLACK);
+			VRRPerformance::Record(VRRPerformance::Event::TargetClear);
+			return;
+		}
+	}
 	scene->GetDesc(&sceneDesc);
 	if (ScalingWindow::Get().Options().photoSession) {
 		// Апскейла показываемой страницы ещё нет (или включён Compare) - рисуем её оригинал по его рамке;
@@ -1686,38 +1715,38 @@ void Renderer::_DrawPhotoSceneScaled(ID3D11Texture2D* scene, ID3D11RenderTargetV
 
 	// Свой SRV (оригинал фото - приватная текстура фронта) рисуется как есть, без копии
 	if (!srv) {
-	// Копия обязательно приватной текстурой: общая (ключевой мьютекс) допускает
-	// только копирование с себя, SRV на ней создаётся с отказом каждый кадр.
-	// Приватная — того же размера и формата (требование CopyResource), пересоздаётся
-	// при их изменении: в сессии это только смена размера окна.
-	D3D11_TEXTURE2D_DESC sceneDesc{};
-	scene->GetDesc(&sceneDesc);
-	D3D11_TEXTURE2D_DESC copyDesc{};
-	if (_photoSceneCopy) {
-		_photoSceneCopy->GetDesc(&copyDesc);
-	}
-	if (!_photoSceneCopy || copyDesc.Width != sceneDesc.Width
-		|| copyDesc.Height != sceneDesc.Height || copyDesc.Format != sceneDesc.Format) {
-		_photoSceneSrv = nullptr;
-		copyDesc = sceneDesc;
-		copyDesc.Usage = D3D11_USAGE_DEFAULT;
-		copyDesc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
-		copyDesc.CPUAccessFlags = 0;
-		copyDesc.MiscFlags = 0;
-		if (HRESULT hr = device->CreateTexture2D(&copyDesc, nullptr, _photoSceneCopy.put());
-			FAILED(hr)) {
-			Logger::Get().ComError("CreateTexture2D for photo presentation failed", hr);
-			return;
+		// Копия обязательно приватной текстурой: общая (ключевой мьютекс) допускает
+		// только копирование с себя, SRV на ней создаётся с отказом каждый кадр.
+		// Приватная — того же размера и формата (требование CopyResource), пересоздаётся
+		// при их изменении: в сессии это только смена размера окна.
+		D3D11_TEXTURE2D_DESC sceneDesc{};
+		scene->GetDesc(&sceneDesc);
+		D3D11_TEXTURE2D_DESC copyDesc{};
+		if (_photoSceneCopy) {
+			_photoSceneCopy->GetDesc(&copyDesc);
 		}
-		if (HRESULT hr = device->CreateShaderResourceView(_photoSceneCopy.get(), nullptr,
-			_photoSceneSrv.put()); FAILED(hr)) {
-			Logger::Get().ComError("CreateShaderResourceView for photo presentation failed", hr);
-			_photoSceneCopy = nullptr;
-			return;
+		if (!_photoSceneCopy || copyDesc.Width != sceneDesc.Width
+			|| copyDesc.Height != sceneDesc.Height || copyDesc.Format != sceneDesc.Format) {
+			_photoSceneSrv = nullptr;
+			copyDesc = sceneDesc;
+			copyDesc.Usage = D3D11_USAGE_DEFAULT;
+			copyDesc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+			copyDesc.CPUAccessFlags = 0;
+			copyDesc.MiscFlags = 0;
+			if (HRESULT hr = device->CreateTexture2D(&copyDesc, nullptr, _photoSceneCopy.put());
+				FAILED(hr)) {
+				Logger::Get().ComError("CreateTexture2D for photo presentation failed", hr);
+				return;
+			}
+			if (HRESULT hr = device->CreateShaderResourceView(_photoSceneCopy.get(), nullptr,
+				_photoSceneSrv.put()); FAILED(hr)) {
+				Logger::Get().ComError("CreateShaderResourceView for photo presentation failed", hr);
+				_photoSceneCopy = nullptr;
+				return;
+			}
 		}
-	}
-	dc->CopyResource(_photoSceneCopy.get(), scene);
-	srv = _photoSceneSrv.get();
+		dc->CopyResource(_photoSceneCopy.get(), scene);
+		srv = _photoSceneSrv.get();
 	}
 
 	ID3D11RenderTargetView* targets[] = { rtv };
@@ -2007,19 +2036,28 @@ bool Renderer::_FrontendRender(
 		}
 	}
 
+	// Старт/перезапуск фото-сессии: кадра бэкенда (базы) ещё нет, а перестройка цепи
+	// с загрузкой модели RTX VSR занимает ~2 с. Оригинал страницы фронт декодирует сам
+	// за десятки миллисекунд, и в оригинальной ветке прорисовки база не участвует (рисует
+	// SRV оригинала) — рисуем её без базы, иначе вместо фотографии всё это время чёрный фон.
+	const bool photoOriginalOnly = ScalingWindow::Get().Options().photoSession &&
+		!stableBaseOnly && !_frontendBaseValid && _IsPhotoOriginalShown();
 	if (!stableBaseOnly && !useDirectContent) {
 		const FrontendBaseResult result = _UpdateFrontendBase(sharedTextureSlot, waitForGpu);
 		if (result != FrontendBaseResult::Ready) {
-			if (droppedFrame) *droppedFrame = result == FrontendBaseResult::Dropped;
-			return false;
+			if (!photoOriginalOnly) {
+				if (droppedFrame) *droppedFrame = result == FrontendBaseResult::Dropped;
+				return false;
+			}
 		}
 	}
 	const bool uiInIndependentLayer = _presenter->HasIndependentOverlay();
 	ID3D11Texture2D* passThroughScene = nullptr;
 	if (_isPassThroughActive && !uiInIndependentLayer) {
-		passThroughScene = _passThroughFrames.FrontendTexture(stableBaseOnly);
+		// _PassThroughScene: в фото-сессии - оригинал страницы, иначе опорный кадр захвата
+		passThroughScene = _PassThroughScene(stableBaseOnly);
 		if (!passThroughScene && stableBaseOnly) {
-			passThroughScene = _passThroughFrames.FrontendTexture(false);
+			passThroughScene = _PassThroughScene(false);
 		}
 	}
 	ID3D11Texture2D* baseTexture = (useDirectContent || directPinnedStable)
@@ -2033,7 +2071,11 @@ bool Renderer::_FrontendRender(
 		_EnsurePresentedBaseTextureFromPinnedSlot();
 		baseTexture = _frontendPresentedBaseTexture.get();
 	}
-	if (!useDirectContent && !directPinnedStable && !passThroughScene &&
+	if (photoOriginalOnly && !_frontendBaseValid) {
+		// Кадр без базы: baseTexture может ещё не существовать — в прорисовке оригинала
+		// она не участвует, достаточно SRV оригинала
+		if (!_frontendPhotoOriginalSrv) return false;
+	} else if (!useDirectContent && !directPinnedStable && !passThroughScene &&
 		((stableBaseOnly ? !_frontendPresentedBaseValid : !_frontendBaseValid) || !baseTexture)) {
 		return false;
 	}
@@ -2127,12 +2169,6 @@ bool Renderer::_FrontendRender(
 		d3dDC->ClearState();
 		d3dDC->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
 	}
-	// XeSS must keep receiving the processed stream, even behind the overlay.
-	ID3D11Texture2D* scene = baseTexture;
-	if (_isPassThroughActive && !uiInIndependentLayer) {
-		if (auto reference = _PassThroughScene(stableBaseOnly)) scene = reference;
-	}
-
 	if (useDirectContent) {
 		const uint64_t releaseKey = directAcquireKey + 1;
 		if (_sharedSlotsUseFenceSync && directPublishFence > 0 && _frontendPublishFence) {
@@ -2439,7 +2475,10 @@ bool Renderer::_SubmitFrontendFrame() noexcept {
 		_presentationRate.RecordIntervals(_presenter->TakePresentationIntervals());
 	if (submitted) {
 		_overlayContentionUntil.reset();
-		if (!stableBaseOnly && !directContent && _frontendPresentedBaseTexture) {
+		// Копия «стабильной базы» имеет смысл только когда база есть: кадр оригинала
+		// без базы рисует не в базу, и копировать после него нечего (копия осталась бы
+		// от прошлого кадра или пустой)
+		if (!stableBaseOnly && !directContent && _frontendBaseValid && _frontendPresentedBaseTexture) {
 			const bool hdrOutput = ScalingWindow::Get().Options().IsHdrCompatibilityEnabled();
 			overlayColorChanged = uiInIndependentLayer &&
 				ResolveOverlayWhiteScale(hdrOutput, DXGI_FORMAT_R16G16B16A16_FLOAT,
@@ -3950,7 +3989,7 @@ bool Renderer::_InitFrameSource() noexcept {
 		// В фото-режиме нет захвата окна: вход — декодированное исходное изображение
 		_frameSource = std::make_unique<PhotoFrameSource>();
 		// Оригинал первой страницы - тоже своим потоком (он же нужен Compare)
-		_RequestPhotoOriginal(options.photoSession->firstFile);
+		_RequestPhotoOriginal(ScalingWindow::Get().PhotoFirstFile());
 	} else switch (options.captureMethod) {
 	case CaptureMethod::GraphicsCapture:
 		_frameSource = std::make_unique<GraphicsCaptureFrameSource>();
@@ -4151,20 +4190,27 @@ ID3D11Texture2D* Renderer::_BuildEffects() noexcept {
 	// Фото-сессия, первая сборка: полный список нужен только чтобы запомнить его и предсказать стадии.
 	// Фото не меньше экрана апскейлер не нужен - и не создаём его (VSR на уменьшении отказывает и ронял старт).
 	if (options.photoSession && _photoEffectOptionsAll.empty()) {
-		_photoEffectOptionsAll = _runtimeEffectOptions;
-		_photoEffectDescsAll = _effectDescs;
-		D3D11_TEXTURE2D_DESC srcDesc{};
-		_frameSource->GetPipelineTexture()->GetDesc(&srcDesc);
-		const SIZE srcSize{ LONG(srcDesc.Width), LONG(srcDesc.Height) };
-		const size_t keep = CalcPhotoEffectStages(_photoEffectOptionsAll, _photoEffectDescsAll, srcSize,
-			Win32Helper::GetSizeOfRect(ScalingWindow::Get().RendererRect()));
-		_photoChainSource = srcSize;
-		_photoChainTextureSerial = _frameSource->PipelineTextureSerial();
-		if (keep < _runtimeEffectOptions.size()) {
-			Logger::Get().Info(fmt::format("Фото-сессия: первая страница {}x{} - этапов {} из {}",
-				srcDesc.Width, srcDesc.Height, keep, _runtimeEffectOptions.size()));
-			_runtimeEffectOptions.resize(keep);
-			return _BuildEffects();
+		ID3D11Texture2D* pipelineTexture = _frameSource->GetPipelineTexture();
+		if (!pipelineTexture) {
+			// Декод не удался: снимок опций не делаем, чтобы пересчёт стадий повторился
+			// на следующем кадре, когда текстура появится
+			Logger::Get().Error("Фото: нет текстуры кадра - стадии цепи не рассчитаны");
+		} else {
+			_photoEffectOptionsAll = _runtimeEffectOptions;
+			_photoEffectDescsAll = _effectDescs;
+			D3D11_TEXTURE2D_DESC srcDesc{};
+			pipelineTexture->GetDesc(&srcDesc);
+			const SIZE srcSize{ LONG(srcDesc.Width), LONG(srcDesc.Height) };
+			const size_t keep = CalcPhotoEffectStages(_photoEffectOptionsAll, _photoEffectDescsAll, srcSize,
+				Win32Helper::GetSizeOfRect(ScalingWindow::Get().RendererRect()));
+			_photoChainSource = srcSize;
+			_photoChainTextureSerial = _frameSource->PipelineTextureSerial();
+			if (keep < _runtimeEffectOptions.size()) {
+				Logger::Get().Info(fmt::format("Фото-сессия: первая страница {}x{} - этапов {} из {}",
+					srcDesc.Width, srcDesc.Height, keep, _runtimeEffectOptions.size()));
+				_runtimeEffectOptions.resize(keep);
+				return _BuildEffects();
+			}
 		}
 	}
 
@@ -5295,11 +5341,13 @@ void Renderer::_TakePhotoOriginal() noexcept {
 	NotifyPhotoUpscaleState(fillsFrame ? CommonSharedConstants::PHOTO_UPSCALE_NOT_NEEDED
 		: _frontendFrameMetadata.photoPage == original->page
 		? _frontendFrameMetadata.photoUpscaleState : CommonSharedConstants::PHOTO_UPSCALE_PENDING);
-	// Перерисовка идёт поверх базы фронта; до первого кадра бэкенда её нет - оригинал покажется вместе с ним
-	if (_frontendBaseValid) {
-		_frontendBaseNeedsPresent = true;
-	} else {
-		// Без базы оригинал нарисовать не на чем, ждать его бэкенду бессмысленно
+	// Перерисовка идёт поверх базы фронта; без базы (старт/перезапуск фото-сессии) кадр
+	// оригинала рисуется отдельной веткой _FrontendRender - просим перерисовку в любом
+	// случае, иначе до первого кадра бэкенда оригинал ждал бы чёрного фона ~2 с
+	_frontendBaseNeedsPresent = true;
+	if (!_frontendBaseValid) {
+		// Бэкенду ждать «оригинал на экране» бессмысленно: этот кадр не блокирует апскейл,
+		// цепь строится параллельно и придёт следующим present'ом поверх оригинала
 		_photoOriginalOnScreenPage.store(original->page, std::memory_order_release);
 	}
 	Logger::Get().Info(fmt::format("Фото: оригинал {}x{} на экране (база готова: {}, thread={})",
@@ -5317,8 +5365,11 @@ void Renderer::SavePhotoUpscaled(std::filesystem::path savePath, std::wstring so
 		if (toast) toast(target, std::wstring(window.GetLocalizedString(L"Message_PhotoUpscaleNotReady")));
 		return;
 	}
-	if (_frontendFrameMetadata.photoUpscaleState != CommonSharedConstants::PHOTO_UPSCALE_APPLIED) {
-		// Фото не меньше экрана: апскейла нет, лучшее качество - сам файл. Расширение - исходное, не .png
+	if (_frontendFrameMetadata.photoUpscaleState != CommonSharedConstants::PHOTO_UPSCALE_APPLIED ||
+		_runtimeEffectOptions.empty()) {
+		// Фото не меньше экрана (или в цепи нет стадий): апскейла нет, лучшее качество - сам файл.
+		// Расширение - исходное, не .png. Пустоту проверяем до индексации ниже: перезапуск сессии
+		// мог сжать цепь между публикацией кадра и нажатием «Сохранить как».
 		savePath.replace_extension(std::filesystem::path(sourcePath).extension());
 		if (!CopyFileW(sourcePath.c_str(), savePath.c_str(), FALSE)) {
 			Logger::Get().Win32Error("Фото: копия исходного файла не сохранена");
@@ -6629,7 +6680,6 @@ void Renderer::_BackendThreadProc() noexcept {
 				// Пока страница грузилась, пользователь уже нажал дальше: перестройка и апскейл этой страницы
 				// только задержали бы следующую, а её оригинал фронт и так показал
 				if (_frameSource->HasPendingPhotoRequest()) {
-					_lastPhotoRender = std::chrono::steady_clock::now();
 					Logger::Get().Info("Фото: апскейл пропущен - уже запрошена следующая");
 					break;
 				}
@@ -6641,7 +6691,6 @@ void Renderer::_BackendThreadProc() noexcept {
 					!_frameSource->HasPendingPhotoRequest() && !_sessionLifetime->IsStopping() &&
 					std::chrono::steady_clock::now() - waitStart < std::chrono::seconds(1)) Sleep(2);
 				if (_frameSource->HasPendingPhotoRequest()) {
-					_lastPhotoRender = std::chrono::steady_clock::now();
 					Logger::Get().Info("Фото: апскейл пропущен - уже запрошена следующая");
 					break;
 				}
@@ -6675,7 +6724,6 @@ void Renderer::_BackendThreadProc() noexcept {
 			_backendMayDeferFG = false;
 			if (isPhotoFrame) {
 				const auto submitted = std::chrono::steady_clock::now();
-				_lastPhotoRender = submitted;
 				// Где уходит время переключения: загрузка/декод и подготовка + отправка кадра (без ожидания GPU)
 				if (_photoNewPage) Logger::Get().Info(fmt::format("Фото: загрузка {:.1f} мс, цепь и отправка {:.1f} мс",
 					std::chrono::duration<double, std::milli>(photoUpdateEnd - photoUpdateStart).count(),

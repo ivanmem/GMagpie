@@ -155,7 +155,10 @@ static std::wstring FindPhotoArgument(int argc, LPWSTR* argv) {
 static std::wstring OpenFileArgument(int argc, LPWSTR* argv) {
 	std::wstring file = FindPhotoArgument(argc, argv);
 	for (int i = 1; file.empty() && i + 1 < argc; ++i) {
-		if (std::wstring_view(argv[i]) == L"--gallery" && std::filesystem::is_regular_file(argv[i + 1])) {
+		// error_code-версия: недоступный сетевой путь не должен бросать исключение из Initialize
+		std::error_code fileEc;
+		if (std::wstring_view(argv[i]) == L"--gallery" &&
+			std::filesystem::is_regular_file(argv[i + 1], fileEc)) {
 			file = argv[i + 1];
 		}
 	}
@@ -224,8 +227,9 @@ static void _TryStartGalleryFromCommandLine() {
 		}
 	}
 	// Открываемый файл: либо «голый» путь, либо файл после --gallery; показ идёт по его папке
+	std::error_code pathEc;
 	const bool hasFileArgument = !FindPhotoArgument(argc, argv).empty() ||
-		(hasGallery && std::filesystem::is_regular_file(folder));
+		(hasGallery && std::filesystem::is_regular_file(folder, pathEc));
 	std::wstring openFile = OpenFileArgument(argc, argv);
 	LocalFree(argv);
 	if (hasFileArgument) {
@@ -236,7 +240,7 @@ static void _TryStartGalleryFromCommandLine() {
 		folder = std::filesystem::path(openFile).parent_path().wstring();
 	} else if (!hasGallery) {
 		return;
-	} else if (!std::filesystem::is_directory(folder)) {
+	} else if (!std::filesystem::is_directory(folder, pathEc)) {
 		Logger::Get().Error(fmt::format("Галерея: папка не найдена ({})", StrHelper::UTF16ToUTF8(folder)));
 		return;
 	}

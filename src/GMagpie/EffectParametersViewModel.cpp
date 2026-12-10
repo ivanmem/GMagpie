@@ -41,7 +41,7 @@
 
 using namespace GMagpie;
 
-namespace winrt::GGMagpie::implementation {
+namespace winrt::GMagpie::implementation {
 
 EffectParameterGroupViewModel::EffectParameterGroupViewModel(
 	hstring label,
@@ -62,7 +62,7 @@ void EffectParameterGroupViewModel::RefreshVisibility() {
 	if (_params) {
 		for (const IInspectable& item : _params) {
 			if (get_self<ScalingModeParameter>(
-				item.as<GGMagpie::ScalingModeParameter>())->IsVisible()) {
+				item.as<GMagpie::ScalingModeParameter>())->IsVisible()) {
 				visible = true;
 				break;
 			}
@@ -483,7 +483,7 @@ void EffectParametersViewModel::_RefreshVisibleGroups() {
 	for (const auto& group : _sourceGroups) {
 		signature.push_back(UINT32_MAX);
 		for (const auto& item : group->Params()) {
-			const auto parameter = get_self<ScalingModeParameter>(item.as<GGMagpie::ScalingModeParameter>());
+			const auto parameter = get_self<ScalingModeParameter>(item.as<GMagpie::ScalingModeParameter>());
 			if (parameter->IsVisible()) signature.push_back(parameter->Index());
 		}
 	}
@@ -496,7 +496,7 @@ void EffectParametersViewModel::_RefreshVisibleGroups() {
 		const auto& source = _sourceGroups[index];
 		std::vector<IInspectable> visible;
 		for (const auto& item : source->Params()) {
-			if (get_self<ScalingModeParameter>(item.as<GGMagpie::ScalingModeParameter>())->IsVisible()) visible.push_back(item);
+			if (get_self<ScalingModeParameter>(item.as<GMagpie::ScalingModeParameter>())->IsVisible()) visible.push_back(item);
 		}
 		auto& group = _groupImpls[index];
 		if (!group || group->Label() != source->Label() || group->IsCard() != source->IsCard()) {
@@ -529,7 +529,7 @@ void EffectParametersViewModel::_ScalingModeParameter_PropertyChanged(
 		return;
 	}
 
-	const auto parameter = sender.try_as<GGMagpie::ScalingModeParameter>();
+	const auto parameter = sender.try_as<GMagpie::ScalingModeParameter>();
 	if (!parameter) return;
 	ScalingModeParameter* paramImpl = get_self<ScalingModeParameter>(parameter);
 	const auto expectedProperty = paramImpl->IsBoolean() ? L"BooleanValue" :

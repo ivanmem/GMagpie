@@ -52,7 +52,8 @@ static HWND otherWindow = reinterpret_cast<HWND>(uintptr_t(2));
 static bool sourceExists = true, sourceVisible = true;
 static RECT observedRect{};
 static WINDOWPLACEMENT observedPlacement{sizeof(WINDOWPLACEMENT)};
-static BOOL IsWindowForTest(HWND) { return sourceExists; }
+static BOOL IsWindowForTest(HWND hwnd) { return hwnd != nullptr && sourceExists; }
+static BOOL IsChildForTest(HWND, HWND) { return FALSE; }
 static BOOL IsWindowVisibleForTest(HWND) { return sourceVisible; }
 static BOOL GetWindowPlacementForTest(HWND, WINDOWPLACEMENT* placement) { *placement = observedPlacement; return TRUE; }
 static BOOL GetWindowRectForTest(HWND, RECT* rect) { *rect = observedRect; return TRUE; }
@@ -97,8 +98,15 @@ struct SrcTracker {
 	bool _isSessionForeground = true, _isSourceForeground = true, _isMaximized = false, _isMoving = false;
 	SourcePlacementTransition _placementTransition;
 	bool _placementChangeDeferred = false;
+	HWND _trackedChildHwnd = nullptr;
+	RECT _trackedChildRelRect{};
+	bool _hasTrackedChildRelRect = false;
+	RECT _pendingChildRelRect{};
+	std::chrono::steady_clock::time_point _pendingChildChangeSince{};
+	bool _childChangeDeferred = false;
 };
 #define IsWindow IsWindowForTest
+#define IsChild IsChildForTest
 #define IsWindowVisible IsWindowVisibleForTest
 #define GetWindowPlacement GetWindowPlacementForTest
 #define GetWindowRect GetWindowRectForTest
@@ -107,6 +115,7 @@ struct SrcTracker {
 #define GetMonitorInfo GetMonitorInfoForTest
 #include "SourcePlacementTracker.inc"
 #undef IsWindow
+#undef IsChild
 #undef IsWindowVisible
 #undef GetWindowPlacement
 #undef GetWindowRect

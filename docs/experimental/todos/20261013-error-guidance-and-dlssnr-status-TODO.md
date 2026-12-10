@@ -19,12 +19,12 @@
 
 | 已确认缺口 | 源码证据 | 用户影响 |
 | --- | --- | --- |
-| 多层运行失败会停止效果组，却可能使用“画面会继续显示”的 DLSSNR 文案 | `src/Magpie.Core/Renderer.cpp:4061`、`:3824`；`src/Magpie/Resources.language-zh-Hans.resw:1334` | 提示与实际停止行为不一致 |
-| HDR 参数限制与后端不可用共用 `Unavailable`，浮层将其解释为后端未初始化 | `src/Magpie.Core/DLSSNRFilter.cpp:1810`；`src/Magpie.Core/OverlayDrawer.cpp:1792`、`:1978` | 正常的参数限制被描述成 DLSSNR 故障 |
-| 单层运行失败后持续透传、尺寸重建失败后移除后端，没有完整同步用户状态 | `src/Magpie.Core/DLSSNRFilter.cpp:2314`；`src/Magpie.Core/Renderer.cpp:2708` | 有画面或参数仍可操作，不代表 NR 仍在处理 |
-| 底层失败主要以日志文本和系统码传递，上层按通用错误生成提示 | `src/Magpie.Core/NativeEffectBackendFactory.cpp:29`、`:121`；`src/Magpie/ErrorService.cpp:219` | 用户仍需自行解释 DLL、SDK 和设备失败信息 |
-| 效果组处理按钮只进入效果组列表 | `src/Magpie/HomeViewModel.cpp:140` | 没有直接定位出错的组和效果器 |
-| 窗口权限查询失败与确认权限更高进入同一错误分支 | `src/Magpie.Core/SrcTracker.cpp:58` | 可能无依据地要求管理员运行 |
+| 多层运行失败会停止效果组，却可能使用“画面会继续显示”的 DLSSNR 文案 | `src/GMagpie.Core/Renderer.cpp:4061`、`:3824`；`src/GMagpie/Resources.language-zh-Hans.resw:1334` | 提示与实际停止行为不一致 |
+| HDR 参数限制与后端不可用共用 `Unavailable`，浮层将其解释为后端未初始化 | `src/GMagpie.Core/DLSSNRFilter.cpp:1810`；`src/GMagpie.Core/OverlayDrawer.cpp:1792`、`:1978` | 正常的参数限制被描述成 DLSSNR 故障 |
+| 单层运行失败后持续透传、尺寸重建失败后移除后端，没有完整同步用户状态 | `src/GMagpie.Core/DLSSNRFilter.cpp:2314`；`src/GMagpie.Core/Renderer.cpp:2708` | 有画面或参数仍可操作，不代表 NR 仍在处理 |
+| 底层失败主要以日志文本和系统码传递，上层按通用错误生成提示 | `src/GMagpie.Core/NativeEffectBackendFactory.cpp:29`、`:121`；`src/GMagpie/ErrorService.cpp:219` | 用户仍需自行解释 DLL、SDK 和设备失败信息 |
+| 效果组处理按钮只进入效果组列表 | `src/GMagpie/HomeViewModel.cpp:140` | 没有直接定位出错的组和效果器 |
+| 窗口权限查询失败与确认权限更高进入同一错误分支 | `src/GMagpie.Core/SrcTracker.cpp:58` | 可能无依据地要求管理员运行 |
 
 参考：[早期引导需求](20260903-v0.6.1-feature4-interaction-errors-TODO.md)、[已有错误引导测试矩阵](../testing/ERROR-GUIDANCE-TEST-MATRIX.md)、[用户报错排查指南](../../报错排查指南.md)。历史文档不是当前实机验收结果。
 

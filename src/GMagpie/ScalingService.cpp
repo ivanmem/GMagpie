@@ -1065,7 +1065,8 @@ bool ScalingService::StartPhotoSession(const std::wstring& firstFile, int scalin
 		Logger::Get().Error("Фото-сессия не запущена: уже идёт сессия масштабирования");
 		return false;
 	}
-	if (!std::filesystem::is_regular_file(firstFile)) {
+	std::error_code fileEc;
+	if (!std::filesystem::is_regular_file(firstFile, fileEc)) {
 		Logger::Get().Error(fmt::format("Фото-сессия не запущена: начальный файл не найден ({})", StrHelper::UTF16ToUTF8(firstFile)));
 		return false;
 	}
@@ -1120,7 +1121,8 @@ bool ScalingService::StartPhotoSession(const std::wstring& firstFile, int scalin
 	if (!stage) return false;
 
 	const PhotoSessionOptions photo{ .firstFile = firstFile };
-	const ScalingError error = _StartScaleImpl(stage, profile, false, true, &photo);
+	const ScalingError error = _StartScaleImpl(stage, profile, false, true,
+		{}, {}, StartupReason::InitialStart, {}, {}, &photo);
 	if (error != ScalingError::NoError) {
 		ErrorService::Get().Report(error, "photo session", stage, 0, MakeIssueContext(stage, profile));
 		return false;
@@ -1163,7 +1165,7 @@ bool ScalingService::RestartPhotoEffects(std::vector<EffectOption>&& effects) {
 	if (!_photoSessionActive || !_scalingRuntime || !IsScaling() || effects.empty() || !_photoStage) {
 		return false;
 	}
-	const HWND hwndScaling = FindWindowW(CommonSharedConstants::SCALING_WINDOW_CLASS_NAME, nullptr);
+	const HWND hwndScaling = Win32Helper::FindOwnWindow(CommonSharedConstants::SCALING_WINDOW_CLASS_NAME);
 	if (!hwndScaling) return false;
 	_photoWorkingEffects = effects;
 	return _scalingRuntime->RestartWithEffectParameters(_photoStage.get(), hwndScaling,
@@ -1702,12 +1704,7 @@ ScalingError ScalingService::_StartScaleImpl(HWND hWnd, const Profile& profile, 
 		startupReason, loadingMonitorRect, options.effects, startupTargetLabel);
 	options.startupSessionId = startupSessionId;
 
-	if (!_scalingRuntime->Start(hWnd, std::move(options), force)) {
-		ToastService::Get().EndScalingLoading(startupSessionId, false);
-		RtssService::Get().End();
-		_activeRtssSession = 0;
-		_lastContentTarget.reset();
-		if (photo) {
+	if (photo) {
 		// Эти два снимка нужны перезапуску с параметрами исходной сессии при смене эффекта по Num6
 		_photoFrameRefresh = profile.frameRefresh;
 		_photoWorkingEffects = options.effects;

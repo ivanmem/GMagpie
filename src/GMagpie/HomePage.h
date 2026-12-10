@@ -14,6 +14,8 @@ struct HomePage : HomePageT<HomePage> {
 
 	void TimerSlider_Loaded(IInspectable const& sender, RoutedEventArgs const&) const;
 
+	void NumberBox_Loaded(IInspectable const& sender, RoutedEventArgs const&) const;
+
 	winrt::GMagpie::HomeViewModel ViewModel() const noexcept {
 		return *_viewModel;
 	}
@@ -24,8 +26,8 @@ private:
 	void _UpdateCaptureSourceCard();
 
 	com_ptr<HomeViewModel> _viewModel = make_self<HomeViewModel>();
-	::Magpie::Event<bool>::EventRevoker _captureSourceStateChanged;
-	::Magpie::Event<bool>::EventRevoker _regionPickerStateChanged;
+	::GMagpie::Event<bool>::EventRevoker _captureSourceStateChanged;
+	::GMagpie::Event<bool>::EventRevoker _regionPickerStateChanged;
 };
 
 }

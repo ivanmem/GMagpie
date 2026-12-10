@@ -12,7 +12,7 @@
 
 ## R1 · P1：fence 事件唤醒被直接当作目标值完成
 
-位置：`src/Magpie.Core/FSR3FGPresenter.cpp:100–109`，重点 107–109 行。
+位置：`src/GMagpie.Core/FSR3FGPresenter.cpp:100–109`，重点 107–109 行。
 
 `WaitForFence` 只在进入等待前读一次完成值。`WaitForSingleObject` 返回 `WAIT_OBJECT_0` 后直接返回 true，没有再次判断完成值是否达到本次目标，也没有重新检查 `UINT64_MAX`（device removed）。
 
@@ -34,7 +34,7 @@ Removal during wait: completed=UINT64_MAX returned=true fatal=false
 
 ## R2 · P1：必需的外部光流运行失败后，会永久静默直通
 
-位置：`src/Magpie.Core/Renderer.cpp:1089–1093、4401–4423`；`FrameGuidanceService.cpp:658–680`；`FSR3FGPresenter.cpp:674–680`。
+位置：`src/GMagpie.Core/Renderer.cpp:1089–1093、4401–4423`；`FrameGuidanceService.cpp:658–680`；`FSR3FGPresenter.cpp:674–680`。
 
 具体触发链：
 
@@ -51,7 +51,7 @@ Removal during wait: completed=UINT64_MAX returned=true fatal=false
 
 ## R3 · P2：应用的 VRR/tearing 关闭策略没有约束 SDK 实际呈现
 
-位置：`src/Magpie.Core/FSR3FGPresenter.cpp:811`、`PresenterBase.cpp:180–188`；SDK `framegeneration/fsr3/dx12/FrameInterpolationSwapchainDX12.cpp:675–680、1239–1249、1955–1983`。
+位置：`src/GMagpie.Core/FSR3FGPresenter.cpp:811`、`PresenterBase.cpp:180–188`；SDK `framegeneration/fsr3/dx12/FrameInterpolationSwapchainDX12.cpp:675–680、1239–1249、1955–1983`。
 
 Magpie 通过 `_vrr.PresentFlags()` 控制 tearing；关闭时调用代理 `Present(0, 0)`。但固定 SDK：
 
@@ -73,7 +73,7 @@ VRR off: application creation=0x0 present=0x0; SDK creation=0x840 worker present
 
 ## R4 · P2：静止输入时，已接受的 Live 参数更新不会发布到画面
 
-位置：`src/Magpie.Core/Renderer.cpp:2506–2519、4108–4111`。
+位置：`src/GMagpie.Core/Renderer.cpp:2506–2519、4108–4111`。
 
 触发：已有 FSR3 会话，画面静止且重复检测不再产生新捕获，修改支持 Live 的上游参数，例如已在白名单内的 FSR RCAS 锐化强度。
 
@@ -85,7 +85,7 @@ VRR off: application creation=0x0 present=0x0; SDK creation=0x840 worker present
 
 ## R5 · P2：上游处理版本变化没有传入 FSR3 的历史重置
 
-位置：`src/Magpie.Core/Renderer.cpp:2506–2508、3935–3968、4338–4352`；`FSR3FGPolicy.h:9–11、34–63`。
+位置：`src/GMagpie.Core/Renderer.cpp:2506–2508、3935–3968、4338–4352`；`FSR3FGPolicy.h:9–11、34–63`。
 
 触发：持续有新捕获的 FSR3 会话，修改上游着色器或支持 Live 的 native 效果参数，输出尺寸、capture sequence 和 resource generation 不变。
 

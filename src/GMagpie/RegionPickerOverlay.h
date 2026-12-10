@@ -1,5 +1,5 @@
 #pragma once
-#include <winrt/Magpie.h>
+#include <winrt/GMagpie.h>
 #include "ElementDetector.h"
 #include "ScalingOptions.h"
 #include "ScalingService.h"

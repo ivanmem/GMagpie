@@ -29,7 +29,7 @@ using namespace winrt;
 using namespace Windows::UI::Xaml::Controls::Primitives;
 using namespace Windows::UI::Xaml::Input;
 
-namespace winrt::GGMagpie::implementation {
+namespace winrt::GMagpie::implementation {
 
 ScalingModesPage::ScalingModesPage() {
 	_pageUnloadedRevoker = Unloaded(auto_revoke, [this](auto const&, auto const&) {
@@ -106,7 +106,7 @@ static T FindIssueElement(const DependencyObject& parent, std::wstring_view name
 	return nullptr;
 }
 
-void ScalingModesPage::RevealIssueTarget(const ::GGMagpie::IssueContext& context) {
+void ScalingModesPage::RevealIssueTarget(const ::GMagpie::IssueContext& context) {
 	_issueTarget = context;
 	_issueModeName = context.scalingModeName;
 	_issueEffectNames = context.effectNames;
@@ -148,7 +148,7 @@ bool ScalingModesPage::_TryRevealIssueTarget() {
 	const auto item = items.GetAt(static_cast<uint32_t>(target));
 	ScalingModeList().ScrollIntoView(item);
 	const auto container = ScalingModeList().ContainerFromItem(item);
-	const auto expander = FindIssueElement<winrt::GGMagpie::SettingsExpander>(container);
+	const auto expander = FindIssueElement<winrt::GMagpie::SettingsExpander>(container);
 	if (!expander) return false;
 	expander.IsExpanded(true);
 	if (_issueEffectIndex == UINT32_MAX) { expander.StartBringIntoView(); return true; }
@@ -228,7 +228,7 @@ void ScalingModesPage::NumberBox_Loaded(IInspectable const& sender, RoutedEventA
 }
 
 void ScalingModesPage::_RefreshParameterSliderHint(Slider const& slider) {
-	if (auto parameter = slider.DataContext().try_as<GGMagpie::ScalingModeParameter>()) {
+	if (auto parameter = slider.DataContext().try_as<GMagpie::ScalingModeParameter>()) {
 		const auto loader = ResourceLoader::GetForCurrentView(
 			CommonSharedConstants::APP_RESOURCE_MAP_ID);
 		const hstring text(fmt::format(fmt::runtime(std::wstring_view(loader.GetString(
@@ -286,7 +286,7 @@ void ScalingModesPage::ParameterSlider_LostFocus(IInspectable const&, RoutedEven
 }
 
 void ScalingModesPage::ParameterSlider_KeyDown(IInspectable const& sender, KeyRoutedEventArgs const& args) {
-	const auto parameter = sender.as<Slider>().DataContext().try_as<GGMagpie::ScalingModeParameter>();
+	const auto parameter = sender.as<Slider>().DataContext().try_as<GMagpie::ScalingModeParameter>();
 	if (!parameter) return;
 	const auto impl = get_self<ScalingModeParameter>(parameter);
 	if (!impl->IsPreciseInput()) return;
@@ -300,14 +300,14 @@ void ScalingModesPage::ParameterSlider_KeyDown(IInspectable const& sender, KeyRo
 void ScalingModesPage::ParameterValue_KeyDown(IInspectable const& sender, KeyRoutedEventArgs const& args) {
 	if (args.Key() != Windows::System::VirtualKey::Enter) return;
 	const auto input = sender.as<TextBox>();
-	if (const auto parameter = input.DataContext().try_as<GGMagpie::ScalingModeParameter>())
+	if (const auto parameter = input.DataContext().try_as<GMagpie::ScalingModeParameter>())
 		get_self<ScalingModeParameter>(parameter)->EditableValue(input.Text());
 	args.Handled(true);
 }
 
 void ScalingModesPage::ParameterSlider_WheelChanged(IInspectable const& sender, PointerRoutedEventArgs const& args) {
 	const auto slider = sender.as<Slider>();
-	const auto parameter = slider.DataContext().try_as<GGMagpie::ScalingModeParameter>();
+	const auto parameter = slider.DataContext().try_as<GMagpie::ScalingModeParameter>();
 	if (!slider.IsEnabled() || !parameter) return;
 	const auto impl = get_self<ScalingModeParameter>(parameter);
 	if (!impl->IsPreciseInput()) return;
@@ -328,7 +328,7 @@ void ScalingModesPage::ParameterSlider_ValueChanged(
 	IInspectable const& sender, RangeBaseValueChangedEventArgs const&) {
 	const auto held = _resetHeldSlider.get();
 	if (!held || held != sender.try_as<Slider>()) return;
-	if (auto parameter = held.DataContext().try_as<GGMagpie::ScalingModeParameter>()) {
+	if (auto parameter = held.DataContext().try_as<GMagpie::ScalingModeParameter>()) {
 		auto impl = get_self<ScalingModeParameter>(parameter);
 		impl->ResetToDefault();
 		if (held.Value() != impl->SliderValue()) held.Value(impl->SliderValue());
@@ -473,8 +473,8 @@ void ScalingModesPage::EffectParametersFlyout_Opening(
 	TraceParameterFlyout("parent.Opening", uintptr_t(get_abi(sender)));
 	Flyout flyout = sender.try_as<Flyout>();
 	ContentControl content = flyout ? flyout.Content().try_as<ContentControl>() : nullptr;
-	winrt::GGMagpie::EffectParametersViewModel parameters = content ?
-		content.Content().try_as<winrt::GGMagpie::EffectParametersViewModel>() : nullptr;
+	winrt::GMagpie::EffectParametersViewModel parameters = content ?
+		content.Content().try_as<winrt::GMagpie::EffectParametersViewModel>() : nullptr;
 	if (!parameters || !XamlRoot()) return;
 	if (!content.ContentTemplate()) {
 		content.ContentTemplate(Resources().Lookup(box_value(L"EffectParametersFlyout")).as<DataTemplate>());
@@ -557,7 +557,7 @@ void ScalingModesPage::EffectParametersFlyout_Closed(IInspectable const& sender,
 
 void ScalingModesPage::ParameterChoice_DropDownOpened(IInspectable const& sender, IInspectable const&) {
 	const auto combo = sender.as<ComboBox>();
-	if (const auto model = combo.DataContext().try_as<GGMagpie::ScalingModeParameter>()) {
+	if (const auto model = combo.DataContext().try_as<GMagpie::ScalingModeParameter>()) {
 		combo.UpdateLayout();
 		const auto parameter = get_self<ScalingModeParameter>(model);
 		for (uint32_t i = 0; i < combo.Items().Size(); ++i) {
@@ -598,7 +598,7 @@ void ScalingModesPage::ParameterChoice_DropDownClosed(IInspectable const& sender
 
 void ScalingModesPage::ParameterChoice_SelectionChanged(IInspectable const& sender, IInspectable const&) {
 	const auto combo = sender.as<ComboBox>();
-	if (const auto model = combo.DataContext().try_as<GGMagpie::ScalingModeParameter>()) {
+	if (const auto model = combo.DataContext().try_as<GMagpie::ScalingModeParameter>()) {
 		const auto parameter = get_self<ScalingModeParameter>(model);
 		if (combo.SelectedIndex() >= 0 && !parameter->IsChoiceAllowed(combo.SelectedIndex()) &&
 			combo.SelectedIndex() != parameter->ChoiceIndex()) combo.SelectedIndex(parameter->ChoiceIndex());
@@ -749,7 +749,7 @@ void ScalingModesPage::AddEffectButton_Click(IInspectable const& sender, RoutedE
 		_viewModel->RefreshHdrStatus();
 		if (!_effectPicker) _BuildEffectPicker();
 		const auto btn = sender.as<Button>();
-		_pickerMode = btn.Tag().as<winrt::GGMagpie::ScalingModeItem>();
+		_pickerMode = btn.Tag().as<winrt::GMagpie::ScalingModeItem>();
 		_SizeEffectPicker(btn);
 		_pickerSearch.Text(L"");
 		_RefreshEffectPicker();
@@ -825,8 +825,8 @@ void ScalingModesPage::_QueueAutoRename(
 		return;
 	}
 
-	winrt::GGMagpie::ScalingModeItem item =
-		candidateItem.try_as<winrt::GGMagpie::ScalingModeItem>();
+	winrt::GMagpie::ScalingModeItem item =
+		candidateItem.try_as<winrt::GMagpie::ScalingModeItem>();
 	if (!item) {
 		return;
 	}
@@ -838,8 +838,8 @@ void ScalingModesPage::_QueueAutoRename(
 			return;
 		}
 
-		winrt::GGMagpie::ScalingModeItem currentItem =
-			currentButton.DataContext().try_as<winrt::GGMagpie::ScalingModeItem>();
+		winrt::GMagpie::ScalingModeItem currentItem =
+			currentButton.DataContext().try_as<winrt::GMagpie::ScalingModeItem>();
 		if (!currentItem || currentItem != item) {
 			return;
 		}
@@ -867,7 +867,7 @@ void ScalingModesPage::RenameTextBox_Loaded(IInspectable const& sender, RoutedEv
 void ScalingModesPage::RemoveScalingModeButton_Click(IInspectable const& sender, RoutedEventArgs const&) {
 	Button button = sender.try_as<Button>();
 	if (!button) return;
-	const auto item = button.Tag().try_as<winrt::GGMagpie::ScalingModeItem>();
+	const auto item = button.Tag().try_as<winrt::GMagpie::ScalingModeItem>();
 	if (!item) return;
 	ScalingModeItem* scalingModeItem = get_self<ScalingModeItem>(item);
 	if (scalingModeItem->IsInUse()) {

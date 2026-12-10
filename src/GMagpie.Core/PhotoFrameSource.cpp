@@ -154,8 +154,9 @@ void PhotoFrameSource::_PrefetchThreadProc() {
 }
 
 bool PhotoFrameSource::_Initialize() noexcept {
-	const auto& photo = ScalingWindow::Get().Options().photoSession;
-	if (!photo || photo->firstFile.empty()) {
+	// Копия под блокировкой: UI-поток переписывает firstFile при перелистывании
+	std::wstring path = ScalingWindow::Get().PhotoFirstFile();
+	if (path.empty()) {
 		Logger::Get().Error("В фото-сессии не задан начальный файл");
 		return false;
 	}
@@ -170,7 +171,6 @@ bool PhotoFrameSource::_Initialize() noexcept {
 	}
 
 	// Первый кадр декодируем синхронно (переиспользовать нечего), дальше — предзагрузка
-	std::wstring path = photo->firstFile;
 	Canvas canvas;
 	if (!_DecodeCanvas(path, canvas)) {
 		return false;
@@ -548,6 +548,11 @@ uint32_t PhotoFrameSource::_ComposeGifFrame(GifPlayer& player) {
 
 void PhotoFrameSource::_StartAnimation(const std::wstring& path) noexcept {
 	_StopAnimation();
+	// Анимация бывает только у GIF и WebP: остальные страницы не перечитываем целиком с диска перед показом
+	const std::wstring ext = std::filesystem::path(path).extension().native();
+	if (_wcsicmp(ext.c_str(), L".gif") != 0 && _wcsicmp(ext.c_str(), L".webp") != 0) {
+		return;
+	}
 	try {
 		// Декодер анимации живёт, пока страница на экране: файл держим в памяти, а не открытым на диске,
 		// иначе его нельзя переместить в избранное или удалить в корзину во время проигрывания
@@ -624,15 +629,16 @@ bool PhotoFrameSource::_EnsureOutputTexture(uint32_t width, uint32_t height) {
 		return false;
 	}
 
-	ID3D11Texture2D* oldTexture = _output.get();
-	_output = std::move(texture);
-	_outputSrv = _descriptorStore->GetShaderResourceView(_output.get());
-	if (!_outputSrv) {
+	// Сначала SRV, потом подмена: при отказе старое состояние остаётся целым, а кэш
+	// дескрипторов не получает запись под уже освобождённую текстуру
+	ID3D11ShaderResourceView* srv = _descriptorStore->GetShaderResourceView(texture.get());
+	if (!srv) {
 		Logger::Get().Error("Не удалось получить SRV текстуры фотографии");
-		// Текстуру без SRV не оставляем: тот же размер всё равно не попал бы в переиспользование
-		_output = {};
 		return false;
 	}
+	ID3D11Texture2D* oldTexture = _output.get();
+	_output = std::move(texture);
+	_outputSrv = srv;
 	if (oldTexture && oldTexture != _output.get()) {
 		_descriptorStore->RemoveCache(oldTexture);
 	}

@@ -6,7 +6,7 @@
 
 ## 已确认的原因
 
-用户确认“修改全局配置”和“修改目标窗口配置”都失败，两条路径共用 [Apply](../../../src/Magpie/RtssProfileAccess.cpp)。已部署 Beta4 的日志在 11:03:15–11:03:38 记录 5 次 `RTSS write: SetPropertyFailed`；其构建提交为 `f6185c0e`，EXE 哈希与清单一致，该版本的 RTSS 配置访问代码与功能分支一致。
+用户确认“修改全局配置”和“修改目标窗口配置”都失败，两条路径共用 [Apply](../../../src/GMagpie/RtssProfileAccess.cpp)。已部署 Beta4 的日志在 11:03:15–11:03:38 记录 5 次 `RTSS write: SetPropertyFailed`；其构建提交为 `f6185c0e`，EXE 哈希与清单一致，该版本的 RTSS 配置访问代码与功能分支一致。
 
 Apply 的实际顺序是设置帧率分母为 1、设置帧时间为 0、设置整数帧率；第二步失败后短路返回。此时 `saveAttempted=false`，保存与重载尚未发生。因此界面中的“保存配置失败”没有准确表达此次失败阶段。
 
@@ -69,4 +69,4 @@ P01–P09 已完成本轮源码、验证与兼容设计，P10 交给独立编译
 
 - [x] **C03** 按用户已确认的新方案，Magpie 主程序启动时默认请求管理员权限，复用既有管理员启动链路并覆盖默认值、旧配置迁移、取消授权、单实例与自启动。此项由[状态与 Magpie 初始化 TODO 的 A01–A04](20261009-rtss-status-magpie-init-and-admin-TODO.md)统筹，已完成源码/模拟启动与配置迁移，真实 UAC、自启动和单实例验收列于 V03；替代原先单独为 RTSS 按需提权的候选方案。保留真实文件权限失败状态，不自动改变目录 ACL。
 
-关联：[原功能开发清单](20261005-v0.6.9-rtss-target-frame-rate-TODO.md)、[界面调整 TODO](20261009-rtss-ui-text-and-style-TODO.md)、[配置访问实现](../../../src/Magpie/RtssProfileAccess.cpp)、[会话失败映射](../../../src/Magpie/RtssService.cpp)。
+关联：[原功能开发清单](20261005-v0.6.9-rtss-target-frame-rate-TODO.md)、[界面调整 TODO](20261009-rtss-ui-text-and-style-TODO.md)、[配置访问实现](../../../src/GMagpie/RtssProfileAccess.cpp)、[会话失败映射](../../../src/GMagpie/RtssService.cpp)。

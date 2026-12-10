@@ -28,7 +28,7 @@ inline bool operator==(const RECT& a, const RECT& b) {
 }
 
 #define private public
-#include "../src/GGMagpie.Core/CursorManager.h"
+#include "../src/GMagpie.Core/CursorManager.h"
 #undef private
 
 namespace {
@@ -51,7 +51,7 @@ std::mutex hitMutex;
 std::condition_variable hitCv;
 bool holdHitTest = false;
 std::atomic<int> hitActive = 0, hitMaximum = 0, hitCalls = 0;
-struct TraceEntry { GGMagpie::FrameTrace::Event event; int64_t a, b, start, end; };
+struct TraceEntry { GMagpie::FrameTrace::Event event; int64_t a, b, start, end; };
 std::vector<TraceEntry> traces;
 
 void Check(bool value, const char* message) {
@@ -116,7 +116,7 @@ void MockSleep(DWORD milliseconds) {
     if (failShutdownRestoreQuery) queryFails = true;
     if (failShutdownRestoreSet) setFails = true;
 }
-bool HasTrace(GGMagpie::FrameTrace::Event event, GGMagpie::FrameTrace::CursorRepositionReason reason) {
+bool HasTrace(GMagpie::FrameTrace::Event event, GMagpie::FrameTrace::CursorRepositionReason reason) {
     return std::any_of(traces.begin(), traces.end(), [&](const auto& entry) {
         return entry.event == event && entry.b == int64_t(reason);
     });
@@ -144,7 +144,7 @@ void ReleaseHitTest() {
 }
 }
 
-namespace GGMagpie::FrameTrace {
+namespace GMagpie::FrameTrace {
 bool Enabled() noexcept { return true; }
 int64_t Tick() noexcept {
     RequireFrontend();
@@ -208,8 +208,8 @@ struct Renderer {
 struct ScalingWindow {
     static inline uint32_t runId = 1;
     static inline winrt::DispatcherQueue dispatcher{ nullptr };
-    static inline GGMagpie::CursorManager* manager = nullptr;
-    GGMagpie::CursorManager*& _cursorManager = manager;
+    static inline GMagpie::CursorManager* manager = nullptr;
+    GMagpie::CursorManager*& _cursorManager = manager;
     struct Retirement {
         bool pending = false;
         bool Ready(unsigned depth) const { return pending && !depth; }
@@ -229,10 +229,10 @@ struct ScalingWindow {
     static uint32_t RunId() { return runId; }
     static TestDispatcher Dispatcher() { return { dispatcher }; }
     explicit operator bool() const { return live; }
-    GGMagpie::CursorManager* TryGetCursorManager() { return manager; }
+    GMagpie::CursorManager* TryGetCursorManager() { return manager; }
     const ScalingOptions& Options() const { return options; }
     const SourceTracker& SrcTracker() const { return source; }
-    const GGMagpie::Renderer& Renderer() const { return renderer; }
+    const GMagpie::Renderer& Renderer() const { return renderer; }
     const RECT& RendererRect() const { return rendererRect; }
     bool IsSourceForeground() const { return foreground; }
     void _FinishDestroy() { ++finished; }

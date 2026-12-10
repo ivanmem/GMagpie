@@ -43,7 +43,7 @@
 - [x] **R05** 当前进入／退出编辑采用 100 ms 稳定期；源跟踪把参数宿主计入逻辑焦点。宿主在编辑及预览显示时使用 `HWND_TOPMOST`。这些是已确认行为，不应单凭源码认定发生了实际层级故障或补帧历史损坏。
 - [x] **R06** `SrcTracker::SetFocus` 仍主要针对捕获 HWND，并使用直接 `GW_ENABLEDPOPUP` 查询；需要与新根窗口和排除 Magpie 自有窗口的弹窗规则一并复核。目前没有本轮实机证据证明该路径已选错弹窗。
 
-整合基线的代码定位：[参数输入宿主](../../../../../.worktrees/0610-beta1/source/src/Magpie.Core/ParameterInputHost.cpp)、[源跟踪](../../../../../.worktrees/0610-beta1/source/src/Magpie.Core/SrcTracker.cpp)、[缩放窗口策略](../../../../../.worktrees/0610-beta1/source/src/Magpie.Core/ScalingWindow.cpp)、[窗口身份](../../../../../.worktrees/0610-beta1/source/src/Magpie.Core/include/SourceWindowCoordinator.h)。这些链接用于定位检查基线，执行时以选定开发分支为准。
+整合基线的代码定位：[参数输入宿主](../../../../../.worktrees/0610-beta1/source/src/GMagpie.Core/ParameterInputHost.cpp)、[源跟踪](../../../../../.worktrees/0610-beta1/source/src/GMagpie.Core/SrcTracker.cpp)、[缩放窗口策略](../../../../../.worktrees/0610-beta1/source/src/GMagpie.Core/ScalingWindow.cpp)、[窗口身份](../../../../../.worktrees/0610-beta1/source/src/GMagpie.Core/include/SourceWindowCoordinator.h)。这些链接用于定位检查基线，执行时以选定开发分支为准。
 
 ## 3. 推荐的身份与状态模型
 

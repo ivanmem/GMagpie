@@ -18,7 +18,7 @@ def check(label, condition):
 def text(name): return (root/name).read_text(encoding='utf-8-sig')
 ns = {'m': 'http://schemas.microsoft.com/developer/msbuild/2003'}
 for name in ['src/NvidiaVfxRuntime.props', 'src/BuildOptions.props', 'src/Common.Post.props',
-             'src/GGMagpie.Core/GGMagpie.Core.vcxproj', 'src/GMagpie/GGMagpie.vcxproj']:
+             'src/GMagpie.Core/GMagpie.Core.vcxproj', 'src/GMagpie/GMagpie.vcxproj']:
     ET.parse(root/name); check('XML: '+name, True)
 manifest = ET.parse(root/'src/NvidiaVfxRuntime.props')
 files = manifest.findall('.//m:NvidiaVfxRuntimeFile', ns)
@@ -46,7 +46,7 @@ check('Empty legacy license directory cannot glob a drive root',"'$(VFXLicenseDi
 package=text('scripts/Build-Release.ps1')
 check('Packaging validates runtime even when build is skipped',
       package.index("Test-NvidiaVfxPackage.ps1") > package.index('$featureOptions =') and '/p:NvidiaVfxRuntimeLayout=' in package)
-fg=text('src/GGMagpie.Core/NvidiaVfxFrameGenerator.cpp')
+fg=text('src/GMagpie.Core/NvidiaVfxFrameGenerator.cpp')
 check('B-to-history GPU copy removed','VFG retain B' not in fg and 'NvCVImage_Transfer(&s.input, &s.previous' not in fg)
 check('Roles advance after real output consumption',fg.index('if (!publishOutput(input, current') < fg.index('_impl->currentUsesInput = !_impl->currentUsesInput'))
 check('Owning descriptors never swapped',not re.search(r'std::swap\([^;]*(?:s\.input|s\.previous)',fg))
@@ -58,7 +58,7 @@ check('A/B rebound to stable role descriptors','NVVFX_INPUT_IMAGE_0, &previous' 
 check('VFG skips D3D11 export when publishing via CUDA',
       'if (interpolationSucceeded && !publishCuda)' in fg and 'if (importedFromCuda && !publishCuda)' in fg)
 check('VFG GPU timing polling does not block','if (ready == 600) continue;' in fg and 'cuEventSynchronize' not in fg)
-runtime=text('src/GGMagpie.Core/NvidiaVfxRuntime.cpp')
+runtime=text('src/GMagpie.Core/NvidiaVfxRuntime.cpp')
 check('Opaque timing owner constructor is out of line',
       'NvidiaVfxSession::NvidiaVfxSession() : _diagnostics(NvidiaVfxDiagnosticMonitor::Get().Create())' in runtime)
 check('Async mode remains compile-time opt-in','#ifdef MP_ENABLE_NVIDIA_VFX_ASYNC' in runtime and 'VfxAsyncEnabled ? 1 : 0' in runtime)
@@ -74,15 +74,15 @@ check('Ready events record and wait on exact producer/consumer streams',
       'procs.streamWaitEvent(stream, producer._readyEvent, 0)' in runtime)
 cuda_timings=re.search(r'class NvidiaVfxCudaTimings \{.*?\n\};',runtime,re.S).group(0)
 check('Timing polling does not block','if (ready == 600) continue;' in cuda_timings and 'Synchronize' not in cuda_timings)
-image=text('src/GGMagpie.Core/NvidiaVfxImageBackend.cpp')
+image=text('src/GMagpie.Core/NvidiaVfxImageBackend.cpp')
 check('CUDA handoff disabled without explicit build flag','defined(MP_ENABLE_NVIDIA_VFX_CUDA_HANDOFF)' in image)
 check('Handoff excludes bounded conversion and encoding changes','_hdrBoundary.plan.requiresBoundedMapping' in image and 'image.pixelFormat != session.input.pixelFormat' in image)
 check('Handoff fences both directions and restores owned input',
       'session.WaitFor(*frame.producer)' in image and 'frame.producer->WaitFor(session)' in image and 'Restore owned TrueHDR input' in image)
 check('Deferred CUDA output supports on-demand D3D11 export',
       'CanProduceCudaOutput' in image and 'DrawToCudaOutput' in image and 'ExportLastCudaOutput' in image)
-renderer_h=text('src/GGMagpie.Core/Renderer.h')
-renderer=text('src/GGMagpie.Core/Renderer.cpp')
+renderer_h=text('src/GMagpie.Core/Renderer.h')
+renderer=text('src/GMagpie.Core/Renderer.cpp')
 check('Handoff capability checks actual SDR source','SupportsNvidiaVfxCudaInput(_vfxSourceTexture.get())' in renderer)
 check('Deferred CUDA D3D11 export state tracked across reuse, same-capture redraw, and screenshots',
       'std::vector<bool> _effectCudaOutputNeedsD3D11Export;' in renderer_h and
@@ -97,7 +97,7 @@ check('Resize waits longer for Nvidia VFX model reload and resyncs post profiler
 check('Per-frame HDR completion retained','if (!drawn || !drawer.CompleteHdrOutput())' in renderer)
 check('Presentation waits reported separately','ringWaitCpuMs' in renderer and 'mutexWaitCpuMs' in renderer and 'publicationCpuTotalMs' in renderer)
 check('Diagnostic present counters reject zero-present results','*_presenter->LastPresentedFrameCount() > 0' in renderer)
-timings=text('src/GGMagpie.Core/NvidiaVfxMeasurements.h')
+timings=text('src/GMagpie.Core/NvidiaVfxMeasurements.h')
 check('Runtime measurement field name matches declaration',
       'NvidiaVfxStageMeasurements importImage,' in timings and not re.search(r'\.import\b',runtime+renderer))
 check('D3D timing queries never flush or block','D3D11_ASYNC_GETDATA_DONOTFLUSH' in timings and 'a == S_FALSE || b == S_FALSE || c == S_FALSE' in timings)

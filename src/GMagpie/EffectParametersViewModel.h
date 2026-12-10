@@ -18,7 +18,7 @@ namespace GMagpie {
 struct EffectInfo;
 }
 
-namespace winrt::GGMagpie::implementation {
+namespace winrt::GMagpie::implementation {
 
 struct ScalingModeParameter : ScalingModeParameterT<ScalingModeParameter>,
 		wil::notify_property_changed_base<ScalingModeParameter> {
@@ -67,10 +67,10 @@ struct ScalingModeParameter : ScalingModeParameterT<ScalingModeParameter>,
 			items.push_back(choiceLabel);
 		}
 		if (_choices) {
-			::GGMagpie::TraceParameterFlyout("Choices.Reset", uintptr_t(this), _choices.Size(), items.size());
+			::GMagpie::TraceParameterFlyout("Choices.Reset", uintptr_t(this), _choices.Size(), items.size());
 			_choices.ReplaceAll(items);
 		} else {
-			_choices = ::GGMagpie::MakeEffectChoiceItems(std::move(items));
+			_choices = ::GMagpie::MakeEffectChoiceItems(std::move(items));
 		}
 		assert(_choices.Size() == choices.size());
 		assert(_choices.try_as<IIterable<IInspectable>>());
@@ -180,8 +180,8 @@ struct ScalingModeParameter : ScalingModeParameterT<ScalingModeParameter>,
 	}
 	hstring ChoiceReason(int32_t index) const { return IsChoiceAllowed(index) ? hstring() : _choiceReason; }
 	const std::vector<int>& ChoiceValues() const noexcept { return _choiceValues; }
-	GGMagpie::ScalingModeParameter Companion() const noexcept { return _companion; }
-	void Companion(GGMagpie::ScalingModeParameter value) { _companion = std::move(value); }
+	GMagpie::ScalingModeParameter Companion() const noexcept { return _companion; }
+	void Companion(GMagpie::ScalingModeParameter value) { _companion = std::move(value); }
 	bool HasCompanion() const noexcept { return bool(_companion); }
 
 	double Value() const noexcept {
@@ -375,8 +375,8 @@ private:
 	std::vector<int> _choiceValues;
 	std::vector<bool> _choiceAllowed;
 	hstring _choiceReason;
-	GGMagpie::ScalingModeParameter _companion{ nullptr };
-	std::optional<::GGMagpie::EffectParameterDesc> _descriptor;
+	GMagpie::ScalingModeParameter _companion{ nullptr };
+	std::optional<::GMagpie::EffectParameterDesc> _descriptor;
 	hstring _inputError;
 	hstring _subheader;
 	bool _allowNumericTextInput = false;
@@ -664,7 +664,7 @@ private:
 
 	uint32_t _scalingModeIdx;
 	uint32_t _effectIdx;
-	const ::GGMagpie::EffectInfo* _effectInfo = nullptr;
+	const ::GMagpie::EffectInfo* _effectInfo = nullptr;
 	int32_t _okSection=0,_okColor=0,_okSlot=0,_okCurve=0,_okPreset=0,_okDragPoint=-1;
 	int32_t _okWheel=0;
 	int32_t _dlssnrTab=0;

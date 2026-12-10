@@ -45,10 +45,10 @@ loader 配置记录 `requested_max=3`。后端安装记录中的 `max_generated_
 
 | 位置（以 Beta7 `744d7899` 为准） | 问题 |
 | --- | --- |
-| `src/Magpie.Core/DlssgSm86Runtime.cpp:136–154` | 仅映射 `version.dll`，打印 loaded 后返回 true；没有请求 FG DLL，没有取得 bundle 目录 |
-| `src/Magpie.Core/DlssgSm86Runtime.cpp:75–78` | 后续调用依据非空代理句柄直接成功，无法区别 proxy mapped 与 runtime ready |
-| `src/Magpie.Core/NgxD3D12Core.cpp:123–127` | 仅将应用目录交给 `PathListInfo`，没有实际 bundle 目录；官方 SDK 字段用于额外 Feature DLL 搜索目录 |
-| `src/Magpie.Core/DLSSFrameGenerator.cpp:510–549` | Available 为零先退出，后置的 `VerifyLoadedPair` 根本不会执行，无法在当前失败中给出配套库缺失的阶段诊断 |
+| `src/GMagpie.Core/DlssgSm86Runtime.cpp:136–154` | 仅映射 `version.dll`，打印 loaded 后返回 true；没有请求 FG DLL，没有取得 bundle 目录 |
+| `src/GMagpie.Core/DlssgSm86Runtime.cpp:75–78` | 后续调用依据非空代理句柄直接成功，无法区别 proxy mapped 与 runtime ready |
+| `src/GMagpie.Core/NgxD3D12Core.cpp:123–127` | 仅将应用目录交给 `PathListInfo`，没有实际 bundle 目录；官方 SDK 字段用于额外 Feature DLL 搜索目录 |
+| `src/GMagpie.Core/DLSSFrameGenerator.cpp:510–549` | Available 为零先退出，后置的 `VerifyLoadedPair` 根本不会执行，无法在当前失败中给出配套库缺失的阶段诊断 |
 | `scripts/Copy-DlssgSm86Runtime.ps1:14–15` | 删除根目录官方 FG 文件，但没有以另一条可发现路径补齐其作用 |
 | `scripts/Test-DlssgSm86Package.ps1:6–10` | 把“根目录 FG 文件不存在”作为通过条件，未验证新的 NGX 发现机制 |
 

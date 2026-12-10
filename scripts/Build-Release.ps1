@@ -1,5 +1,5 @@
 param(
-    [string]$PackageName = "Magpie-Experimental-x64",
+    [string]$PackageName = "GMagpie-Experimental-x64",
     [string]$ReleaseDirectory,
     [string]$Configuration = "Release",
     [string]$Platform = "x64",
@@ -341,7 +341,7 @@ function Stop-RunningMagpie {
 if ($RequireMagpieClosed -or !$PrepareRelease) {
     # Only the package being rebuilt must be closed. A different local release
     # may remain running while a new distribution is prepared in its own folder.
-    $targetExecutable = Join-Path $buildOutput 'GGMagpie.exe'
+    $targetExecutable = Join-Path $buildOutput 'GMagpie.exe'
     if (Test-Path -LiteralPath $targetExecutable) {
         try {
             $probe = [IO.File]::Open($targetExecutable, [IO.FileMode]::Open,
@@ -421,7 +421,7 @@ if (!$SkipBuild) {
             '/p:PreferredToolArchitecture=x64', '/getProperty:WindowsTargetPlatformVersion,VCToolsVersion,PlatformToolset'
         )
         $projectProperties = & $msbuild @propertyArgs
-        if ($LASTEXITCODE -ne 0) { throw 'Cannot record the toolchain selected for Magpie.' }
+        if ($LASTEXITCODE -ne 0) { throw 'Cannot record the toolchain selected for GMagpie.' }
         $projectProperties = ($projectProperties | Out-String | ConvertFrom-Json).Properties
         $toolchain['windowsSdkVersion'] = $projectProperties.WindowsTargetPlatformVersion
         $toolchain['vcToolsVersion'] = $projectProperties.VCToolsVersion
@@ -432,7 +432,7 @@ if (!$SkipBuild) {
 }
 
 $requiredRuntimePaths = @(
-    "GGMagpie.exe",
+    "GMagpie.exe",
     "resources.pri",
     "Microsoft.UI.Xaml.dll",
     "TouchHelper.exe",

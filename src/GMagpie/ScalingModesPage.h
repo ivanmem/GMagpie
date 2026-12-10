@@ -9,7 +9,7 @@
 #include <unordered_set>
 #include <array>
 
-namespace winrt::GGMagpie::implementation {
+namespace winrt::GMagpie::implementation {
 
 struct ScalingModesPage : ScalingModesPageT<ScalingModesPage> {
 	ScalingModesPage();
@@ -18,7 +18,7 @@ struct ScalingModesPage : ScalingModesPageT<ScalingModesPage> {
 	void RevealIssueTarget(const ::GMagpie::IssueContext& context);
 	void RevealScalingMode(uint32_t targetIndex);
 
-	winrt::GGMagpie::ScalingModesViewModel ViewModel() const noexcept {
+	winrt::GMagpie::ScalingModesViewModel ViewModel() const noexcept {
 		return *_viewModel;
 	}
 
@@ -114,7 +114,7 @@ private:
 	void _ParameterSlider_CaptureLost(IInspectable const& sender,
 		Input::PointerRoutedEventArgs const& args);
 	void _RefreshParameterSliderHint(Slider const& slider);
-	::GGMagpie::EffectParameterResetGesture _parameterResetGesture;
+	::GMagpie::EffectParameterResetGesture _parameterResetGesture;
 	IInspectable _parameterSliderPressed{ nullptr };
 	IInspectable _parameterSliderMoved{ nullptr };
 	IInspectable _parameterSliderReleased{ nullptr };
@@ -158,7 +158,7 @@ private:
 	void _SetEffectCategoryExpanded(size_t index, bool expanded);
 	void _UpdateEffectPickerColors();
 	struct PickerRow {
-		::GGMagpie::EffectPickerVisibleRow entry;
+		::GMagpie::EffectPickerVisibleRow entry;
 		Button button{ nullptr };
 		Border container{ nullptr };
 	};
@@ -175,7 +175,7 @@ private:
 	std::vector<PickerCategoryRow> _pickerCategories;
 	Border _pickerCategoryPane{ nullptr }, _pickerListPane{ nullptr }, _pickerDetailPane{ nullptr };
 	std::vector<PickerRow> _pickerRows;
-	std::vector<::GGMagpie::EffectPickerEntry> _pickerEntries;
+	std::vector<::GMagpie::EffectPickerEntry> _pickerEntries;
 	std::unordered_set<std::wstring> _pickerExpandedFamilies, _pickerSearchCollapsedFamilies;
 	std::wstring _pickerLastQuery, _pickerSelectedKey, _pickerSelectedEffectId;
 	StackPanel _pickerResults{ nullptr };

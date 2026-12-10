@@ -21,6 +21,28 @@ HWND Win32Helper::GetRealForegroundWindow() noexcept {
 	return NvidiaForegroundCompatibility::RealForegroundWindow();
 }
 
+HWND Win32Helper::FindOwnWindow(const wchar_t* className) noexcept {
+	struct Context {
+		const wchar_t* className;
+		DWORD processId;
+		HWND found;
+	} context{ className, GetCurrentProcessId(), nullptr };
+	EnumWindows([](HWND hwnd, LPARAM lParam) -> BOOL {
+		auto& c = *reinterpret_cast<Context*>(lParam);
+		wchar_t name[256];
+		if (GetClassNameW(hwnd, name, ARRAYSIZE(name)) && !wcscmp(name, c.className)) {
+			DWORD processId = 0;
+			GetWindowThreadProcessId(hwnd, &processId);
+			if (processId == c.processId) {
+				c.found = hwnd;
+				return FALSE;
+			}
+		}
+		return TRUE;
+	}, reinterpret_cast<LPARAM>(&context));
+	return context.found;
+}
+
 namespace {
 
 struct DisplayTargetInfo {

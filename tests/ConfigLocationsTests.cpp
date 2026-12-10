@@ -19,7 +19,7 @@ int wmain(int argc, wchar_t** argv) {
 	const auto enhanced = user / L"GMagpie" / L"config" / L"v4e" / L"config.json";
 	const auto legacy = user / L"GMagpie" / L"config" / L"v4" / L"config.json";
 	const auto portable = exe / L"config" / L"v4e" / L"config.json";
-	using GGMagpie::ConfigLocations::Select;
+	using GMagpie::ConfigLocations::Select;
 	auto selected = Select(exe, user);
 	assert(selected.source.empty() && selected.destination == enhanced && !selected.error);
 	Put(legacy, R"({"original":4})");
@@ -27,7 +27,7 @@ int wmain(int argc, wchar_t** argv) {
 	Put(legacy, upstreamBytes);
 	std::string loaded;
 	uint32_t readError = 0;
-	assert(GGMagpie::ConfigPersistence::ReadFileBytes(legacy, loaded, &readError));
+	assert(GMagpie::ConfigPersistence::ReadFileBytes(legacy, loaded, &readError));
 	assert(loaded == upstreamBytes && !readError);
 	selected = Select(exe, user);
 	assert(selected.source == legacy && selected.destination == enhanced && !selected.portable);
@@ -76,10 +76,10 @@ int wmain(int argc, wchar_t** argv) {
 	assert(Select(exe, user).source == portable);
 	// Switching away first commits a newer destination revision. An older
 	// async save arriving after old-file removal must not resurrect portability.
-	GGMagpie::ConfigSaveState switched;
-	assert(GGMagpie::ConfigPersistence::WriteAtomic(enhanced, R"({"latest":true})", 2, switched));
+	GMagpie::ConfigSaveState switched;
+	assert(GMagpie::ConfigPersistence::WriteAtomic(enhanced, R"({"latest":true})", 2, switched));
 	std::filesystem::remove(portable);
-	assert(GGMagpie::ConfigPersistence::WriteAtomic(portable, R"({"stale":true})", 1, switched));
+	assert(GMagpie::ConfigPersistence::WriteAtomic(portable, R"({"stale":true})", 1, switched));
 	assert(!std::filesystem::exists(portable) && Select(exe, user).source == enhanced);
 	std::filesystem::create_directory(portable);
 	selected = Select(exe, user);

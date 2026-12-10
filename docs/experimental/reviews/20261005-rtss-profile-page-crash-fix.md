@@ -17,7 +17,7 @@
 
 ## 修复
 
-[ProfileViewModel.cpp](../../../src/Magpie/ProfileViewModel.cpp) 中四处调用均显式传入 `CommonSharedConstants::APP_RESOURCE_MAP_ID`，与应用其他资源读取入口一致。沿用现有状态、同步、启动菜单文字和语言资源，不吞掉异常来掩盖资源表选择错误。
+[ProfileViewModel.cpp](../../../src/GMagpie/ProfileViewModel.cpp) 中四处调用均显式传入 `CommonSharedConstants::APP_RESOURCE_MAP_ID`，与应用其他资源读取入口一致。沿用现有状态、同步、启动菜单文字和语言资源，不吞掉异常来掩盖资源表选择错误。
 
 新增的源码合同逐项约束这四个 getter 的资源表参数。[原生测试](../../../tests/RtssResourceTextTests.cpp)执行从生产源码提取的四个 getter，使用发布包真实 PRI；状态与 Profile 输入采用独立夹具，不运行 RTSS 服务、目标进程或配置写入。
 
@@ -28,7 +28,7 @@
 - 旧无参数工厂读取同一 PRI，复现 `0x80073B1F`。
 - 修复后提取的四个 getter：325 项原生资源检查通过，覆盖 17 种状态、三种管理范围、同步与启动文字、41 个动态资源键，英文/简体/繁体；编译 `/W4 /WX`。
 - `Run-RtssTests.ps1` 的无需编译检查通过：209 项 RTSS 源码/UI/资源合同、20 份语言资源、原有统一刷新合同及显卡选择合同。
-- `git diff --check` 通过；整个 `src/Magpie` 不再存在无参数 `ResourceLoader::GetForCurrentView()` 或 `GetForViewIndependentUse()` 调用。
+- `git diff --check` 通过；整个 `src/GMagpie` 不再存在无参数 `ResourceLoader::GetForCurrentView()` 或 `GetForViewIndependentUse()` 调用。
 - 本轮仅编译独立回归程序，没有编译、打包、部署产品，没有合并发布分支，没有改动用户配置或 RTSS 配置。
 - Beta3 EXE SHA-256 仍为 `25A5BB7D3A3AFEA535FFAE48879D0DBB332BE74545681C0E678CDC5865737995`；PRI SHA-256 为 `33FCFF3578578F7DA9F5E989BF5DDB660D037DE2A00AE1B2D1033695F048044A`。发布分支仍停在原提交，工作树干净。
 

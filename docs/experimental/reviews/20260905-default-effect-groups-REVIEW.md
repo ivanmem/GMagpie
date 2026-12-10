@@ -21,7 +21,7 @@
 
 重置操作会删除当前全部组，将自定义程序配置的组引用改为继承全局默认，然后恢复 6 组并选择 Lanczos。因此不能用“只是恢复某个参数”的文案描述它。
 
-依据：[默认初始化](<../../../src/Magpie/AppSettings.cpp#L227>)、[默认组与重置](<../../../src/Magpie/AppSettings.cpp#L1329>)、[追加导入](<../../../src/Magpie/ScalingModesService.cpp#L474>)。
+依据：[默认初始化](<../../../src/GMagpie/AppSettings.cpp#L227>)、[默认组与重置](<../../../src/GMagpie/AppSettings.cpp#L1329>)、[追加导入](<../../../src/GMagpie/ScalingModesService.cpp#L474>)。
 
 ## 6 组总览
 
@@ -40,7 +40,7 @@ Fit 表示尺寸适应规则，并非每个显示模式都简单照搬“充满�
 
 此外，渲染器可以按显示尺寸追加 **Bicubic（B=0，C=0.5）**：窗口模式下最后输出尺寸与目标渲染尺寸不一致，或全屏模式下最后输出大于渲染区域时。它不是保存的组内预设，也不是 Bicubic 自身默认的 B=0.33、C=0.33。不能只看列表便断言最终画面绝无尺寸重采样。
 
-依据：[EffectItem 缺省](<../../../src/Magpie/ScalingMode.h#L7>)、[尺寸计算](<../../../src/Magpie.Core/EffectDrawer.cpp#L365>)、[追加 Bicubic](<../../../src/Magpie.Core/Renderer.cpp#L1490>)。
+依据：[EffectItem 缺省](<../../../src/GMagpie/ScalingMode.h#L7>)、[尺寸计算](<../../../src/GMagpie.Core/EffectDrawer.cpp#L365>)、[追加 Bicubic](<../../../src/GMagpie.Core/Renderer.cpp#L1490>)。
 
 ## 逐组 review
 
@@ -100,7 +100,7 @@ Fit 表示尺寸适应规则，并非每个显示模式都简单照搬“充满�
 
 初始化失败时当前会报告问题并透传画面，参数面板显示不可用；因此“成功显示窗口”不等于 NR 已实际运行。`intensity=1` 等值只能描述请求设置，不能据数值推算实际画面增强程度。
 
-依据：[DLSSNR 声明](<../../../src/Effects/DLSSNR/DLSSNR_AI_Filter.hlsl#L8>)、[原生解析](<../../../src/Magpie.Core/DLSSNRFilter.cpp#L13>)、[初始化回退](<../../../src/Magpie.Core/NativeEffectBackendFactory.cpp#L62>)。
+依据：[DLSSNR 声明](<../../../src/Effects/DLSSNR/DLSSNR_AI_Filter.hlsl#L8>)、[原生解析](<../../../src/GMagpie.Core/DLSSNRFilter.cpp#L13>)、[初始化回退](<../../../src/GMagpie.Core/NativeEffectBackendFactory.cpp#L62>)。
 
 ## 60 FPS 限制的共同影响
 
@@ -108,7 +108,7 @@ VSR、DLSSFG、XeSSFG、DLSSNR 四组都带 FrameRate_Filter。渲染器会与�
 
 建议后续说明采用“基础帧率上限：60 FPS”；是否继续在这四组内置限帧，需明确优先照顾高刷新率游戏还是视频／固定帧率使用场景。当前不直接去掉限帧，因为它会改变资源占用和时序行为。
 
-依据：[限帧汇总](<../../../src/Magpie.Core/Renderer.cpp#L2030>)。
+依据：[限帧汇总](<../../../src/GMagpie.Core/Renderer.cpp#L2030>)。
 
 ## 3 组 JSON 导入预设的核对
 
@@ -118,7 +118,7 @@ JSON 没有写 scalingType 是合法缺省，不是格式损坏：`JsonHelper::R
 
 当前发行包未附带这个文件，因此它暂时不能作为包内可直接选择的另外三项预设。旧 `ScalingModes-v0.5.7-experimental.json` 仍在仓库中，包含旧参数命名；它属于历史兼容材料，不能作为当前默认值依据。
 
-依据：[可选字段读取](<../../../src/Magpie/JsonHelper.cpp#L51>)、[导入条目](<../../../src/Magpie/ScalingModesService.cpp#L168>)。
+依据：[可选字段读取](<../../../src/GMagpie/JsonHelper.cpp#L51>)、[导入条目](<../../../src/GMagpie/ScalingModesService.cpp#L168>)。
 
 ## 建议后续决策顺序
 

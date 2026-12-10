@@ -30,9 +30,9 @@ DLSSNR 的驱动阈值和代际支持来自本轮用户提供的项目经验，�
 
 源码依据：
 
-- [DLSS SR 当前请求 Preset J](../../../src/Magpie.Core/DLSSSRUpscaler.cpp#L138)。
-- [DLSS SR 的深度资源、可选估算运动与零 jitter](../../../src/Magpie.Core/DLSSSRUpscaler.cpp#L202)。
-- [深度提交与 jitter offset](../../../src/Magpie.Core/DLSSSRUpscaler.cpp#L267)。
+- [DLSS SR 当前请求 Preset J](../../../src/GMagpie.Core/DLSSSRUpscaler.cpp#L138)。
+- [DLSS SR 的深度资源、可选估算运动与零 jitter](../../../src/GMagpie.Core/DLSSSRUpscaler.cpp#L202)。
+- [深度提交与 jitter offset](../../../src/GMagpie.Core/DLSSSRUpscaler.cpp#L267)。
 
 ## RTX Video：八个旧条目收为两个选择入口
 
@@ -53,7 +53,7 @@ DLSSNR 的驱动阈值和代际支持来自本轮用户提供的项目经验，�
 
 八个源文件仍分别列入 161 项审计目录。按此方案合并选择入口后，选择器可展示 155 个逻辑条目；该数量不代表已经删除或合并了源文件。
 
-源码依据：[RTX Video 档位分派](../../../src/Magpie.Core/NativeEffectBackendFactory.cpp#L238)、[后端档位与尺寸校验](../../../src/Magpie.Core/RTXVideoDenoiser.cpp#L156)。
+源码依据：[RTX Video 档位分派](../../../src/GMagpie.Core/NativeEffectBackendFactory.cpp#L238)、[后端档位与尺寸校验](../../../src/GMagpie.Core/RTXVideoDenoiser.cpp#L156)。
 
 ## XeSSFG：去掉显示名称中的 ZeroMV
 
@@ -64,7 +64,7 @@ DLSSNR 的驱动阈值和代际支持来自本轮用户提供的项目经验，�
 
 两个入口仍区分固定 2× 与多帧倍率；名称不再暗示始终使用零运动向量。多帧版本的可选运动输入范围按当前实现保留。
 
-当前 [EffectHelper::GetDisplayName](../../../src/Magpie/EffectHelper.h#L6) 已有以上显示别名；review 目录原先从文件名生成显示名称，未复用该别名，本次修正目录。当前持久化 ID 和后端匹配仍使用旧名称。
+当前 [EffectHelper::GetDisplayName](../../../src/GMagpie/EffectHelper.h#L6) 已有以上显示别名；review 目录原先从文件名生成显示名称，未复用该别名，本次修正目录。当前持久化 ID 和后端匹配仍使用旧名称。
 
 ## 建议先采用显示层兼容
 
@@ -92,7 +92,7 @@ DLSSNR 的驱动阈值和代际支持来自本轮用户提供的项目经验，�
 3. 连同资源打包、后端工厂、HDR 路由、补帧互斥、参数显隐／重启、默认组、导入导出和日志定位一起更新识别规则。首次升级先备份原配置，再原子写回，重复加载的结果不变。
 4. 明确回退旧版本的路径：保留升级前备份，或导出为旧 ID／后缀格式。新内部 ID 写回之后，不能承诺旧程序仍可直接读取。
 
-现有 [ScalingModesService::Import](../../../src/Magpie/ScalingModesService.cpp#L442) 同时服务加载和手动导入，并调用 [NormalizeV065ScalingModes](../../../src/Magpie/ScalingModesService.cpp#L284)；可复用此统一入口。XeSSFG 参数已有专用归一化逻辑，迁移时需与其顺序协调。
+现有 [ScalingModesService::Import](../../../src/GMagpie/ScalingModesService.cpp#L442) 同时服务加载和手动导入，并调用 [NormalizeV065ScalingModes](../../../src/GMagpie/ScalingModesService.cpp#L284)；可复用此统一入口。XeSSFG 参数已有专用归一化逻辑，迁移时需与其顺序协调。
 
 ## 实现时的验收范围
 

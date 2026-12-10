@@ -54,7 +54,7 @@
 
 ### 已确认
 
-- `src/Magpie.Core/include/ScalingWindowOwner.h:61–69` 先清空 last error，再调用 `SetWindowLongPtrW(GWLP_HWNDPARENT)`，立即保存返回值和错误码，随后读回 `GW_OWNER`。
+- `src/GMagpie.Core/include/ScalingWindowOwner.h:61–69` 先清空 last error，再调用 `SetWindowLongPtrW(GWLP_HWNDPARENT)`，立即保存返回值和错误码，随后读回 `GW_OWNER`。
 - 同文件 `90–97`：实际 owner 等于请求值才为 `Applied`；实际 owner 为空时，只有错误码 87 被归为 `Rejected`，错误码 0 被归为 `ApiFailure`。
 - `SourceWindowCoordinator.h:107–114`：只有已建立原生 owner，或 `CanContinueUnowned()` 为真的结果能通过。当前后者仅包含 `Rejected`。
 - `ScalingWindow.cpp:454–502`：首帧前验证源身份、响应状态和完整性级别后尝试 owner 设置。上述 `ApiFailure` 不能通过 `Accept()`，因而报告 MP-051 并停止。

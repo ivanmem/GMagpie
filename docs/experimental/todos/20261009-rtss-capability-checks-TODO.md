@@ -24,7 +24,7 @@ RTSS 功能按当前操作实际需要的接口、字段、文件访问和运行
 | `DetectTool` | 只从注册表及 Program Files 两个默认位置查找，查找失败归为未安装；便携或未注册路径可能未被识别 | 补充实际运行进程路径等发现来源，保持程序、DLL 与配置目录属于同一安装；找不到路径不直接推断所有能力不存在 |
 | `ProfileFailureText` 与资源 | UnsupportedProfileFormat 和 InvalidSelfProfile 共用“此版本的配置格式尚未支持” | 按实际原因区分格式、初始化对象、缺失接口、架构和权限，使用简短事实文案 |
 
-代码依据：[配置访问](../../../src/Magpie/RtssProfileAccess.cpp)、[串行服务与目标识别](../../../src/Magpie/RtssService.cpp)、[页面可用状态](../../../src/Magpie/ProfileViewModel.cpp)、[简体资源](../../../src/Magpie/Resources.language-zh-Hans.resw)。这些基线判断已从审查时源码确认；当前整改见实施记录，不由此推断某个其他 RTSS 版本一定可用。
+代码依据：[配置访问](../../../src/GMagpie/RtssProfileAccess.cpp)、[串行服务与目标识别](../../../src/GMagpie/RtssService.cpp)、[页面可用状态](../../../src/GMagpie/ProfileViewModel.cpp)、[简体资源](../../../src/GMagpie/Resources.language-zh-Hans.resw)。这些基线判断已从审查时源码确认；当前整改见实施记录，不由此推断某个其他 RTSS 版本一定可用。
 
 ## 需要进一步核实的实现边界
 
@@ -36,7 +36,7 @@ RTSS 功能按当前操作实际需要的接口、字段、文件访问和运行
 | 帧率数值 | 手动范围为 15–360，同步和 Apply 另有 1000 上限；本机 SDK 示例的 FramerateLimit 注释没有给出跨版本最大值 | 区分既有产品输入范围、数值表示边界与 SDK 实际可接受范围。本轮不自行改动所有刷新输入；内部上限需要明确依据，不把它写成 RTSS 的统一能力结论 |
 | 帧时间与恢复 | 当前正 FPS 路径实际 setter 拒绝清零时失败；原字段缺失关系变化时恢复验证失败 | 这是已观察到的表达能力问题，承接保存失败 C01。通过实际返回和经过验证的字段路径处理，不降低恢复一致性标准，也不再增加版本白名单 |
 
-参数依据：[设置模型](../../../src/Magpie/RtssSettings.h)、[偏好加载](../../../src/Magpie/ProfileRtss.h)、[字段清零](../../../src/Magpie/RtssProfileExpression.h)。
+参数依据：[设置模型](../../../src/GMagpie/RtssSettings.h)、[偏好加载](../../../src/GMagpie/ProfileRtss.h)、[字段清零](../../../src/GMagpie/RtssProfileExpression.h)。
 
 ## 第一阶段 已完成整改与回归
 

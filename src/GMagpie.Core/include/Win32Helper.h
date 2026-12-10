@@ -9,6 +9,11 @@ namespace GMagpie {
 struct Win32Helper {
 	// Business logic always bypasses the process foreground compatibility hook.
 	static HWND GetRealForegroundWindow() noexcept;
+
+	// Окно указанного класса, принадлежащее текущему процессу. FindWindowW по
+	// общему имени класса при двух экземплярах приложения (лёгкая галерея и
+	// основной) возвращает чужое окно.
+	static HWND FindOwnWindow(const wchar_t* className) noexcept;
 	struct DisplayMonitorInfo {
 		HMONITOR handle = nullptr;
 		RECT rect{};

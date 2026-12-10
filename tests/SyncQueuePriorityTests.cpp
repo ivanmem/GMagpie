@@ -252,7 +252,7 @@ void TestJsonMigrationAndRoundTrip() {
 }
 
 void TestConfigRecoveryValidation() {
-	using namespace GGMagpie::ConfigRecovery;
+	using namespace GMagpie::ConfigRecovery;
 	const std::string base =
 		R"({"experimentalDlssnrSettingsVersion":2,"experimentalDlssSrSettingsVersion":1,"experimentalDepthRemovalVersion":1,"scalingModes":[],)";
 

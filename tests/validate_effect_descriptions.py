@@ -61,7 +61,8 @@ class EffectDescriptionContracts(unittest.TestCase):
         source = read('src/GMagpie.Core/include/NvidiaVfxExecutionPlan.h')
         body = source.split('inline bool NvidiaVfxPostEffectSupported', 1)[1].split('\n}', 1)[0]
         ids = set(literal_ids(body))
-        self.assertEqual(ids, {'Bicubic', 'Bilinear', r'CAS\CAS', r'FSR\FSR_RCAS'})
+        self.assertEqual(ids, {'Bicubic', 'Bilinear', r'CAS\CAS', r'Color\SDR_to_HDR',
+                               r'FSR\FSR_RCAS'})
         self.assertLessEqual(ids, set(self.effects['en-US']))
         # The native test exercises admission/rejection after the TrueHDR
         # boundary. This cross-file check catches misspelled installed IDs.
@@ -92,7 +93,7 @@ class EffectDescriptionContracts(unittest.TestCase):
         for path in ('README.md',):
             self.assertIn('docs/Built-in%20effects.md#current-branch-setup', read(path))
         self.assertIn('effects/FSR3FG.md#compatible-effect-list', read('docs/Built-in effects.md'))
-        self.assertIn('Balanced/Preset J', read('docs/Built-in effects.md'))
+        self.assertIn('Balanced/Preset K', read('docs/Built-in effects.md'))
 
     def test_current_names_and_legacy_search_aliases(self):
         def normalize(text):

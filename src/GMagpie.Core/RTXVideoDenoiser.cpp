@@ -487,7 +487,10 @@ bool RTXVideoDenoiser::Initialize(
 	Logger::Get().Info(fmt::format(
 		"RTX Video endpoint channel order: {}",
 		pixelFormat == NVCV_BGRA ? "BGRA" : "RGBA"));
-	if (!VFXSucceeded(NvVFX_CudaStreamCreate(&impl->stream), "NvVFX_CudaStreamCreate") ||
+	// Модель из кэша приходит со своим уже созданным и привязанным к эффекту потоком:
+	// пересоздание оставило бы эффект на старом потоке, а копии и синхронизацию - на новом
+	if ((!impl->stream &&
+			!VFXSucceeded(NvVFX_CudaStreamCreate(&impl->stream), "NvVFX_CudaStreamCreate")) ||
 		!VFXSucceeded(NvCVImage_InitFromD3D11Texture(&impl->inputD3D, input),
 			"NvCVImage_InitFromD3D11Texture(input)") ||
 		!VFXSucceeded(NvCVImage_InitFromD3D11Texture(&impl->outputD3D, output),

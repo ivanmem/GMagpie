@@ -43,8 +43,8 @@
 产品源码行号以当前 Beta7 为准：
 
 - `src/Effects/FSR3FG/FSR3_FrameGeneration.hlsl:18–29`：method 默认 0；AMDOF quality 默认 1。
-- `src/Magpie.Core/Renderer.cpp:431–438`：FSR3 的运行时 method 缺省也为 0；AMDOF quality 缺省为 1。
-- `src/Magpie.Core/FSR3FGPresenter.cpp:356–365,777–778`：创建全零运动纹理；有效外部运动才改用 motion12。
+- `src/GMagpie.Core/Renderer.cpp:431–438`：FSR3 的运行时 method 缺省也为 0；AMDOF quality 缺省为 1。
+- `src/GMagpie.Core/FSR3FGPresenter.cpp:356–365,777–778`：创建全零运动纹理；有效外部运动才改用 motion12。
 
 固定 SDK 根目录：`dependencies/FSR-SDK-v2.3.0/Kits/FidelityFX/`。下列路径位于该根目录：
 

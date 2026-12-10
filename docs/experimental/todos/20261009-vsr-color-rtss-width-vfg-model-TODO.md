@@ -14,8 +14,8 @@
 
 ### 已确认的源码与 SDK 证据
 
-1. [图像后端](../../../src/Magpie.Core/NvidiaVfxImageBackend.cpp)根据实际 D3D 输入、输出格式分别分配 `NVCV_RGBA` 或 `NVCV_BGRA`，均为 `NVCV_U8`／interleaved。它允许 SDK 输入与输出采用不同通道顺序。例如 SDR 捕获为 BGRA 而普通效果输出为 RGBA 时，两者编码不同；HDR 兼容路由又可能采用 BGRA→BGRA。这是可达路线，未证明用户这次使用的正是该路线。
-2. [公共传输层](../../../src/Magpie.Core/NvidiaVfxRuntime.cpp)通过 `NvCVImage_InitFromD3D11Texture`、Map、`NvCVImage_Transfer(..., 1.f)`、Unmap 导入导出，没有对运行时 wrapper 的格式、类型、layout、pitch 做明确合同校验或颜色读回。函数成功不能证明实际红蓝顺序正确。
+1. [图像后端](../../../src/GMagpie.Core/NvidiaVfxImageBackend.cpp)根据实际 D3D 输入、输出格式分别分配 `NVCV_RGBA` 或 `NVCV_BGRA`，均为 `NVCV_U8`／interleaved。它允许 SDK 输入与输出采用不同通道顺序。例如 SDR 捕获为 BGRA 而普通效果输出为 RGBA 时，两者编码不同；HDR 兼容路由又可能采用 BGRA→BGRA。这是可达路线，未证明用户这次使用的正是该路线。
+2. [公共传输层](../../../src/GMagpie.Core/NvidiaVfxRuntime.cpp)通过 `NvCVImage_InitFromD3D11Texture`、Map、`NvCVImage_Transfer(..., 1.f)`、Unmap 导入导出，没有对运行时 wrapper 的格式、类型、layout、pitch 做明确合同校验或颜色读回。函数成功不能证明实际红蓝顺序正确。
 3. 实际调用本地匹配的 `NVCVImage.dll` 的 **无状态格式翻译与分量偏移查询**，得到下表。没有创建 D3D 纹理、分配 CUDA 缓冲、执行 VSR 或启动 Magpie。DLL SHA-256 为 `AFD9B7AD335D78663126B315C50C2A8820C474CE6DEBEDA414DD633ACEAD949D`。
 
    | DXGI 格式 | 返回值 | NvCV pixelFormat | componentType | layout | R/G/B/A 分量偏移 |
@@ -26,7 +26,7 @@
    普通格式翻译正常；这不证明 Map 后的 CUDA array、实际像素传输或模型执行正常。
 4. [官方 VSR 文档](https://docs.nvidia.com/maxine/vfx/1.3.0/Filters/VideoSuperResolution.html)说明 8-bit RGBA/BGRA 的分量是无符号整数。[官方示例](https://github.com/NVIDIA-Maxine/VFX-SDK-Samples/blob/52011f89c1741d06b40ea312af1f20be8be9ec62/apps/VideoSuperResEffectApp/VideoSuperResEffectApp.cpp#L630)的 8-bit GPU 输入、输出均用 RGBA；它没有验证任意 RGBA/BGRA 混合 I/O。
 5. [NvCVImage 传输说明](https://docs.nvidia.com/maxine/nvcvimage/latest/functions.html#nvcvimage-transfer)区分线性图像转换与映射 CUDA array 的有限转换能力。本地 `nvCVImage.h` 也列出 BGRA 纹理与 BGRA chunky 同编码复制，不能把线性缓冲可转换推导为任意纹理方向都同样受支持。
-6. [HDR 兼容路由](../../../src/Magpie.Core/EffectProtocolCatalogC.h)为 VSR 声明 BGRA8／sRGB；[HDR 转换](../../../src/Magpie.Core/HdrSurfaceAdapter.cpp)以逻辑 RGB 做采样和颜色运算。色域矩阵中的负系数是正常数学项，不因本次通道现象统一取绝对值、反号或替换颜色矩阵。
+6. [HDR 兼容路由](../../../src/GMagpie.Core/EffectProtocolCatalogC.h)为 VSR 声明 BGRA8／sRGB；[HDR 转换](../../../src/GMagpie.Core/HdrSurfaceAdapter.cpp)以逻辑 RGB 做采样和颜色运算。色域矩阵中的负系数是正常数学项，不因本次通道现象统一取绝对值、反号或替换颜色矩阵。
 
 ### 处理方案与待办
 
@@ -40,7 +40,7 @@
 
 ## R：RTSS 工具按钮宽度恢复，P1
 
-[ProfilePage.xaml](../../../src/Magpie/ProfilePage.xaml)使用 WrapPanel 放置初始化、启动工具、重新检测三个按钮；初始化只绑定可见性。启动工具没有宽度状态绑定，其内容模板使用 `* + Auto` 列和可换行文本。[WrapPanel](../../../src/Magpie/WrapPanel.cpp)把全部可用尺寸用于测量每个子项，再按 DesiredSize 排行，已跳过 Collapsed 项。
+[ProfilePage.xaml](../../../src/GMagpie/ProfilePage.xaml)使用 WrapPanel 放置初始化、启动工具、重新检测三个按钮；初始化只绑定可见性。启动工具没有宽度状态绑定，其内容模板使用 `* + Auto` 列和可换行文本。[WrapPanel](../../../src/GMagpie/WrapPanel.cpp)把全部可用尺寸用于测量每个子项，再按 DesiredSize 排行，已跳过 Collapsed 项。
 
 现有布局测试只使用给定 DesiredSize 的模拟子项，包含隐藏项不占间距的检查，没有执行真实 Button/DataTemplate 的 WinUI 测量或初始化完成后的宽度恢复。因此可确认缺少该状态合同和验收，实际压缩宽度为何保留仍需真实 UI 测量。
 
@@ -52,7 +52,7 @@
 
 ## M：VFG 仅性能／均衡，P1
 
-[VFG 参数声明](../../../src/Effects/NvidiaVFX/VFG.hlsl)目前暴露 0/1/2；[执行计划](../../../src/Magpie.Core/include/NvidiaVfxExecutionPlan.h)及[设置校验](../../../src/Magpie.Core/include/NvidiaVfxParameters.h)也接受 2。[运行中模型更新](../../../src/Magpie.Core/Renderer.cpp)通过 `ApplyModel` 创建候选实例。因此只删下拉选项不能阻止旧配置继续执行 High。
+[VFG 参数声明](../../../src/Effects/NvidiaVFX/VFG.hlsl)目前暴露 0/1/2；[执行计划](../../../src/GMagpie.Core/include/NvidiaVfxExecutionPlan.h)及[设置校验](../../../src/GMagpie.Core/include/NvidiaVfxParameters.h)也接受 2。[运行中模型更新](../../../src/GMagpie.Core/Renderer.cpp)通过 `ApplyModel` 创建候选实例。因此只删下拉选项不能阻止旧配置继续执行 High。
 
 | 用户可见项 | SDK 模型 | 保存值 | 默认 |
 | --- | --- | --- | --- |

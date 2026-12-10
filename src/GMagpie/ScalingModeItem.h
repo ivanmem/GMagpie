@@ -7,7 +7,7 @@ namespace GMagpie {
 struct ScalingMode;
 }
 
-namespace winrt::GGMagpie::implementation {
+namespace winrt::GMagpie::implementation {
 
 struct ScalingModeEffectItem;
 
@@ -101,7 +101,7 @@ private:
 
 	bool _IsRemoved() const noexcept;
 
-	void _ScalingModesService_Added(::GGMagpie::EffectAddedWay);
+	void _ScalingModesService_Added(::GMagpie::EffectAddedWay);
 
 	void _ScalingModesService_Moved(uint32_t fromIndex, uint32_t toIndex);
 
@@ -115,8 +115,8 @@ private:
 
 	void _RefreshEffectDragState();
 
-	::GGMagpie::ScalingMode& _Data() noexcept;
-	const ::GGMagpie::ScalingMode& _Data() const noexcept;
+	::GMagpie::ScalingMode& _Data() noexcept;
+	const ::GMagpie::ScalingMode& _Data() const noexcept;
 
 	uint32_t _index = 0;
 	IObservableVector<IInspectable> _effects{ nullptr };

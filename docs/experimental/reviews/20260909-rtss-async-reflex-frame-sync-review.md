@@ -58,7 +58,7 @@
 | `Renderer.cpp:3290` | DLSS FG 可在图像处理完成后暂存输入，等待 FG 输入时钟 | Reflex 接管基础限帧后，应撤掉同目标的这层等待；保留颜色／光流／历史一致性 |
 | `XeSSFGPresenter.cpp:691,732` | 基础目标换算为输出目标传给 XeLL；调用 xellSleep | 继续由 XeLL 管理，避免再套 Reflex 或 Async 限帧 |
 
-源码入口：[计时器](../../../src/Magpie.Core/StepTimer.cpp)、[时钟](../../../src/Magpie.Core/FramePresentationTiming.h)、[Renderer](../../../src/Magpie.Core/Renderer.cpp)、[Reflex 驱动层](../../../src/Magpie.Core/ReflexController.cpp)、[Reflex 生命周期](../../../src/Magpie.Core/ReflexController.h)、[XeSS 呈现器](../../../src/Magpie.Core/XeSSFGPresenter.cpp)。
+源码入口：[计时器](../../../src/GMagpie.Core/StepTimer.cpp)、[时钟](../../../src/GMagpie.Core/FramePresentationTiming.h)、[Renderer](../../../src/GMagpie.Core/Renderer.cpp)、[Reflex 驱动层](../../../src/GMagpie.Core/ReflexController.cpp)、[Reflex 生命周期](../../../src/GMagpie.Core/ReflexController.h)、[XeSS 呈现器](../../../src/GMagpie.Core/XeSSFGPresenter.cpp)。
 
 以 80 FPS 的 12.5 ms 周期为例，旧网格锚点为 100 ms，新帧实际在 119 ms 开始时，StepTimer 会将锚点修正为 112.5 ms，下一次可在 125 ms 开始，两个实际开始之间仅 6 ms。严格 Async 则应到 131.5 ms 才准入下一帧。这是源码公式的算术例子，不是帧率实测。
 

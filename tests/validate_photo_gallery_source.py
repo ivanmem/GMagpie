@@ -97,7 +97,7 @@ def run_checks():
           "the photo chain must be reached through the normal rebinding path")
     copy_body = body(renderer, "void Renderer::_CopySceneToTarget(")
     check("photo-scene-scaled-to-dest",
-          "CalcPhotoSceneViewport" in copy_body and "_DrawPhotoSceneScaled" in copy_body
+          "CalcPhotoSceneViewport" in copy_body and "_DrawPhotoSceneScaled(scene, rtv, view," in copy_body
           and "Draw(3, 0)" in body(renderer, "void Renderer::_DrawPhotoSceneScaled("),
           "the photo chain always outputs a frame-sized (stretched) image and the "
           "presentation copies 1:1, so the photo session must draw the scene scaled into "
@@ -120,7 +120,7 @@ def run_checks():
     scene_body = body(renderer, "ID3D11Texture2D* Renderer::_PassThroughScene(")
     check("compare-off-in-photo-session",
           0 <= passthrough_body.find("_frontendPhotoOriginalValid")
-              < passthrough_body.find("_isPassThroughActive = value;")
+              < passthrough_body.find("_passThroughRequested = true;")
           and 0 <= scene_body.find("if (ScalingWindow::Get().Options().photoSession)")
               < scene_body.find("_passThroughFrames.FrontendTexture")
           and "Options().photoSession" not in eye_guard[max(0, eye_at - 1500):eye_at],
@@ -302,7 +302,9 @@ def run_checks():
           "status line (WIC file read) must be deferred, or a loaded system stalls the hook and "
           "the next key press")
     check("stale-photo-skipped-with-limit",
-          "\t\t\t\tif (_frameSource->HasPendingPhotoRequest()) {\n\t\t\t\t\t_lastPhotoRender" in renderer_cpp,
+          "\t\t\t\tif (_frameSource->HasPendingPhotoRequest()) {\n\t\t\t\t\tLogger::Get().Info(\"Фото: апскейл пропущен" in renderer_cpp
+          and "std::chrono::steady_clock::now() < settleEnd" in renderer_cpp
+          and "std::chrono::steady_clock::now() - waitStart < std::chrono::seconds(1)" in renderer_cpp,
           "a page the user already moved past must not cost GPU time (chain rebuild, upscale); "
           "its original is shown by the frontend anyway, so a held arrow still shows every page")
     cycle_loop = body(gallery, "bool GalleryService::Start(")
@@ -332,6 +334,26 @@ def run_checks():
           "queued behind the backend: a running upscale (seconds for VSR) kept the previous photo "
           "on screen while the status percent was already red. A backend frame is shown only for "
           "the page it belongs to")
+    frontend_body = body(renderer, "bool Renderer::_FrontendRender(")
+    take_body = body(renderer, "void Renderer::_TakePhotoOriginal(")
+    submit_body = body(renderer, "bool Renderer::_SubmitFrontendFrame(")
+    check("first-frame-original-without-base",
+          "photoOriginalOnly" in frontend_body
+          and "if (photoOriginalOnly && !_frontendBaseValid) {" in frontend_body
+          and "_frontendBaseNeedsPresent = true;" in take_body
+          and "!_frontendBaseValid" in take_body
+          and "if (_frontendBaseValid) {\n\t\t_frontendBaseNeedsPresent = true;" not in take_body
+          and "_frontendBaseValid && _frontendPresentedBaseTexture" in submit_body
+          and "if (!scene) {" in copy_body
+          and "_DrawPhotoSceneScaled(nullptr, rtv, view," in copy_body
+          and "CalcPhotoSceneViewport(_frontendPhotoOriginalDestRect, rendererRect," in copy_body,
+          "at session start/restart there is no backend frame (base) yet while the chain rebuild "
+          "loads the VSR model (~2 s), and the decoded original was gated behind that base - the "
+          "user watched black for the whole rebuild (measured: original ready in 9 ms, first "
+          "present 2007 ms later). The frontend must draw the original without the base, and the "
+          "stable-copy bookkeeping must not copy a base that isn't there; _CopySceneToTarget must "
+          "survive a null base too (it dereferenced it and crashed with 0xc0000005 right after "
+          "the VSR model loaded)")
     delete_body = body(gallery, "void GalleryService::_DeleteCurrentPhoto(")
     check("status-percent-respects-exif",
           "System.Photo.Orientation" in body(gallery, "bool TryGetImageSize(")
@@ -348,6 +370,17 @@ def run_checks():
           "LL hooks and the auto timer are alive: without the re-entry guard and "
           "erasing by identity (not by a possibly moved index), a held Delete key "
           "erased the wrong entry or ran erase past end() (UB)")
+    toastpage = text("GMagpie/ToastPage.cpp")
+    check("gallery-toast-not-over-photo-center",
+          gallery.count("scalingWindow, std::chrono::seconds(2), true);") >= 3
+          and "if (bottomRight && tipSize.cx > 0 && tipSize.cy > 0) {" in toastpage
+          and "frameRect.right - margin - tipSize.cx / 2" in toastpage
+          and "\t\t\t\tif (_bottomRightAnchor) {\n\t\t\t\t\tif (const SIZE tipSize = _MeasureTip();" in toastpage,
+          "gallery toasts (delete/favorite, pause, upscaler) used the center anchor and laid "
+          "a bubble right over the photo (\"the tooltip in the middle of the picture\"); the "
+          "anchor must shift to the bottom-right corner with the measured tip size, and the "
+          "re-anchor must happen in the first LayoutUpdated (before the popup is painted), "
+          "or the tip flashes centered before jumping to the corner")
     # единственное GDI-окно показа - строка состояния; список апскейлеров теперь системное меню
     overlay_bodies = [body(gallery, "void Update(const std::wstring& text")]
     check("overlay-owned-reanchors-below-photo",
@@ -455,7 +488,7 @@ def run_checks():
 
 
 # Each entry recreates one defect that was actually fixed, in memory only.
-OPEN_PHOTO_CHECK = "bool Renderer::_ShouldAppendBicubic(ID3D11Texture2D* outTexture) noexcept {\n\tconst ScalingOptions& options = ScalingWindow::Get().Options();\n\tif (options.photoSession) {"
+OPEN_PHOTO_CHECK = "bool Renderer::_ShouldAppendBicubic(ID3D11Texture2D* outTexture) noexcept {\n\tconst ScalingOptions& options = ScalingWindow::Get().Options();\n\tconst bool sameMonitor = NeedsSameMonitorFill();\n\tif (options.photoSession) {"
 
 REGRESSIONS = {
     "always-normalize": ("GMagpie.Core/Renderer.cpp",
@@ -493,8 +526,8 @@ REGRESSIONS = {
         [("if (nCode >= 0 && self._running && !self._menuOpen &&\n\t\t(wParam == WM_KEYDOWN",
           "if (nCode >= 0 && self._running &&\n\t\t(wParam == WM_KEYDOWN")]),
     "menu-is-native-and-modal-safe": ("GMagpie/GalleryService.cpp",
-        [("App::Get().Dispatcher().TryEnqueue([pt] { GalleryService::Get()._ShowContextMenu(pt); });",
-          "GalleryService::Get()._ShowContextMenu(pt);")]),
+        [("App::Get().Dispatcher().TryEnqueue([pt] { GalleryService::Get()._ShowContextMenu(pt, true); });",
+          "GalleryService::Get()._ShowContextMenu(pt, true);")]),
     "right-click-opens-menu": ("GMagpie/GalleryService.cpp",
         [("(wParam == WM_RBUTTONDOWN || wParam == WM_RBUTTONUP)", "(wParam == WM_RBUTTONDOWN)")]),
     "vsr-in-upscaler-cycle": ("GMagpie/GalleryService.cpp",
@@ -544,11 +577,11 @@ REGRESSIONS = {
         [("\tScalingService::Get().RequestPhoto(_playlist[_index]);\n\t_PrefetchNext();",
           "\t_UpdateStatusOverlay();\n\tScalingService::Get().RequestPhoto(_playlist[_index]);\n\t_PrefetchNext();")]),
     "stale-photo-skipped-with-limit": ("GMagpie.Core/Renderer.cpp",
-        [("\t\t\t\tif (_frameSource->HasPendingPhotoRequest()) {\n\t\t\t\t\t_lastPhotoRender",
-          "\t\t\t\tif (false) {\n\t\t\t\t\t_lastPhotoRender")]),
+        [("\t\t\t\tif (_frameSource->HasPendingPhotoRequest()) {\n\t\t\t\t\tLogger::Get().Info(\"Фото: апскейл пропущен",
+          "\t\t\t\tif (false) {\n\t\t\t\t\tLogger::Get().Info(\"Фото: апскейл пропущен")]),
     "fixed-ratio-upscalers-listed": ("GMagpie/GalleryService.cpp",
-        [("if (EffectsService::Get().GetEffect(StrHelper::UTF8ToUTF16(name))) {",
-          "if (const auto info = EffectsService::Get().GetEffect(StrHelper::UTF8ToUTF16(name)); info && info->CanScale()) {")]),
+        [("if (EffectsService::Get().GetEffect(StrHelper::UTF8ToUTF16(effect))) {",
+          "if (const auto info = EffectsService::Get().GetEffect(StrHelper::UTF8ToUTF16(effect)); info && info->CanScale()) {")]),
     "chain-reuse-needs-same-texture": ("GMagpie.Core/Renderer.cpp",
         [("\n\t\t&& _frameSource->PipelineTextureSerial() == _photoChainTextureSerial) {", ") {")]),
     "no-forced-redraw-with-stale-chain": ("GMagpie.Core/Renderer.cpp",
@@ -556,6 +589,14 @@ REGRESSIONS = {
           "\t\t\tif (false) {\n\t\t\t\tLogger::Get().Info(\"Фото: принудительная перерисовка пропущена")]),
     "photo-original-independent-of-upscale": ("GMagpie.Core/Renderer.cpp",
         [("const bool original = _IsPhotoOriginalShown();", "const bool original = false;")]),
+    "gallery-toast-not-over-photo-center": ("GMagpie/ToastPage.cpp",
+        [("if (bottomRight && tipSize.cx > 0 && tipSize.cy > 0) {", "if (false) {"),
+         ("\t\t\t\tif (_bottomRightAnchor) {\n\t\t\t\t\tif (const SIZE tipSize = _MeasureTip();",
+          "\t\t\t\tif (false) {\n\t\t\t\t\tif (const SIZE tipSize = _MeasureTip();")]),
+    "first-frame-original-without-base": ("GMagpie.Core/Renderer.cpp",
+        [("if (photoOriginalOnly && !_frontendBaseValid) {", "if (false) {"),
+         ("if (!scene) {", "if (false) {"),
+         ("\t\t\tif (view.left == 0 && view.top == 0 && view.right == 0 && view.bottom == 0) {\n\t\t\t\tview = { 0, 0, static_cast<LONG>(targetDesc.Width), static_cast<LONG>(targetDesc.Height) };", "")]),
     "photo-scene-scaled-to-dest": ("GMagpie.Core/Renderer.cpp",
         [("\t\t\t\t_DrawPhotoSceneScaled(scene, rtv, view, original ? _frontendPhotoOriginalSrv.get() : nullptr);", "")]),
     "photo-scene-copy-before-draw": ("GMagpie.Core/Renderer.cpp",

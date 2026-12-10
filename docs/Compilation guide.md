@@ -28,7 +28,7 @@ In order to compile Magpie, you need to first install:
    git clone -b experimental https://github.com/SAOG0721/Magpie
    ```
 
-2. Open `Magpie.slnx` in the root directory and build the solution.
+2. Open `GMagpie.slnx` in the root directory and build the solution.
 
 ### Experimental Branch Build Options
 
@@ -41,7 +41,7 @@ In order to compile Magpie, you need to first install:
 To enable touch input support, TouchHelper.exe needs to be signed. While signing is automatically done in the CI pipeline, you can also manually sign it. Follow these steps:
 
 1. Create a self-signed certificate and export it as a pfx file.
-2. Replace the `CERT_FINGERPRINT` constant in `src/Magpie/TouchHelper.cpp` with the SHA-1 hash (i.e., fingerprint) of your certificate.
+2. Replace the `CERT_FINGERPRINT` constant in `src/GMagpie/TouchHelper.cpp` with the SHA-1 hash (i.e., fingerprint) of your certificate.
 3. Run the following command in the root directory of the repository:
 
 ```bash

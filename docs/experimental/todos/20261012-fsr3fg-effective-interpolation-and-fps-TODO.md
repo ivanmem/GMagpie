@@ -45,7 +45,7 @@
 
 ### A. 总帧率未知和缺字形（已确认）
 
-- `src/Magpie.Core/FSR3FGPresenter.cpp:804`：成功提交后无条件 `_lastPresentedFrameCount = std::nullopt`。
+- `src/GMagpie.Core/FSR3FGPresenter.cpp:804`：成功提交后无条件 `_lastPresentedFrameCount = std::nullopt`。
 - `Renderer.cpp:1233–1238`、`PresentationFrameRate.h:22–27`：记录基础帧并将总数标记为未知。
 - `OverlayDrawer.cpp:392–397`：未知时格式为 `—/{} FPS`。
 - `OverlayDrawer.cpp:633–650,1100`、`OverlayHelper.h:45–46`：帧率用 `_fontMonoNumbers`，范围仅 ASCII 数字和其余 Basic Latin，没有 U+2014。已检查本地 ImGui fallback 路径，缺字形会优先找 replacement character，再找 ASCII `?`。

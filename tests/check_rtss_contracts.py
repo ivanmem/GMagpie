@@ -166,7 +166,7 @@ check('adminAutoStartDefaultsVersion' in settings and 'AutoStartHelper::EnableAu
 update_auto_start = settings.split("void AppSettings::UpdateAdminAutoStart() noexcept {", 1)[1].split("\n}", 1)[0]
 check('if (!Win32Helper::CanElevateAsCurrentUser()) return;' in update_auto_start, "standard users skip admin auto-start migration")
 scaling = read("src/GMagpie/ScalingService.cpp")
-renderer = read("src/GGMagpie.Core/Renderer.cpp")
+renderer = read("src/GMagpie.Core/Renderer.cpp")
 check("_defaultProfile.rtss = ReadProfileRtss(" in settings and "profile.rtss = ReadProfileRtss(" in settings, "default and application load")
 check("WriteProfileRtss(writer, profile.rtss)" in settings, "save preferences")
 check("rtss = other.rtss" in profile, "copy preferences")
@@ -220,8 +220,8 @@ check("failure.fileError == ERROR_ACCESS_DENIED" in service and "Rtss_Failure_Pe
       "permission errors have a specific UI result")
 
 ns = {"msb": "http://schemas.microsoft.com/developer/msbuild/2003"}
-project = ET.fromstring(read("src/GMagpie/GGMagpie.vcxproj"))
-filters = ET.fromstring(read("src/GMagpie/GGMagpie.vcxproj.filters"))
+project = ET.fromstring(read("src/GMagpie/GMagpie.vcxproj"))
+filters = ET.fromstring(read("src/GMagpie/GMagpie.vcxproj.filters"))
 for tree in (project, filters):
     registered = [n.get("Include") for n in tree.findall(".//msb:ClCompile", ns) + tree.findall(".//msb:ClInclude", ns)]
     for name in ("RtssSettings.h", "ProfileRtss.h", "RtssProfileAccess.h", "RtssProfileAccess.cpp", "RtssService.h", "RtssService.cpp"):

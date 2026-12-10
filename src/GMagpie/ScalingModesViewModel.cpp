@@ -19,7 +19,7 @@
 
 using namespace GMagpie;
 
-namespace winrt::GGMagpie::implementation {
+namespace winrt::GMagpie::implementation {
 
 ScalingModesViewModel::ScalingModesViewModel() {
 	_scalingModesChangedRevoker = _scalingModes.VectorChanged(
@@ -331,7 +331,7 @@ void ScalingModesViewModel::_ScalingModesService_Removing(uint32_t index) {
 	_movingFromIdx = std::numeric_limits<uint32_t>::max();
 	// Update every loaded model before erasing data or triggering XAML collection callbacks.
 	for (const IInspectable& item : _scalingModes) {
-		get_self<ScalingModeItem>(item.as<winrt::GGMagpie::ScalingModeItem>())->PrepareForRemoval(index);
+		get_self<ScalingModeItem>(item.as<winrt::GMagpie::ScalingModeItem>())->PrepareForRemoval(index);
 	}
 }
 
@@ -342,7 +342,7 @@ void ScalingModesViewModel::_ScalingModesService_Removed(uint32_t index) {
 		if (index < _scalingModes.Size()) _scalingModes.RemoveAt(index);
 	}
 	for (const IInspectable& item : _scalingModes) {
-		get_self<ScalingModeItem>(item.as<winrt::GGMagpie::ScalingModeItem>())->RefreshAfterRemoval();
+		get_self<ScalingModeItem>(item.as<winrt::GMagpie::ScalingModeItem>())->RefreshAfterRemoval();
 	}
 	RaisePropertyChanged(L"CanReorderScalingModes");
 	RaisePropertyChanged(L"HasDuplicateNames");

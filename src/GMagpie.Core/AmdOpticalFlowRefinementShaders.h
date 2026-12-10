@@ -4,7 +4,7 @@
 // Phase-correlation pyramid and affine planes adapted from elefterian's Veyra patch.
 // https://github.com/Likely7/Veyra-NRVideo/issues/391#issuecomment-7229480680
 
-namespace GGMagpie::AmdOpticalFlowRefinementShaders {
+namespace GMagpie::AmdOpticalFlowRefinementShaders {
 
 constexpr char LUMA[] = R"(
 // Capture luma at half resolution. Clamp taps on the last row or column of an odd image.

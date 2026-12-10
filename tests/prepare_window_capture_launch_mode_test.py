@@ -18,10 +18,10 @@ def block(source: str, signature: str) -> str:
         end += 1
     return source[start:end]
 
-json_helper = read('src/Magpie/JsonHelper.cpp')
-app_settings = read('src/Magpie/AppSettings.cpp')
-scaling_service = read('src/Magpie/ScalingService.cpp')
-home_page = read('src/Magpie/HomePage.cpp')
+json_helper = read('src/GMagpie/JsonHelper.cpp')
+app_settings = read('src/GMagpie/AppSettings.cpp')
+scaling_service = read('src/GMagpie/ScalingService.cpp')
+home_page = read('src/GMagpie/HomePage.cpp')
 
 read_bool = block(json_helper, 'bool JsonHelper::ReadBool(')
 

@@ -1160,6 +1160,9 @@ void ScalingWindow::SwitchToolbarState() noexcept {
 
 void ScalingWindow::RequestPhotoFile(std::wstring path) noexcept {
 	if (_renderer && _options.photoSession) {
+		// Пересоздание сессии (смена апскейлера) открывает «начальный файл»: он должен быть текущей страницей,
+		// а не первым фото, которое могли уже удалить или перенести в избранное
+		PhotoFirstFile(path);
 		_renderer->RequestPhotoFile(std::move(path));
 	}
 }

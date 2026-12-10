@@ -45,11 +45,13 @@ void ToastService::ShowMessageOnWindow(
 	std::wstring_view title,
 	std::wstring_view message,
 	HWND hwndTarget,
-	std::chrono::milliseconds displayDuration) const noexcept {
+	std::chrono::milliseconds displayDuration,
+	bool bottomRightAnchor) const noexcept {
 	_Dispatcher().TryEnqueue([this, title(std::wstring(title)), message(std::wstring(message)),
-		hwndTarget, displayDuration]() {
+		hwndTarget, displayDuration, bottomRightAnchor]() {
 		_toastPage->ShowMessageOnWindow(
-			std::move(title), std::move(message), hwndTarget, true, displayDuration);
+			std::move(title), std::move(message), hwndTarget, true, displayDuration,
+			bottomRightAnchor);
 	});
 }
 

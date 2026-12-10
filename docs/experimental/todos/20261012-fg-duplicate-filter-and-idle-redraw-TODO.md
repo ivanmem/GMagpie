@@ -22,19 +22,19 @@
 
 | 位置 | 当前行为 |
 | --- | --- |
-| `src/Magpie/ScalingService.cpp:589–590` | 简单模式将通用重复检测投影为 Never，高级模式使用 AppSettings 中的通用选择 |
-| `src/Magpie.Core/Renderer.cpp:1878–1887` | 任意 FG 读取 `duplicateFrameFiltering`，缺省为 0，并设置捕获层 override |
-| `src/Magpie.Core/FrameSourceBase.cpp:175–181` | override=true → Always，override=false → Never；只有未设置 override 才读通用设置 |
+| `src/GMagpie/ScalingService.cpp:589–590` | 简单模式将通用重复检测投影为 Never，高级模式使用 AppSettings 中的通用选择 |
+| `src/GMagpie.Core/Renderer.cpp:1878–1887` | 任意 FG 读取 `duplicateFrameFiltering`，缺省为 0，并设置捕获层 override |
+| `src/GMagpie.Core/FrameSourceBase.cpp:175–181` | override=true → Always，override=false → Never；只有未设置 override 才读通用设置 |
 | 同文件 `216–224` | 完全相同的捕获帧转为 Waiting；不是重绘或保活操作 |
 | 同文件 `615–647` | 像素比较包含同步 GPU readback/Map 成本；不能未经测量把所有 FG 默认改为 Always |
-| `src/Magpie.Core/include/FrameRefreshSettings.h:135–145` | 开启空闲重绘时，将所选 idleRate 写入 options.minFrameRate |
-| `src/Magpie.Core/Renderer.cpp:3557–3564` | 只要效果链包含 FG，实际交给 StepTimer 的 minFrameRate 强制为 0 |
-| `src/Magpie.Core/StepTimer.cpp:10–17,62–64,75–87` | min=0 时没有强制空闲渲染期限；仍等待新帧/消息并定期更新计数 |
-| `src/Magpie.Core/Renderer.cpp:3443–3478,4068–4073` | 无新帧通常跳过后端；即使强制重绘，也禁止旧捕获帧再次进入 FG 完成路径 |
-| `src/Magpie.Core/FSR3FGPresenter.cpp:693–698` | BeginFrame 经过 history.Next；相同源身份不会提交 |
-| `src/Magpie.Core/Renderer.cpp:1358–1441` | 已有稳定底图和独立 UI 刷新；不能误报为“整个前端都与新捕获绑定” |
-| `src/Magpie.Core/GraphicsCaptureFrameSource.cpp:187–220` | 相同时间戳跳过；健康的静止窗口可以无限期没有新帧，区别于明确的捕获中断 |
-| `src/Magpie.Core/PresentationFrameRate.h:15–16,34–42`，`OverlayDrawer.cpp:392–397` | FG 计数排除 overlay 重绘；一段时间无新内容后可归零，不能等同显示器物理刷新率 |
+| `src/GMagpie.Core/include/FrameRefreshSettings.h:135–145` | 开启空闲重绘时，将所选 idleRate 写入 options.minFrameRate |
+| `src/GMagpie.Core/Renderer.cpp:3557–3564` | 只要效果链包含 FG，实际交给 StepTimer 的 minFrameRate 强制为 0 |
+| `src/GMagpie.Core/StepTimer.cpp:10–17,62–64,75–87` | min=0 时没有强制空闲渲染期限；仍等待新帧/消息并定期更新计数 |
+| `src/GMagpie.Core/Renderer.cpp:3443–3478,4068–4073` | 无新帧通常跳过后端；即使强制重绘，也禁止旧捕获帧再次进入 FG 完成路径 |
+| `src/GMagpie.Core/FSR3FGPresenter.cpp:693–698` | BeginFrame 经过 history.Next；相同源身份不会提交 |
+| `src/GMagpie.Core/Renderer.cpp:1358–1441` | 已有稳定底图和独立 UI 刷新；不能误报为“整个前端都与新捕获绑定” |
+| `src/GMagpie.Core/GraphicsCaptureFrameSource.cpp:187–220` | 相同时间戳跳过；健康的静止窗口可以无限期没有新帧，区别于明确的捕获中断 |
+| `src/GMagpie.Core/PresentationFrameRate.h:15–16,34–42`，`OverlayDrawer.cpp:392–397` | FG 计数排除 overlay 重绘；一段时间无新内容后可归零，不能等同显示器物理刷新率 |
 
 因此旧说明“启用时覆盖配置文件”不准确。实际上**开启、关闭、缺省均会接管运行时通用检测策略，但不改写配置文件**。文档 `docs/experimental/effects/XESSFG.md` 还写着旧的默认勾选，需要同步当前实际默认关闭与后续新策略。
 

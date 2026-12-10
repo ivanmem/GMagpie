@@ -3,12 +3,12 @@
 #include "ProfileViewModel.h"
 #include <unordered_map>
 
-namespace winrt::GGMagpie::implementation {
+namespace winrt::GMagpie::implementation {
 
 struct ProfilePage : ProfilePageT<ProfilePage> {
 	void OnNavigatedTo(Navigation::NavigationEventArgs const& args);
 
-	winrt::GGMagpie::ProfileViewModel ViewModel() const noexcept {
+	winrt::GMagpie::ProfileViewModel ViewModel() const noexcept {
 		return *_viewModel;
 	}
 

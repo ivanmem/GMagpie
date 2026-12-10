@@ -46,7 +46,7 @@ assert "Int32 TargetFrameQueueIndex;" in idl
 assert "Int32 GpuPriorityIndex;" in idl
 assert "Int32 CpuPriorityIndex;" in idl
 assert "_data->frameRefresh.vrrEnabled" in read("src/GMagpie/ProfileViewModel.cpp")
-model = read("src/GGMagpie.Core/include/FrameRefreshSettings.h")
+model = read("src/GMagpie.Core/include/FrameRefreshSettings.h")
 assert "bool vrrEnabled = false;" in model
 assert "MERGE_REFRESH(vrrEnabled)" in model
 assert "options.isVRREnabled = effective.vrrEnabled;" in model
@@ -87,8 +87,8 @@ def strip_cpp_comments(text):
 
 
 for name in ("AdaptivePresenter", "XeSSFGPresenter"):
-    source = read(f"src/GGMagpie.Core/{name}.cpp")
-    combined = source if name == "AdaptivePresenter" else (source + "\n" + read("src/GGMagpie.Core/XeSSFGWorker.cpp"))
+    source = read(f"src/GMagpie.Core/{name}.cpp")
+    combined = source if name == "AdaptivePresenter" else (source + "\n" + read("src/GMagpie.Core/XeSSFGWorker.cpp"))
     combined_code = strip_cpp_comments(combined)
     assert "_vrr.CreationFlags()" in combined and "_vrr.ResizeFlags()" in combined
     assert ("_PresentWithVRR(" in combined or
@@ -101,26 +101,26 @@ for name in ("AdaptivePresenter", "XeSSFGPresenter"):
         # XeSS-FG proxy swap chain in XeSSFGWorker.cpp intentionally omits WaitLat1
         # to avoid DWM throughput halving on libxess_fg 1.3.1.78, while
         # XeSSFGPresenter delegates UI/cursor to True-Dormant IndependentOverlayLayer.
-        worker_code = strip_cpp_comments(read("src/GGMagpie.Core/XeSSFGWorker.cpp"))
+        worker_code = strip_cpp_comments(read("src/GMagpie.Core/XeSSFGWorker.cpp"))
         assert "DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT" not in worker_code
         assert "IndependentOverlayLayer" in strip_cpp_comments(source)
-        overlay_code = strip_cpp_comments(read("src/GGMagpie.Core/IndependentOverlayLayer.cpp"))
-        overlay_hdr = strip_cpp_comments(read("src/GGMagpie.Core/IndependentOverlayLayer.h"))
+        overlay_code = strip_cpp_comments(read("src/GMagpie.Core/IndependentOverlayLayer.cpp"))
+        overlay_hdr = strip_cpp_comments(read("src/GMagpie.Core/IndependentOverlayLayer.h"))
         assert "CreateVirtualSurface(" in overlay_code
         assert "CreateSwapChain" not in overlay_code and "IDXGISwapChain" not in overlay_hdr
     assert "DXGI_PRESENT_ALLOW_TEARING" not in combined_code, "Presenter bypasses shared policy"
     assert not re.search(r"\.Flags\s*=.*isVRREnabled", combined_code), "Mutable request used as immutable swap-chain flags"
-base = read("src/GGMagpie.Core/PresenterBase.cpp")
+base = read("src/GMagpie.Core/PresenterBase.cpp")
 assert "flags && hr == DXGI_ERROR_INVALID_CALL" in base
 assert "_vrr.RejectPresent();" in base
 assert "active=unknown vendorCompatibilityRequested=" in base
-xess = read("src/GGMagpie.Core/XeSSFGPresenter.cpp")
+xess = read("src/GMagpie.Core/XeSSFGPresenter.cpp")
 assert "_PrepareAsyncVRRPresent()" in xess and "_CompleteAsyncVRRPresent(" in xess
-assert "_PresentWithVRR(_dxgiSwapChain.get(), true)" in read("src/GGMagpie.Core/AdaptivePresenter.cpp")
+assert "_PresentWithVRR(_dxgiSwapChain.get(), true)" in read("src/GMagpie.Core/AdaptivePresenter.cpp")
 
 ns = "{http://schemas.microsoft.com/developer/msbuild/2003}"
-project = ET.fromstring(read("src/GGMagpie.Core/GGMagpie.Core.vcxproj"))
-filters = ET.fromstring(read("src/GGMagpie.Core/GGMagpie.Core.vcxproj.filters"))
+project = ET.fromstring(read("src/GMagpie.Core/GMagpie.Core.vcxproj"))
+filters = ET.fromstring(read("src/GMagpie.Core/GMagpie.Core.vcxproj.filters"))
 for root in (project, filters):
     assert sum(node.get("Include") == "VRRPresentationPolicy.h" for node in root.iter(ns + "ClInclude")) == 1
 

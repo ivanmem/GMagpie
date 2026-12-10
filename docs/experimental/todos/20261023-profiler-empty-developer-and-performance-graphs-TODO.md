@@ -16,15 +16,15 @@
 
 | 源码位置 | 已确认行为及影响 |
 |---|---|
-| `src/Magpie.Core/OverlayDrawer.cpp:2295` | “开发者选项”标题仅受 `IsDeveloperMode()` 控制；里面当前只有效果／通道视图切换按钮，按钮要求至少一个效果有多个 pass。全部为单通道时会留下空标题。此为源码可确认的触发路径，本轮没有实际窗口复现。 |
+| `src/GMagpie.Core/OverlayDrawer.cpp:2295` | “开发者选项”标题仅受 `IsDeveloperMode()` 控制；里面当前只有效果／通道视图切换按钮，按钮要求至少一个效果有多个 pass。全部为单通道时会留下空标题。此为源码可确认的触发路径，本轮没有实际窗口复现。 |
 | `OverlayDrawer.cpp:2300` | 多通道判断和 `showPasses=false` 的部分复位位于展开内容内部；面板折叠时不会执行这部分判断。处理空标题时应把内容判定及无效状态复位放到展开判断外。 |
 | `OverlayDrawer.cpp:2175` | 耗时按至少 500 ms 的间隔更新均值；每个 pass 分别忽略接近零的样本。当前只有耗时数字和占比条，没有持续时间曲线。逐 pass 均值相加不一定等于每帧总耗时的均值。 |
 | `OverlayDrawer.cpp:2222,392` | 分析窗口宽度固定为 `310 × DPI`、最大高度 `500 × DPI`；独立覆盖层的周期刷新为 500 ms。图表必须适配小窗口，并控制额外重绘。 |
-| `src/Magpie.Core/StepTimer.cpp:90,137`；`Renderer.cpp:3890` | 现有普通 FPS 来自后端处理次数，约每秒更新。`_BackendRender` 也可能处理同一个捕获帧的再次渲染，不能直接称为游戏原生 FPS；`_thisFrameStartTime` 带节奏修正，不能直接用于实际帧间隔曲线。 |
-| `src/Magpie.Core/PresentationFrameRate.h:16,27`；`Renderer.cpp:1271` | FG 已有内容总数、真实帧、生成帧、空闲重复提交及 Reported/Submitted 来源；目前记录入口要求启用 FG。未知 SDK 数量保持未知，不按倍率推算。 |
-| `src/Magpie.Core/EffectsProfiler.cpp:125,161` | 三槽 D3D11 timestamp 查询异步回收，使用 DONOTFLUSH；繁忙时跳过采样。每次查询完成会覆盖 `_timings`，前端 `GetTimings()` 再取走最新值，当前结构无法完整保留多次完成结果中的尖峰，也没有样本时间和效果链版本。 |
+| `src/GMagpie.Core/StepTimer.cpp:90,137`；`Renderer.cpp:3890` | 现有普通 FPS 来自后端处理次数，约每秒更新。`_BackendRender` 也可能处理同一个捕获帧的再次渲染，不能直接称为游戏原生 FPS；`_thisFrameStartTime` 带节奏修正，不能直接用于实际帧间隔曲线。 |
+| `src/GMagpie.Core/PresentationFrameRate.h:16,27`；`Renderer.cpp:1271` | FG 已有内容总数、真实帧、生成帧、空闲重复提交及 Reported/Submitted 来源；目前记录入口要求启用 FG。未知 SDK 数量保持未知，不按倍率推算。 |
+| `src/GMagpie.Core/EffectsProfiler.cpp:125,161` | 三槽 D3D11 timestamp 查询异步回收，使用 DONOTFLUSH；繁忙时跳过采样。每次查询完成会覆盖 `_timings`，前端 `GetTimings()` 再取走最新值，当前结构无法完整保留多次完成结果中的尖峰，也没有样本时间和效果链版本。 |
 | `Renderer.cpp:3979,4181`；`OverlayDrawer.cpp:2276` | 查询包围效果处理的 D3D11 pass 边界；已有 FSR3/XeSS 补帧仅统计输入复制的提示。D3D12/CUDA 等原生后端的计时覆盖仍需逐类核对，不能据此宣称完整 GPU 渲染耗时。 |
-| `src/Magpie.Core/NativeBackendTiming.h`、`FrameTrace.h`及部署清单 | 细分后端计时和帧追踪在当前包里均关闭。CPU trace 也不等于 GPU 执行耗时；曲线不能依赖诊断构建才有的数据。 |
+| `src/GMagpie.Core/NativeBackendTiming.h`、`FrameTrace.h`及部署清单 | 细分后端计时和帧追踪在当前包里均关闭。CPU trace 也不等于 GPU 执行耗时；曲线不能依赖诊断构建才有的数据。 |
 
 ## 三张图的定义
 

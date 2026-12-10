@@ -99,7 +99,7 @@ PR #13 当前可在[原 PR](https://github.com/SAOG0721/Magpie/pull/13)查看；
 
 捆绑的 `XeSS-SDK-3.0.1` 中，XeSSFG 开发指南明确要求 HDR 使用 `R10G10B10A2_UNORM`；back buffer、HUD-less color 与提供给 SDK 的 UI-only texture 要匹配 HDR10 / BT.2100。文档明确排除 FP16 HDR 和 scRGB。本地依据（工作区 `dependencies/XeSS-SDK-3.0.1/doc/xess_fg_developer_guide_english.md:626`）、[Intel 官方指南](https://github.com/intel/xess/blob/main/doc/xess_fg_developer_guide_english.md)。
 
-当前 Magpie 的 XeSSFG 在多个位置共用 RGBA8 常量，包括代理交换链和独立 DirectComposition 表面。[当前格式与创建](<../../../src/Magpie.Core/XeSSFGPresenter.cpp#L17>)、[独立表面](<../../../src/Magpie.Core/XeSSFGPresenter.cpp#L358>)。
+当前 Magpie 的 XeSSFG 在多个位置共用 RGBA8 常量，包括代理交换链和独立 DirectComposition 表面。[当前格式与创建](<../../../src/GMagpie.Core/XeSSFGPresenter.cpp#L17>)、[独立表面](<../../../src/GMagpie.Core/XeSSFGPresenter.cpp#L358>)。
 
 Microsoft 的 DirectComposition surface 支持格式列表包含 FP16，未包含 R10。因此应拆开“SDK 主画面格式”和“外部覆盖表面格式”：候选组合是 **HDR10/PQ 主交换链 + 正确处理颜色和透明度的 FP16 外部合成层**。外部 DirectComposition 层并不是提供给 XeSS SDK 的 UI-only texture，两者不能套用同一格式约束。[官方表面格式说明](https://learn.microsoft.com/en-us/windows/win32/api/dcomp/nf-dcomp-idcompositiondevice2-createvirtualsurface)。
 
@@ -120,7 +120,7 @@ SDR 内容 → 现有 SDR 效果与最终尺寸适配
 
 ## 新发现二：原生 HDR 可以先做小范围白名单
 
-XeSS-SR 官方指南接受线性 HDR，说明 scRGB 与曝光约定，并建议使用 FP16 颜色输入。当前 Magpie 的 XeSS SR 实现却限制 R8 输入／输出、启用 `XESS_INIT_FLAG_LDR_INPUT_COLOR`，执行时曝光固定 1.0。本地 SDK 颜色合同（工作区 `dependencies/XeSS-SDK-3.0.1/doc/xess_sr_developer_guide_english.md:299`）、[Intel 官方指南](https://github.com/intel/xess/blob/main/doc/xess_sr_developer_guide_english.md)、[本地格式限制](<../../../src/Magpie.Core/XeSSZeroMVUpscaler.cpp#L199>)、[LDR 初始化](<../../../src/Magpie.Core/XeSSZeroMVUpscaler.cpp#L433>)。
+XeSS-SR 官方指南接受线性 HDR，说明 scRGB 与曝光约定，并建议使用 FP16 颜色输入。当前 Magpie 的 XeSS SR 实现却限制 R8 输入／输出、启用 `XESS_INIT_FLAG_LDR_INPUT_COLOR`，执行时曝光固定 1.0。本地 SDK 颜色合同（工作区 `dependencies/XeSS-SDK-3.0.1/doc/xess_sr_developer_guide_english.md:299`）、[Intel 官方指南](https://github.com/intel/xess/blob/main/doc/xess_sr_developer_guide_english.md)、[本地格式限制](<../../../src/GMagpie.Core/XeSSZeroMVUpscaler.cpp#L199>)、[LDR 初始化](<../../../src/GMagpie.Core/XeSSZeroMVUpscaler.cpp#L433>)。
 
 因此 XeSS-SR 可作为以后审核原生 HDR 效果的候选，不能把它与 XeSS-FG 的格式限制混为一谈。当前 ZeroMV／深度等输入近似仍影响画质，SDK 支持 HDR 并不等于当前封装直接可用。
 
@@ -130,7 +130,7 @@ XeSS-SR 官方指南接受线性 HDR，说明 scRGB 与曝光约定，并建议�
 2. 经逐项合同审核的原生 SR 后端，分别检查输入编码、曝光、输出范围及历史重置。
 3. 少量数学意义明确的 shader，再逐个扩展；含 `saturate`、固定 SDR gamma、8-bit 中间结果的节点默认不自动放行。
 
-一个容易误判的本地例子是 `RTXVideoDenoiser.cpp`：外围允许浮点纹理，但内部 `VideoSuperRes` 图像仍分配为 `NVCV_U8`，浮点传输按 255 倍缩放。**接受 FP16 资源不等于保留高于 1 的亮度及宽色域。** 现有 Maxine VideoSuperRes 集成也不能据此视为 RTX Video TrueHDR 已接入。[实现依据](<../../../src/Magpie.Core/RTXVideoDenoiser.cpp#L102>)。
+一个容易误判的本地例子是 `RTXVideoDenoiser.cpp`：外围允许浮点纹理，但内部 `VideoSuperRes` 图像仍分配为 `NVCV_U8`，浮点传输按 255 倍缩放。**接受 FP16 资源不等于保留高于 1 的亮度及宽色域。** 现有 Maxine VideoSuperRes 集成也不能据此视为 RTX Video TrueHDR 已接入。[实现依据](<../../../src/GMagpie.Core/RTXVideoDenoiser.cpp#L102>)。
 
 ## 颜色基线：不能共用一个固定白点
 
@@ -171,7 +171,7 @@ NVIDIA 当前公开入门页列出 RTX Video SDK 1.1、DX11／DX12 等 API、RTX
 
 2024 年 NVIDIA 官方论坛回复曾确认 DLSS 与 RTX Video SDK 的 TrueHDR capability 查询存在已知兼容问题，并表示计划在后续 SDK 处理；本次没有找到足以证明当前组合已经修复的明确版本结论。它是需要验证的历史线索，不能当作当前版本必然不兼容的证据。[NVIDIA 官方人员回复](https://forums.developer.nvidia.com/t/compatibility-issue-between-dlss-and-rtx-video-sdk-nvsdk-ngx-parameter-truehdr-available-fails/313309)。
 
-本地已有集中管理的 D3D12 NGX 生命周期。选择 D3D11 TrueHDR 可能减少某些互操作成本，D3D12 可能利于与已有核心协调；二者仍需根据实际 SDK 合同比较，不能承诺 D3D11 自动避开 NGX 冲突。[当前核心初始化](<../../../src/Magpie.Core/NgxD3D12Core.cpp#L118>)、[释放逻辑](<../../../src/Magpie.Core/NgxD3D12Core.cpp#L153>)。
+本地已有集中管理的 D3D12 NGX 生命周期。选择 D3D11 TrueHDR 可能减少某些互操作成本，D3D12 可能利于与已有核心协调；二者仍需根据实际 SDK 合同比较，不能承诺 D3D11 自动避开 NGX 冲突。[当前核心初始化](<../../../src/GMagpie.Core/NgxD3D12Core.cpp#L118>)、[释放逻辑](<../../../src/GMagpie.Core/NgxD3D12Core.cpp#L153>)。
 
 本次没有下载或安装新 SDK，没有改运行库或调用 capability 探测；上述未知项保留到用户决定推进集成之后。
 
@@ -185,7 +185,7 @@ NVIDIA 当前公开入门页列出 RTX Video SDK 1.1、DX11／DX12 等 API、RTX
 | XeSSFG + HDR | SDR 效果 → HDR 增强及 HDR10 编码 → XeSS 代理交换链 | SDK HDR 输入是 R10/PQ 路线，不能直接统一 FP16 |
 | 原生 HDR + 补帧 | 原生 HDR 白名单链 → 后端要求的编码 → FG | 首阶段不承诺组合支持，先证明无 FG 的颜色基线 |
 
-本地 DLSSFG 会根据输入格式设置 `NativeBackbufferFormat`，这只是代码传参事实，不能证明 FP16、HDR10 及当前代理输入方式全部已受支持。[传参位置](<../../../src/Magpie.Core/DLSSFrameGenerator.cpp#L557>)。
+本地 DLSSFG 会根据输入格式设置 `NativeBackbufferFormat`，这只是代码传参事实，不能证明 FP16、HDR10 及当前代理输入方式全部已受支持。[传参位置](<../../../src/GMagpie.Core/DLSSFrameGenerator.cpp#L557>)。
 
 后置 AI 增强还会新增队列同步及延迟，不能只比较单次 dispatch 的耗时。例如 60 个基础帧按 x4 生成并实际提交 240 个输出帧时，逐输出帧增强的调用量可达前置的四倍；这是调用数量推算，不是实测性能比例。
 
@@ -237,7 +237,7 @@ NVIDIA 当前公开入门页列出 RTX Video SDK 1.1、DX11／DX12 等 API、RTX
 | 截图 | 通用 PNG 路径断言 R8 | 提供明确映射后的 SDR PNG；HDR 保存选择真正支持 HDR 的格式与元数据，不能只移除断言 |
 | 窗口跨屏／HDR 开关 | 需要更新输入与输出能力 | 使用资源代次处理变化，避免新格式帧误入旧交换链；回退可解释 |
 
-代码依据：[WGC 帧池](<../../../src/Magpie.Core/GraphicsCaptureFrameSource.cpp#L323>)、[NVOF 复制](<../../../src/Magpie.Core/NvidiaOpticalFlowProvider.cpp#L699>)、[共享纹理](<../../../src/Magpie.Core/Renderer.cpp#L1825>)、[AdaptivePresenter](<../../../src/Magpie.Core/AdaptivePresenter.cpp#L32>)、[CompSwapchainPresenter](<../../../src/Magpie.Core/CompSwapchainPresenter.cpp#L150>)、[截图格式限制](<../../../src/Magpie.Core/TextureHelper.cpp#L325>)。
+代码依据：[WGC 帧池](<../../../src/GMagpie.Core/GraphicsCaptureFrameSource.cpp#L323>)、[NVOF 复制](<../../../src/GMagpie.Core/NvidiaOpticalFlowProvider.cpp#L699>)、[共享纹理](<../../../src/GMagpie.Core/Renderer.cpp#L1825>)、[AdaptivePresenter](<../../../src/GMagpie.Core/AdaptivePresenter.cpp#L32>)、[CompSwapchainPresenter](<../../../src/GMagpie.Core/CompSwapchainPresenter.cpp#L150>)、[截图格式限制](<../../../src/GMagpie.Core/TextureHelper.cpp#L325>)。
 
 Microsoft 的捕获指南同样建议 HDR 捕获处理中采用 FP16，避免中间步骤造成过曝或截断；这不表示已有 BGRA8 光流与 SDR 效果应无差别改成 FP16，而是应把有损代理与保留 HDR 的主分支分清。[官方屏幕捕获指南](https://learn.microsoft.com/en-us/windows/apps/develop/media-authoring-processing/screen-capture)。
 

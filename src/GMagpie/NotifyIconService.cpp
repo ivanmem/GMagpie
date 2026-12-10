@@ -143,14 +143,6 @@ LRESULT NotifyIconService::_NotifyIconWndProc(HWND hWnd, UINT message, WPARAM wP
 			case 4:
 				App::Get().Quit();
 				break;
-			case 5:
-				scaling.StopManualCapture();
-				break;
-			case 6:
-				App::Get().Dispatcher().TryEnqueue([]() {
-					RegionPickerService::Get().StartPickForScaling();
-				});
-				break;
 			}
 			break;
 		}

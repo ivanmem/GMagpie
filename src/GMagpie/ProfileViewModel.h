@@ -8,7 +8,7 @@ namespace GMagpie {
 struct Profile;
 }
 
-namespace winrt::GGMagpie::implementation {
+namespace winrt::GMagpie::implementation {
 
 struct ProfileViewModel : ProfileViewModelT<ProfileViewModel>,
                           wil::notify_property_changed_base<ProfileViewModel> {
@@ -244,7 +244,7 @@ private:
 	void _NotifyRtssChanged();
 	void _SaveRtss();
 	void _LoadRtssPreview();
-	::GGMagpie::RtssStatus _RtssStatus() const;
+	::GMagpie::RtssStatus _RtssStatus() const;
 	void _SaveFrameRefresh();
 	fire_and_forget _LoadIcon();
 
@@ -276,7 +276,7 @@ private:
 	IconElement _icon{ nullptr };
 	IVector<IInspectable> _monitorOptions{ nullptr };
 	IVector<IInspectable> _graphicsCards{ nullptr };
-	std::vector<::GGMagpie::GraphicsCardId> _graphicsCardOptions;
+	std::vector<::GMagpie::GraphicsCardId> _graphicsCardOptions;
 	std::vector<std::wstring> _monitorIds;
 	std::vector<std::wstring> _monitorNames;
 

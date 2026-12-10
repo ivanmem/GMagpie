@@ -53,11 +53,23 @@
   командной строки.
 - Тесты: `tests/prepare_photo_gallery_test.py` (извлекает чистые функции в
   `PhotoGalleryUnderTest.h`) → `tests/PhotoGalleryTests.cpp` (CPU, assert'ы);
-  `tests/validate_photo_gallery_source.py` (+`--self-test`, 43 регрессии),
+  `tests/validate_photo_gallery_source.py` (+`--self-test`, 55 регрессий),
   `validate_photo_gallery_resources.py`, `validate_photo_gallery_state.py`,
   `Run-PhotoGalleryTests.ps1` (запуск CPU-тестов); живые зонды:
   `probe_photo_gallery_zorder.ps1` (z-порядок+screenshot), `probe_photo_gallery_flash.ps1`
-  (вспышка пропорций), `probe_magpie_gallery_coexistence.ps1` (два экземпляра).
+  (вспышка пропорций), `probe_magpie_gallery_coexistence.ps1` (два экземпляра),
+  `probe_photo_gallery_black.ps1` (7.43/7.44: чёрный экран до апскейла + AV после загрузки
+  модели VSR; порог 700 мс, красен до 7.44 - так и задумано), `probe_photo_gallery_realbum.ps1`
+  (тёмные кадры при листании; FAIL при тёмных в сериях; альбом по умолчанию генерирует сама
+  проба), `probe_photo_gallery_flipblack.ps1`
+  (чёрные кадры при перестройке цепи на новой странице), `probe_photo_gallery_switchgap.ps1`
+  (пропажа содержимого при смене апскейлера Num6), `probe_photo_gallery_toast.ps1`
+  (7.45: якорь тоста в правой нижней четверти кадра, окно `Magpie_Toast`),
+  `probe_photo_gallery_duplication.ps1` (+исходник `dupprobe.cpp` в tests/, 7.46/7.48: «глаз
+  Sunshine» - DXGI desktop duplication, яркость центра кадра + detail-метрика (ВЧ-энергия) в
+  CSV; мерило чёрного - длительность серии; детектор мерцания = смены знака detail, выход 4;
+  A/B ключ `-NoFso` = AppCompat-флаг в HKCU Layers; `-Keys N` - охота за редким; собирается
+  cl-ом из vcvars64).
 
 ## 2. Состояние дерева НА СЕЙ ЧАС МОМЕНТА
 
@@ -237,8 +249,15 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File tests\Run-PhotoGalleryTests.ps1  #
 GMagpie.slnx /p:Configuration=Release /p:Platform=x64 /p:EnableRTXVideoDenoise=true /m`
 (VS2022 Community). До сборки убивай ТОЛЬКО свои `bin\*` процессы (LNK1104).
 
-Живой заход (один, ~1–2 мин, предупреди пользователя): coexistence → flash → z →
-EXIF-процент → Delete-холд. Пути с `[ ]` (альбом пользователя содержит `[ART]`) в
+Живой заход (один, ~2–3 мин, предупреди пользователя): coexistence → flash → z →
+EXIF-процент → Delete-холд → black (ждём FAIL до 7.44 — страж стартового гэпа; зелёны
+должны быть процесс-живой и экран с содержимым) → flipblack → realbum на синтетике
+(без -AlbumPath на `<личный каталог альбомов>` без спроса пользователя) → switchgap (по желанию)
+→ toast (Delete на магентовом альбоме, якорь тоста в правом нижнем углу)
+→ duplication (7.46; запускать фоном пока агент грузит GPU генерацией: сложная синтетика
++ 12 перелистываний; красная без флага Layers, зелёная с `-NoFso`; требует незаблокированного
+рабочего стола - DuplicateOutput не работает на залоченном/RDP).
+Пути с `[ ]` (альбом пользователя содержит `[ART]`) в
 PowerShell — только `-LiteralPath`/`[System.IO.File]` (обычный Get-ChildItem/Test-
 Path без -LiteralPath на них врёт!). Python — `py -3` (команда `python` — Store
 заглушка). Аргументы с пробелами в `Start-Process --gallery`: `"--path with spaces"`
@@ -299,3 +318,121 @@ foreground-окно — сначала ALT + `SetForegroundWindow` на окно
   корзину). НЕ проверено: EXIF-процент живьём (покрыт только CPU-тестом `PhotoAppliesExifRotation`),
   P2 (7..8) не трогал. `/code-review high --fix` выполнен вручную без агентов: новых замечаний нет.
   Проба flash под Windows PowerShell 5.1 не парсится - запускать только `pwsh`.
+- 27.11 (продолжатель): разобран «чёрный экран» (7.43). Замер: оригинал страницы декодируется за
+  10-95 мс, а первый present/показ окна запаздывали на ~2 с - всё это время экран чёрный. Причина в
+  двух слоях: (1) фронт не умел рисовать оригинал без «базы» (кадра бэкенда) - починено
+  (`photoOriginalOnly` в `_FrontendRender`, `_TakePhotoOriginal` больше не ждёт базу, копия стабильной
+  базы под guard'ом `_frontendBaseValid`); первая версия фикса ловила AV 0xc0000005 в
+  `_CopySceneToTarget` (scene=null) сразу после загрузки модели VSR - добавлена ветка null-базы,
+  падение воспроизводилось живьём дважды (журнал приложений, событие 1000). (2) на СТАРТЕ сессии
+  памп фронта вообще не крутится: `_InitBackend` строит цепь с загрузкой модели RTX VSR (~1.9-2.2 с)
+  до публикации `_sharedTextureHandle`, а `Renderer::Initialize` ждёт её синхронно - окно показывают
+  только на первом present. Развязка инициализации НЕ делалась (меняет общий флоу запуска) —
+  вынесена в открытую задачу 7.44, black-проба остаётся её красным стражем (порог 700 мс
+  против ~2.5 с на старте).
+  Проверки: красный зонд `probe_photo_gallery_black.ps1` (2007 мс -> после фикса на старте всё ещё
+  ~2.5 с из-за (2); мерило - дельта лога, скриншоты валидируются повторным перехватом фокуса,
+  BitBlt не читает MPO без фокуса); `probe_photo_gallery_realbum.ps1` - взрывные перелистывания на
+  сложной синтетической картинке (шум+градиенты, 4 размера): 0 тёмных кадров, оригинал приезжает за
+  20-30 мс, `<личный каталог альбомов>` (18+) для скриншотов не использовать; battery: src 0, self-test 54,
+  CJK 0; build-53 чистая. Инварианты +1, попутно починены устаревшие сиды
+  `menu-is-native-and-modal-safe` и `fixed-ratio-upscalers-listed` и спецификация
+  `photo-scene-scaled-to-dest`. `/code-review high --fix` (5 субагентов: резюме + 2×правила,
+  баги по диффу, безопасность/логика; затем проверка каждого замечания отдельным агентом):
+  подтверждённое — null-ветка `_CopySceneToTarget` рисовала оригинал растянутым на всю цель
+  (нарушение инварианта `photo-scene-scaled-to-dest`) — исправлено на `CalcPhotoSceneViewport(
+  _frontendPhotoOriginalDestRect, rendererRect, drawOffset, …)` с фолбэком; инвариант
+  `first-frame-original-without-base` дополнен литералом вписанной рамки и третьим сидом;
+  пробы усилены — поиск окна по классу И PID (`FindForPid`, чужая сессия GMagpie больше не
+  мешает), контроль живости внутри серий (FAIL-INVALID exit 3 вместо ложных «чёрных кадров»),
+  вердикты flipblack/realbum/switchgap (FAIL при пустых/тёмных кадрах), уборка своих процессов
+  на отказных ветках; разбор лога в black-пробе перенесен ДО Stop-Process (в релизе spdlog
+  сбрасывает буфер 30-секундным таймером, после убийства процесса «First frontend frame
+  submitted» теряется). Опровергнуто: гонка Front Edge Sync при `Retry` (в фото-сессии
+  `isFrontEdgeSyncEnabled=false`, ScalingService.cpp ~876). Итог: build-54 чистая, батарея
+  src 0 / self-test 54 / res 0 / state 0 / CPU 0 / CJK 0; живой заход — black валидный FAIL
+  ~2.5 с (страж 7.44), flipblack PASS 0 чёрных, realbum на синтетике PASS 0 тёмных из 21,
+  switchgap PASS 0 пустых. Не коммитилось.
+- 27.11 (продолжатель): вычищены личные пути/данные пользователя из всего, что идёт в git
+  (цель пользователя — чтобы пути не было даже в истории). `probe_photo_gallery_realbum.ps1`:
+  дефолт-альбом теперь генерируется прогоном (градиент+шум+диагонали, 4 размера) — прогон из
+  задач воспроизводится без внешних генераторов; упоминания личного каталога и приватной
+  пометки убраны из кода; мёртвая `$logFile` удалена, добавлен guard `System.Drawing.Common`
+  и предупреждение `-SaveShots` на переданном альбоме. HANDOVER/tasks: личные пути заменены
+  нейтральными плейсхолдерами. История переписана (filter-branch 16 коммитов от коммита
+  «docs(openspec): add-photo-gallery change», stash/pop без конфликтов), перекинуты тег
+  v0.1.0-experimental и dependabot-ветка (rebase на переписанный предок), force-push в origin —
+  `git log --all -S` по всем ref'ам чисто. На машине настроен страж: глобальный
+  `core.hooksPath=%LOCALAPPDATA%\git-hooks` (pre-commit блокирует личные пути в индексе,
+  обход ALLOW_PERSONAL_PATH=1) + правило в `~\AGENTS.md`. Проверено живым коммитом в тестовой
+  репе. Следующий коммит этих правок проходит хук без обхода. Не коммитилось.
+- 27.11 (продолжатель): 7.45 — тосты показа переехали из центра кадра в правый нижний угол
+  («тултип удаления посреди картинки»). Тост — TeachingTip-остров `ToastPage` без Target:
+  он центрирует пузырь вокруг точки-якоря 0-размерного окна `Magpie_Toast`, поэтому правка
+  свелась к сдвигу якоря: `bottomRightAnchor` в `ShowMessageOnWindow` (Service+Page), сдвиг
+  `frameRect.right - margin - tipSize.cx/2` в `UpdateToastPosition` (отступ 24 DIP, как у
+  строки состояния; по вертикали та же полоса marginBottom — пересечения со строкой нет),
+  галерея передаёт флаг во все три своих вызова (чужие окна — прежний центр). Подвох:
+  у dialog-режима `ActualWidth` самого TeachingTip = 0 — пузырь меряется в child windowed-
+  popup'а (`_MeasureTip`), перестановка — в первом LayoutUpdated (popup скрыт, не видно) с
+  fallback в наблюдателе. Красный/зелёный зонд `probe_photo_gallery_toast.ps1`: было
+  x=0.50 (центр), стало x=0.89 y=0.85 (правый нижний); проба берёт последнее значение
+  якоря за жизнь окна. Инвариант `gallery-toast-not-over-photo-center` + сиды; battery:
+  src 0 / self-test 55 / res 0 / state 0 / CPU 0 / CJK 0; build-57 чистая. Не коммитилось.
+- 27.11 (продолжатель): 7.46 — разбор «чёрный экран только при трансляции Sunshine» (на мониторе
+  всё ок). Диагноз «MPO» не подтвердился: `HKLM\...\GraphicsDrivers\DisableOverlays=1` (на 25H2
+  работает только он, OverlayTestMode игнорируется) + перезагрузка — чёрный остался; на всякий
+  случай оставлен, предлагается к снятию после зелёного живого прогона. Построена локальная
+  копия «глаза Sunshine»: `tests/dupprobe.cpp` (IDXGIOutputDuplication + CopyResource→staging→
+  Map(без DO_NOT_WAIT!) + яркость центра 128x128/всего кадра в CSV; DO_NOT_WAIT после
+  CopyResource не срабатывает НИ РАЗУ — первая версия пробы дала 0 кадров на живом экране) и
+  `probe_photo_gallery_duplication.ps1` (сложный альбом realbum-генератора, 12 перелистываний
+  по 2,2 с, загрузка GPU = фоновый запуск во время генерации ответа агента — иначе чёрный
+  не воспроизводится; мерило — длительность чёрного: серия >=3 тёмных (<30) подряд или
+  перелистывание без ярких кадров; эталон — поллинг CSV до яркого кадра luma>=95, иначе
+  ловишь стартовый гэп 7.44). Красное: 136 и 542 тёмных, серии по 46-49 кадров = чёрный на
+  всю жизнь фото, при этом ACCESS_LOST = 0 (Sunshine не терял захват — DWM не отдавал окно
+  в composition surface). Зелёное: AppCompat `~ DISABLEDXMAXIMIZEDWINDOWEDMODE` (отключение
+  fullscreen-оптимизаций для GMagpie.exe) — 0 тёмных на всех перелистываниях, два прогона
+  подряд. Подвох A/B: `__COMPAT_LAYER` не работает — GMagpie ретаргетит запуск в отсоединённый
+  процесс, флаг кладётся в `HKCU\...\AppCompatFlags\Layers` (пишется пробой с `-NoFso` и
+  снимается; на машине записан ПОСТОЯННО для bin\x64\Release\GMagpie.exe). Живой контроль
+  в Moonlight — за пользователем; после него 7.47 (самозапись Layers при старте фото-сессии).
+  Валидатор/сиды не троганы (правка не в исходниках приложения). Не коммитилось.
+
+### 2026-12-10: ребейз на Magpie Experimental 0.7.1 и полное ревью
+
+- Ребейз `main` на `upstream/experimental` (aa273949; 92 коммита, 499 файлов). Страховка:
+  ветка `backup/main-pre-rebase-20261210`; незакоммиченная работа шла через stash и вернулась.
+- Наш глобальный rename Magpie->GMagpie (3d325527) обычным rebase не резолвится: merge тонет в
+  file location / modify-delete / сотнях content-конфликтов. Метод: применить то же переименование
+  ко всей новой базе - пофайловый 3-way merge (base = наше старое дерево, ours = новая база,
+  theirs = наше переименованное дерево), новые файлы апстрима - правилом путей + минимальной
+  заменой имён (namespace Magpie->GMagpie, Magpie::, Magpie.Core, *.vcxproj/slnx/exe).
+  Переименование было точечным: идентификаторы (MagpieIntermediateRoot, Rtss_*Magpie*,
+  WM_MAGPIE_*), URL и «Magpie Icon ...» сохранены.
+- Ловушки: (1) GGMagpie - замена Magpie::->GMagpie:: поверх уже GMagpie:: удваивает G; проверять
+  `git grep GGMagpie`. (2) git не спаривает часть файлов как rename (Magpie.slnx ушёл в delete+add) -
+  после переноса проверять, что каждый старый путь имеет цель; GMagpie.slnx восстановлен из
+  upstream:Magpie.slnx с заменой пути проекта. (3) conan в F:\Python310\Scripts битый - сборка с
+  C:\Users\...\miniconda3\Scripts в PATH. (4) PATH с ...\cloudflared\ ломает vcvars64; cl-тесты -
+  с PATH=C:\Windows\System32;C:\Windows;... (vcvars добавит инструменты) и шимом python.cmd -> py -3.
+- Проверки после ребейза: сборка Release x64 зелёная; consistency FAIL=0; валидатор галереи и
+  self-test (55 регрессий); PhotoGalleryTests; SourcePlacementTransitionTests (135 проверок;
+  фикстуре понадобились новые члены SrcTracker и заглушки IsChild).
+- Ревью (4 независимых прохода) и правки:
+  - RTXVideoDenoiser: модель VSR из кэша больше не пересоздаёт CUDA-поток (утечка и рассинхрон
+    эффекта с копиями/синхронизацией).
+  - Win32Helper::FindOwnWindow: поиски scaling-окна/PhotoStage/строки состояния по классу - только
+    окно своего процесса (при двух экземплярах FindWindowW мог вернуть чужое).
+  - SavePhotoUpscaled: пустая цепь эффектов не индексируется (-1 в uint32 = OOB).
+  - _BuildEffects: нет текстуры кадра - без разыменования nullptr, стадии пересчитаются позже.
+  - PhotoFrameSource: SRV сначала, подмена текстуры после - при отказе старое состояние цело.
+  - firstFile фото-сессии под мьютексом ScalingWindow (UI пишет, бэкенд читает при рестарте).
+  - filesystem-вызовы на путях из CLI/проводника - error_code-версии (сетевой путь не бросает).
+  - GalleryInterval: NaN/бесконечность от NumberBox не приводятся к uint32 (UB), значение зажимается.
+  - _deleting блокирует и навигацию/автолистание во время модального SHFileOperationW.
+  - Мёртвое поле _lastPhotoRender удалено, валидатор переведён на якорь реального поведения.
+  - BOM в Renderer.cpp убран; отступы _DrawPhotoSceneScaled выровнены.
+  - spec.md приведён к реализованному (меню Num6, Compare показывает оригинал страницы, прогресс
+    после остановки, усечение цепи) - по tasks.md это поздние решения пользователя.

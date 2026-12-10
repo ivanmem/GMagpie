@@ -624,8 +624,6 @@ private:
 	std::array<std::atomic<uint64_t>, MAX_SHARED_TEXTURE_SLOTS> _slotConsumeFenceValues{};
 	wil::unique_event_nothrow _frontendContentReadyEvent;
 	RECT _destRect{};
-	// Фото-сессия, только поток backend: когда последний раз отрисовывали страницу (защита зажатой стрелки от голодания)
-	std::chrono::steady_clock::time_point _lastPhotoRender{};
 	// Геометрия, привязанная к кадру, который лежит во фронтенд-базе (только фронт-поток): backend обновляет
 	// _destRect под новую фотографию раньше, чем фронт заберёт её кадр, и перерисовка со старым кадром
 	// рисовала бы старое фото в новых полосах («вспышка пропорций»).

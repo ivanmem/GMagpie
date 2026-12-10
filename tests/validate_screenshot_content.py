@@ -21,15 +21,15 @@ for path in locales:
     assert len(values) == len(entries), f'duplicate resource: {path}'
     assert all(values.get(k) for k in keys), path
     assert all('{0}' in values[k] and '{1}' in values[k] for k in ['Message_ScreenshotPairSaved','Message_ScreenshotPartialSaved']), path
-renderer = read('src/GGMagpie.Core/Renderer.cpp')
-new = read('src/GGMagpie.Core/RendererScreenshot.cpp')
+renderer = read('src/GMagpie.Core/Renderer.cpp')
+new = read('src/GMagpie.Core/RendererScreenshot.cpp')
 snapshot = renderer.index('_SnapshotScreenshotInput();')
 effect_loops = [renderer.find(marker, snapshot) for marker in (
     'for (uint32_t i = 0; i < _effectDrawers.size(); ++i)',
     'for (uint32_t i = 0; i < preEnd; ++i)')]
 assert snapshot < min(index for index in effect_loops if index >= 0)
 assert '_isPassThroughActive' not in new
-transfer = read('src/GGMagpie.Core/SceneScreenshot.h')
+transfer = read('src/GMagpie.Core/SceneScreenshot.h')
 assert 'CopyResource(input.get(), source)' in transfer and 'GetPipelineTexture()' in new
 assert 'metadata.width = desc.Width' in transfer
 assert 'metadata.height = desc.Height' in transfer
@@ -58,11 +58,11 @@ assert 'FindUnusedScreenshotNum' not in renderer and 'FindUnusedScreenshotNum' n
 assert 'ScreenshotHelper::SaveMutex()' in renderer and 'ScreenshotHelper::SaveMutex()' in save
 assert 'SaveTextureExclusive' in renderer and 'SaveTextureExclusive' in save
 assert 'TakeDisplayedScreenshot();' in renderer
-assert 'TakeDisplayedScreenshot();' in read('src/GGMagpie.Core/OverlayDrawer.cpp')
+assert 'TakeDisplayedScreenshot();' in read('src/GMagpie.Core/OverlayDrawer.cpp')
 assert 'Int32 ScreenshotContent;' in read('src/GMagpie/SettingsViewModel.idl')
 assert 'ScalingService::Get().UpdateScreenshotContent(content)' in read('src/GMagpie/SettingsViewModel.cpp')
-assert 'window.UpdateScreenshotContent(content)' in read('src/GGMagpie.Core/ScalingRuntime.cpp')
-for path in ['src/GGMagpie.Core/GMagpie.Core.vcxproj','src/GGMagpie.Core/GMagpie.Core.vcxproj.filters']:
+assert 'window.UpdateScreenshotContent(content)' in read('src/GMagpie.Core/ScalingRuntime.cpp')
+for path in ['src/GMagpie.Core/GMagpie.Core.vcxproj','src/GMagpie.Core/GMagpie.Core.vcxproj.filters']:
     project = ET.fromstring(read(path))
     assert any(e.get('Include') == 'RendererScreenshot.cpp' for e in project.iter()), path
 print(f'PASS: XAML/IDL binding, {len(locales)} locale resources, native input boundary, unified entries and async lifetime wiring')

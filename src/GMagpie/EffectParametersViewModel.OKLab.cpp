@@ -22,7 +22,7 @@
 #include "OKLabColor.h"
 
 using namespace GMagpie;
-namespace winrt::GGMagpie::implementation {
+namespace winrt::GMagpie::implementation {
 namespace {
 
 hstring OKText(std::wstring_view key) {

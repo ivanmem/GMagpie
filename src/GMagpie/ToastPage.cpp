@@ -64,7 +64,9 @@ static bool TrySetOwnder(HWND hwndToast, HWND hwndTarget) noexcept {
 	return SetWindowLongPtr(hwndToast, GWLP_HWNDPARENT, (LONG_PTR)hwndTarget) || GetLastError() == 0;
 }
 
-static void UpdateToastPosition(HWND hwndToast, const RECT& frameRect, bool updateZOrder) noexcept {
+static void UpdateToastPosition(
+	HWND hwndToast, const RECT& frameRect, bool updateZOrder,
+	bool bottomRight, SIZE tipSize) noexcept {
 	// 根据窗口高度调整弹窗位置。
 	// 1. 如果高度小于 THRESHOLD1，弹窗位于中心；
 	// 2. 如果高度大于 THRESHOLD2，弹窗距离底部边界距离固定；
@@ -97,10 +99,26 @@ static void UpdateToastPosition(HWND hwndToast, const RECT& frameRect, bool upda
 		marginBottom = (int)std::lround(scaledThreshold2 / 6);
 	}
 
+	// якорь по горизонтали: TeachingTip центрирует пузырь вокруг точки-якоря острова.
+	// Для право-нижнего якоря (галерея) сдвигаем так, чтобы пузырь встал вплотную к
+	// правому краю с отступом - тост перекрывает не центр фотографии, а её правый край;
+	// по вертикали остаётся та же полоса marginBottom - строка состояния галереи ниже,
+	// пересечения нет. Пока размер пузыря не измерен, якорь остаётся центральным
+	// (первый LayoutUpdated поправит его до первого кадра анимации).
+	int anchorX = (frameRect.left + frameRect.right) / 2;
+	if (bottomRight && tipSize.cx > 0 && tipSize.cy > 0) {
+		static constexpr int RIGHT_MARGIN = 24;  // DIP, как отступ строки состояния галереи
+		const int margin = (int)std::lround(RIGHT_MARGIN * dpiScaling);
+		const int shifted = frameRect.right - margin - tipSize.cx / 2;
+		if (shifted - tipSize.cx / 2 >= frameRect.left) {  // пузырь не влезает по ширине - остаётся центр
+			anchorX = shifted;
+		}
+	}
+
 	SetWindowPos(
 		hwndToast,
 		NULL,
-		(frameRect.left + frameRect.right) / 2,
+		anchorX,
 		frameRect.bottom - marginBottom,
 		0,
 		0,
@@ -114,8 +132,13 @@ fire_and_forget ToastPage::ShowMessageOnWindow(
 	std::wstring message,
 	HWND hwndTarget,
 	bool showLogo,
-	std::chrono::milliseconds displayDuration) {
+	std::chrono::milliseconds displayDuration,
+	bool bottomRightAnchor) {
 	DispatcherQueue dispatcher = DispatcherQueue::GetForCurrentThread();
+
+	// якорь выбирается на каждый тост; размер пузыря измеряется заново - текст другой
+	_bottomRightAnchor = bottomRightAnchor;
+	_tipSize = {};
 
 	// !!! HACK !!!
 	// 重用 TeachingTip 有一个 bug: 前一个 Toast 正在消失时新的 Toast 不会显示。为了
@@ -159,7 +182,7 @@ fire_and_forget ToastPage::ShowMessageOnWindow(
 	}
 
 	// 更改所有者后应更新 Z 轴顺序
-	UpdateToastPosition(_hwndToast, frameRect, true);
+	UpdateToastPosition(_hwndToast, frameRect, true, _bottomRightAnchor, _tipSize);
 
 	// 创建新的 TeachingTip
 	MUXC::TeachingTip curTeachingTip = FindName(L"MessageTeachingTip").try_as<MUXC::TeachingTip>();
@@ -176,7 +199,7 @@ fire_and_forget ToastPage::ShowMessageOnWindow(
 	// !!! HACK !!!
 	// 移除关闭按钮和修复弹出动画。必须在模板加载完成后做，TeachingTip 没有 Opening 事件，但可以监听 
 	// MessageTextBlock 的 LayoutUpdated 事件，它在 TeachingTip 显示前必然会被引发。
-	MessageTextBlock().LayoutUpdated([this, weak(weak_ref(curTeachingTip)), dispatcher](IInspectable const&, IInspectable const&) {
+	MessageTextBlock().LayoutUpdated([this, weak(weak_ref(curTeachingTip)), dispatcher, frameRect](IInspectable const&, IInspectable const&) {
 		auto teachingTip = weak.get();
 		if (!teachingTip) {
 			return;
@@ -194,6 +217,7 @@ fire_and_forget ToastPage::ShowMessageOnWindow(
 			return;
 		}
 		
+		// !!! HACK !!!
 		// XAML Islands 中 TeachingTip 弹出动画存在 bug，在弹出前有一瞬间会完全显示。为了修复它，这里
 		// 手动将弹窗隐藏，动画开始后再恢复。
 		for (const Popup& popup : VisualTreeHelper::GetOpenPopupsForXamlRoot(XamlRoot())) {
@@ -204,6 +228,16 @@ fire_and_forget ToastPage::ShowMessageOnWindow(
 				dispatcher.TryEnqueue(DispatcherQueuePriority::Low, [popup]() {
 					popup.Visibility(Visibility::Visible);
 				});
+
+				// Право-нижний якорь: переставить остров до первого кадра (popup сейчас
+				// скрыт, перестановка не видна; WM_MOVE от SetWindowPos заставит XAML
+				// перепозиционировать popup через RepositionXamlPopups)
+				if (_bottomRightAnchor) {
+					if (const SIZE tipSize = _MeasureTip(); tipSize.cx > 0 && tipSize.cy > 0) {
+						_tipSize = tipSize;
+						UpdateToastPosition(_hwndToast, frameRect, false, true, tipSize);
+					}
+				}
 
 				// 修复后使用 Tag 记录
 				teachingTip.Tag(box_value(0));
@@ -294,7 +328,15 @@ fire_and_forget ToastPage::ShowMessageOnWindow(
 		// 窗口没有移动则无需更新
 		if (frameRect != prevframeRect) {
 			prevframeRect = frameRect;
-			UpdateToastPosition(_hwndToast, frameRect, false);
+			// право-нижний якорь: если LayoutUpdated застал пузырь ещё не измеренным,
+			// мерим здесь - popup открыт, размеры валидны; перестановка приходится
+			// на начало анимации появления
+			if (_bottomRightAnchor && _tipSize.cx == 0) {
+				if (const SIZE tipSize = _MeasureTip(); tipSize.cx > 0 && tipSize.cy > 0) {
+					_tipSize = tipSize;
+				}
+			}
+			UpdateToastPosition(_hwndToast, frameRect, false, _bottomRightAnchor, _tipSize);
 		}
 	} while (curTeachingTip.IsLoaded() && curTeachingTip.IsOpen());
 }
@@ -321,6 +363,27 @@ void ToastPage::_IsLogoShown(bool value) {
 
 	_isLogoShown = value;
 	RaisePropertyChanged(L"IsLogoShown");
+}
+
+SIZE ToastPage::_MeasureTip() noexcept {
+	// TeachingTip в dialog-режиме (без Target) не имеет собственного размера -
+	// пузырь живёт в child windowed-popup'а, его и мерим
+	try {
+		for (const Popup& popup : VisualTreeHelper::GetOpenPopupsForXamlRoot(XamlRoot())) {
+			if (XamlHelper::ContainsControl(popup.Child(), MessageTextBlock())) {
+				if (FrameworkElement child = popup.Child().try_as<FrameworkElement>(); child) {
+					const double scale = XamlRoot().RasterizationScale();
+					SIZE size{ (LONG)std::lround(child.ActualWidth() * scale),
+						(LONG)std::lround(child.ActualHeight() * scale) };
+					if (size.cx > 0 && size.cy > 0) {
+						return size;
+					}
+				}
+			}
+		}
+	} catch (...) {
+	}
+	return {};
 }
 
 }

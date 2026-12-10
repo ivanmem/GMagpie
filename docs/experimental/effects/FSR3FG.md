@@ -48,6 +48,7 @@ For fixed 2x SDR generation, the group can contain the entries below. This list 
 | HDR → SDR | `Color\HDR_to_SDR` |
 | SDR → HDR | `Color\SDR_to_HDR` |
 | RTX Video HDR | `RTXVideo\RTXVideo_HDR` |
+| RTX Video Denoise | `RTXVideo\RTXVideo_Denoise` |
 | OKLab Image Adjustment | `OKLabImageAdjustment` |
 | Image Adjustment | `ImageAdjustment` |
 | CAS | `CAS\CAS` |

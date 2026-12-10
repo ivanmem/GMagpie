@@ -9,6 +9,7 @@
 #include "ScalingWindowRetirement.h"
 #include "Win32Helper.h"
 #include <deque>
+#include <mutex>
 
 namespace GMagpie {
 
@@ -105,6 +106,17 @@ public:
 
 	const ScalingOptions& Options() const noexcept {
 		return _options;
+	}
+
+	// «Начальный файл» фото-сессии: пишет UI-поток при перелистывании, читает
+	// бэкенд при (пере)создании сессии - std::wstring без блокировки рвётся
+	std::wstring PhotoFirstFile() const {
+		std::lock_guard lock(_photoFirstFileMutex);
+		return _options.photoSession ? _options.photoSession->firstFile : std::wstring();
+	}
+	void PhotoFirstFile(std::wstring path) {
+		std::lock_guard lock(_photoFirstFileMutex);
+		if (_options.photoSession) _options.photoSession->firstFile = std::move(path);
 	}
 	void UpdateScreenshotContent(ScreenshotContent content) noexcept {
 		_options.screenshotContent = NormalizeScreenshotContent(static_cast<uint32_t>(content));
@@ -295,6 +307,7 @@ private:
 	uint32_t _nonTopBorderThicknessInClient = 0;
 
 	ScalingOptions _options;
+	mutable std::mutex _photoFirstFileMutex;
 	EffectParameterRestartQueue _parameterRestartQueue;
 	uint64_t _parameterRestartSaveRevision = 0;
 	struct RestartParameter {

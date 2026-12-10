@@ -30,9 +30,9 @@ template = next(n for n in xaml.iter(ns+'DataTemplate') if n.get('{http://schema
 tips = list(template.iter(ns+'ToolTip'))
 assert len(tips)>=4 and all(n.get('MaxWidth')=='360' for n in tips)
 assert all(n.find(ns+'TextBlock').get('TextWrapping')=='Wrap' for n in tips if n.find(ns+'TextBlock') is not None)
-rules = read('src/GGMagpie.Core/include/EffectParameterRules.h')
+rules = read('src/GMagpie.Core/include/EffectParameterRules.h')
 assert 'DLSSNRColorMode' not in rules and 'IsDLSSNRAdvancedParameter' in rules
-filter_source = read('src/GGMagpie.Core/DLSSNRFilter.cpp')
+filter_source = read('src/GMagpie.Core/DLSSNRFilter.cpp')
 assert 'RGBToHSL' not in filter_source and 'ApplyResidualControls' not in filter_source
 assert 'residualColorMode' not in filter_source
 print('PASS fix1 metadata: 41 compact labels, five ordered groups, 3-language descriptions, name-only wrapped XAML help, desktop popup and unique residual path.')

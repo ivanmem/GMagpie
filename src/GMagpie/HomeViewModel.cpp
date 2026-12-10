@@ -21,7 +21,7 @@
 
 using namespace GMagpie;
 
-namespace winrt::GGMagpie::implementation {
+namespace winrt::GMagpie::implementation {
 
 HomeViewModel::HomeViewModel() {
 	_issueChangedRevoker = ErrorService::Get().Changed(auto_revoke, [this] {
@@ -479,7 +479,8 @@ double HomeViewModel::GalleryInterval() const noexcept {
 }
 
 void HomeViewModel::GalleryInterval(double value) noexcept {
-	_galleryInterval = value;
+	// NumberBox отдаёт NaN для пустого или невалидного текста, а static_cast<uint32_t>(NaN) - UB
+	_galleryInterval = std::isfinite(value) ? std::clamp(value, 0.0, 3600.0) : 0.0;
 }
 
 bool HomeViewModel::GalleryShellMenu() const noexcept {

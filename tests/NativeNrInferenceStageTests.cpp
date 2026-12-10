@@ -35,7 +35,7 @@ std::vector<Row> Copy() { std::lock_guard lock(mutex); return rows; }
 }
 
 #ifdef MP_ENABLE_FRAME_TRACE
-namespace GGMagpie::FrameTrace {
+namespace GMagpie::FrameTrace {
 bool NativeNrStagesEnabled() noexcept { return Observed::enabled; }
 int64_t Tick() noexcept {
     ++Observed::ticks;

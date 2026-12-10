@@ -26,7 +26,17 @@ static bool ShouldLogPresentationDiagnostic(uint32_t count) noexcept {
 }
 
 bool AdaptivePresenter::_Initialize(HWND hwndAttach) noexcept {
-	const uint32_t bufferCount = _CalcBufferCount();
+	// Фото-сессия (галерея): кадр статичный, но читатель DWM-склейки бывает медленным -
+	// desktop duplication (Sunshine/Moonlight) при FLIP_DISCARD видит чёрные дыры и
+	// мерцание «оригинал <-> апскейл», если не успела забрать буфер до следующего
+	// present (задача 7.48: воспроизведено probe_photo_gallery_duplication.ps1 под
+	// загрузкой нейронки + трансляции). FLIP_SEQUENTIAL оставляет последний
+	// presented-кадр доступным до следующего present; для фото это ничего не стоит.
+	uint32_t bufferCount = _CalcBufferCount();
+	const bool photoSession = ScalingWindow::Get().Options().photoSession.has_value();
+	if (photoSession && bufferCount < 3) {
+		bufferCount = 3;  // FLIP_SEQUENTIAL с waitable-объектом: три буфера - рекомендованный минимум
+	}
 	const SIZE rendererSize = Win32Helper::GetSizeOfRect(ScalingWindow::Get().RendererRect());
 	const auto& options = ScalingWindow::Get().Options();
 	ID3D11Device5* d3dDevice = _deviceResources->GetD3DDevice();
@@ -129,7 +139,8 @@ bool AdaptivePresenter::_Initialize(HWND hwndAttach) noexcept {
 		.Scaling = DXGI_SCALING_STRETCH,
 #endif
 		// 渲染每帧之前都会清空后缓冲区，因此无需 DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL
-		.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD,
+		// (кроме фото-сессии: там sequential нужен читателю desktop duplication, см. выше)
+		.SwapEffect = photoSession ? DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL : DXGI_SWAP_EFFECT_FLIP_DISCARD,
 		.AlphaMode = DXGI_ALPHA_MODE_IGNORE,
 		// VRR is opt-in; creation and resize preserve the same tearing capability.
 		.Flags = _vrr.CreationFlags() | DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT

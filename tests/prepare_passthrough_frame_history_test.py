@@ -15,7 +15,7 @@ present_start = source.index("void PassThroughFrames::OnPresented()")
 present_end = source.index("\n}\n", present_start) + len("\n}\n")
 invalidate_start = source.index("void PassThroughFrames::InvalidateFrontend()")
 invalidate_end = source.index("\n}\n", invalidate_start) + len("\n}\n")
-header = (repo / "src/Magpie.Core/PassThroughFrames.h").read_text(encoding="utf-8-sig")
+header = (repo / "src/GMagpie.Core/PassThroughFrames.h").read_text(encoding="utf-8-sig")
 frontend_start = header.index("\tID3D11Texture2D* FrontendTexture(")
 frontend_end = header.index("\n\t}", frontend_start) + len("\n\t}")
 (out / "PassThroughFrameSelectionUnderTest.h").write_text(

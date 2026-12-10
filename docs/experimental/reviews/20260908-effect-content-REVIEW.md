@@ -51,7 +51,7 @@
 - **推荐**：进阶／实验。多通道或较大网络模型，适合在有性能余量时比较。 适用条件／尝试建议：按目标分辨率检查性能；不要仅按名称推断画质。
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **成本**：中到高。源码声明 9 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[ACNet.hlsl:4](<../../../src/Effects/ACNet.hlsl#L4>)、[ACNet.hlsl:18](<../../../src/Effects/ACNet.hlsl#L18>)、[HdrEffectBoundary.cpp:8](<../../../src/Magpie.Core/HdrEffectBoundary.cpp#L8>)。
+- **源码依据**：[ACNet.hlsl:4](<../../../src/Effects/ACNet.hlsl#L4>)、[ACNet.hlsl:18](<../../../src/Effects/ACNet.hlsl#L18>)、[HdrEffectBoundary.cpp:8](<../../../src/GMagpie.Core/HdrEffectBoundary.cpp#L8>)。
 
 ## Anime4K（27）
 
@@ -67,7 +67,7 @@
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：中。源码声明 3 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[Anime4K_3D_AA_Upscale_US.hlsl:4](<../../../src/Effects/Anime4K/Anime4K_3D_AA_Upscale_US.hlsl#L4>)、[Anime4K_3D_AA_Upscale_US.hlsl:19](<../../../src/Effects/Anime4K/Anime4K_3D_AA_Upscale_US.hlsl#L19>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[Anime4K_3D_AA_Upscale_US.hlsl:4](<../../../src/Effects/Anime4K/Anime4K_3D_AA_Upscale_US.hlsl#L4>)、[Anime4K_3D_AA_Upscale_US.hlsl:19](<../../../src/Effects/Anime4K/Anime4K_3D_AA_Upscale_US.hlsl#L19>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### Anime4K 3D Upscale US
 
@@ -81,7 +81,7 @@
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：中。源码声明 3 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[Anime4K_3D_Upscale_US.hlsl:4](<../../../src/Effects/Anime4K/Anime4K_3D_Upscale_US.hlsl#L4>)、[Anime4K_3D_Upscale_US.hlsl:19](<../../../src/Effects/Anime4K/Anime4K_3D_Upscale_US.hlsl#L19>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[Anime4K_3D_Upscale_US.hlsl:4](<../../../src/Effects/Anime4K/Anime4K_3D_Upscale_US.hlsl#L4>)、[Anime4K_3D_Upscale_US.hlsl:19](<../../../src/Effects/Anime4K/Anime4K_3D_Upscale_US.hlsl#L19>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### Anime4K Denoise Bilateral Mean
 
@@ -95,7 +95,7 @@
 - **管线位置**：放大前。 建议放在「放大/超分、锐化」之前。 先清理输入可减少后续放大噪声。
 - **条件与取舍**：强度过高会损失纹理。
 - **成本**：低到中。源码声明 1 个 pass；1 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[Anime4K_Denoise_Bilateral_Mean.hlsl:5](<../../../src/Effects/Anime4K/Anime4K_Denoise_Bilateral_Mean.hlsl#L5>)、[Anime4K_Denoise_Bilateral_Mean.hlsl:23](<../../../src/Effects/Anime4K/Anime4K_Denoise_Bilateral_Mean.hlsl#L23>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[Anime4K_Denoise_Bilateral_Mean.hlsl:5](<../../../src/Effects/Anime4K/Anime4K_Denoise_Bilateral_Mean.hlsl#L5>)、[Anime4K_Denoise_Bilateral_Mean.hlsl:23](<../../../src/Effects/Anime4K/Anime4K_Denoise_Bilateral_Mean.hlsl#L23>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### Anime4K Denoise Bilateral Median
 
@@ -109,7 +109,7 @@
 - **管线位置**：放大前。 建议放在「放大/超分、锐化」之前。 先清理输入可减少后续放大噪声。
 - **条件与取舍**：强度过高会损失纹理。
 - **成本**：低到中。源码声明 1 个 pass；1 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[Anime4K_Denoise_Bilateral_Median.hlsl:4](<../../../src/Effects/Anime4K/Anime4K_Denoise_Bilateral_Median.hlsl#L4>)、[Anime4K_Denoise_Bilateral_Median.hlsl:22](<../../../src/Effects/Anime4K/Anime4K_Denoise_Bilateral_Median.hlsl#L22>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[Anime4K_Denoise_Bilateral_Median.hlsl:4](<../../../src/Effects/Anime4K/Anime4K_Denoise_Bilateral_Median.hlsl#L4>)、[Anime4K_Denoise_Bilateral_Median.hlsl:22](<../../../src/Effects/Anime4K/Anime4K_Denoise_Bilateral_Median.hlsl#L22>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### Anime4K Denoise Bilateral Mode
 
@@ -123,7 +123,7 @@
 - **管线位置**：放大前。 建议放在「放大/超分、锐化」之前。 先清理输入可减少后续放大噪声。
 - **条件与取舍**：强度过高会损失纹理。
 - **成本**：低到中。源码声明 1 个 pass；1 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[Anime4K_Denoise_Bilateral_Mode.hlsl:5](<../../../src/Effects/Anime4K/Anime4K_Denoise_Bilateral_Mode.hlsl#L5>)、[Anime4K_Denoise_Bilateral_Mode.hlsl:23](<../../../src/Effects/Anime4K/Anime4K_Denoise_Bilateral_Mode.hlsl#L23>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[Anime4K_Denoise_Bilateral_Mode.hlsl:5](<../../../src/Effects/Anime4K/Anime4K_Denoise_Bilateral_Mode.hlsl#L5>)、[Anime4K_Denoise_Bilateral_Mode.hlsl:23](<../../../src/Effects/Anime4K/Anime4K_Denoise_Bilateral_Mode.hlsl#L23>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### Anime4K Restore L
 
@@ -137,7 +137,7 @@
 - **管线位置**：放大前。 建议放在「放大/超分、锐化」之前。 先清理输入可减少后续放大噪声。
 - **条件与取舍**：强度过高会损失纹理。
 - **成本**：中到高。源码声明 5 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[Anime4K_Restore_L.hlsl:3](<../../../src/Effects/Anime4K/Anime4K_Restore_L.hlsl#L3>)、[Anime4K_Restore_L.hlsl:18](<../../../src/Effects/Anime4K/Anime4K_Restore_L.hlsl#L18>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[Anime4K_Restore_L.hlsl:3](<../../../src/Effects/Anime4K/Anime4K_Restore_L.hlsl#L3>)、[Anime4K_Restore_L.hlsl:18](<../../../src/Effects/Anime4K/Anime4K_Restore_L.hlsl#L18>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### Anime4K Restore M
 
@@ -151,7 +151,7 @@
 - **管线位置**：放大前。 建议放在「放大/超分、锐化」之前。 先清理输入可减少后续放大噪声。
 - **条件与取舍**：强度过高会损失纹理。
 - **成本**：中到高。源码声明 7 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[Anime4K_Restore_M.hlsl:4](<../../../src/Effects/Anime4K/Anime4K_Restore_M.hlsl#L4>)、[Anime4K_Restore_M.hlsl:19](<../../../src/Effects/Anime4K/Anime4K_Restore_M.hlsl#L19>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[Anime4K_Restore_M.hlsl:4](<../../../src/Effects/Anime4K/Anime4K_Restore_M.hlsl#L4>)、[Anime4K_Restore_M.hlsl:19](<../../../src/Effects/Anime4K/Anime4K_Restore_M.hlsl#L19>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### Anime4K Restore S
 
@@ -165,7 +165,7 @@
 - **管线位置**：放大前。 建议放在「放大/超分、锐化」之前。 先清理输入可减少后续放大噪声。
 - **条件与取舍**：强度过高会损失纹理。
 - **成本**：中。源码声明 4 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[Anime4K_Restore_S.hlsl:4](<../../../src/Effects/Anime4K/Anime4K_Restore_S.hlsl#L4>)、[Anime4K_Restore_S.hlsl:19](<../../../src/Effects/Anime4K/Anime4K_Restore_S.hlsl#L19>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[Anime4K_Restore_S.hlsl:4](<../../../src/Effects/Anime4K/Anime4K_Restore_S.hlsl#L4>)、[Anime4K_Restore_S.hlsl:19](<../../../src/Effects/Anime4K/Anime4K_Restore_S.hlsl#L19>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### Anime4K Restore Soft L
 
@@ -179,7 +179,7 @@
 - **管线位置**：放大前。 建议放在「放大/超分、锐化」之前。 先清理输入可减少后续放大噪声。
 - **条件与取舍**：强度过高会损失纹理。
 - **成本**：中到高。源码声明 5 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[Anime4K_Restore_Soft_L.hlsl:3](<../../../src/Effects/Anime4K/Anime4K_Restore_Soft_L.hlsl#L3>)、[Anime4K_Restore_Soft_L.hlsl:18](<../../../src/Effects/Anime4K/Anime4K_Restore_Soft_L.hlsl#L18>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[Anime4K_Restore_Soft_L.hlsl:3](<../../../src/Effects/Anime4K/Anime4K_Restore_Soft_L.hlsl#L3>)、[Anime4K_Restore_Soft_L.hlsl:18](<../../../src/Effects/Anime4K/Anime4K_Restore_Soft_L.hlsl#L18>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### Anime4K Restore Soft M
 
@@ -193,7 +193,7 @@
 - **管线位置**：放大前。 建议放在「放大/超分、锐化」之前。 先清理输入可减少后续放大噪声。
 - **条件与取舍**：强度过高会损失纹理。
 - **成本**：中到高。源码声明 7 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[Anime4K_Restore_Soft_M.hlsl:4](<../../../src/Effects/Anime4K/Anime4K_Restore_Soft_M.hlsl#L4>)、[Anime4K_Restore_Soft_M.hlsl:19](<../../../src/Effects/Anime4K/Anime4K_Restore_Soft_M.hlsl#L19>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[Anime4K_Restore_Soft_M.hlsl:4](<../../../src/Effects/Anime4K/Anime4K_Restore_Soft_M.hlsl#L4>)、[Anime4K_Restore_Soft_M.hlsl:19](<../../../src/Effects/Anime4K/Anime4K_Restore_Soft_M.hlsl#L19>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### Anime4K Restore Soft S
 
@@ -207,7 +207,7 @@
 - **管线位置**：放大前。 建议放在「放大/超分、锐化」之前。 先清理输入可减少后续放大噪声。
 - **条件与取舍**：强度过高会损失纹理。
 - **成本**：中。源码声明 4 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[Anime4K_Restore_Soft_S.hlsl:4](<../../../src/Effects/Anime4K/Anime4K_Restore_Soft_S.hlsl#L4>)、[Anime4K_Restore_Soft_S.hlsl:19](<../../../src/Effects/Anime4K/Anime4K_Restore_Soft_S.hlsl#L19>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[Anime4K_Restore_Soft_S.hlsl:4](<../../../src/Effects/Anime4K/Anime4K_Restore_Soft_S.hlsl#L4>)、[Anime4K_Restore_Soft_S.hlsl:19](<../../../src/Effects/Anime4K/Anime4K_Restore_Soft_S.hlsl#L19>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### Anime4K Restore Soft UL
 
@@ -221,7 +221,7 @@
 - **管线位置**：放大前。 建议放在「放大/超分、锐化」之前。 先清理输入可减少后续放大噪声。
 - **条件与取舍**：强度过高会损失纹理。
 - **成本**：中到高。源码声明 8 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[Anime4K_Restore_Soft_UL.hlsl:4](<../../../src/Effects/Anime4K/Anime4K_Restore_Soft_UL.hlsl#L4>)、[Anime4K_Restore_Soft_UL.hlsl:19](<../../../src/Effects/Anime4K/Anime4K_Restore_Soft_UL.hlsl#L19>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[Anime4K_Restore_Soft_UL.hlsl:4](<../../../src/Effects/Anime4K/Anime4K_Restore_Soft_UL.hlsl#L4>)、[Anime4K_Restore_Soft_UL.hlsl:19](<../../../src/Effects/Anime4K/Anime4K_Restore_Soft_UL.hlsl#L19>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### Anime4K Restore Soft VL
 
@@ -235,7 +235,7 @@
 - **管线位置**：放大前。 建议放在「放大/超分、锐化」之前。 先清理输入可减少后续放大噪声。
 - **条件与取舍**：强度过高会损失纹理。
 - **成本**：中到高。源码声明 8 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[Anime4K_Restore_Soft_VL.hlsl:4](<../../../src/Effects/Anime4K/Anime4K_Restore_Soft_VL.hlsl#L4>)、[Anime4K_Restore_Soft_VL.hlsl:19](<../../../src/Effects/Anime4K/Anime4K_Restore_Soft_VL.hlsl#L19>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[Anime4K_Restore_Soft_VL.hlsl:4](<../../../src/Effects/Anime4K/Anime4K_Restore_Soft_VL.hlsl#L4>)、[Anime4K_Restore_Soft_VL.hlsl:19](<../../../src/Effects/Anime4K/Anime4K_Restore_Soft_VL.hlsl#L19>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### Anime4K Restore UL
 
@@ -249,7 +249,7 @@
 - **管线位置**：放大前。 建议放在「放大/超分、锐化」之前。 先清理输入可减少后续放大噪声。
 - **条件与取舍**：强度过高会损失纹理。
 - **成本**：中到高。源码声明 8 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[Anime4K_Restore_UL.hlsl:4](<../../../src/Effects/Anime4K/Anime4K_Restore_UL.hlsl#L4>)、[Anime4K_Restore_UL.hlsl:19](<../../../src/Effects/Anime4K/Anime4K_Restore_UL.hlsl#L19>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[Anime4K_Restore_UL.hlsl:4](<../../../src/Effects/Anime4K/Anime4K_Restore_UL.hlsl#L4>)、[Anime4K_Restore_UL.hlsl:19](<../../../src/Effects/Anime4K/Anime4K_Restore_UL.hlsl#L19>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### Anime4K Restore VL
 
@@ -263,7 +263,7 @@
 - **管线位置**：放大前。 建议放在「放大/超分、锐化」之前。 先清理输入可减少后续放大噪声。
 - **条件与取舍**：强度过高会损失纹理。
 - **成本**：中到高。源码声明 8 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[Anime4K_Restore_VL.hlsl:4](<../../../src/Effects/Anime4K/Anime4K_Restore_VL.hlsl#L4>)、[Anime4K_Restore_VL.hlsl:19](<../../../src/Effects/Anime4K/Anime4K_Restore_VL.hlsl#L19>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[Anime4K_Restore_VL.hlsl:4](<../../../src/Effects/Anime4K/Anime4K_Restore_VL.hlsl#L4>)、[Anime4K_Restore_VL.hlsl:19](<../../../src/Effects/Anime4K/Anime4K_Restore_VL.hlsl#L19>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### Anime4K Thin HQ
 
@@ -277,7 +277,7 @@
 - **管线位置**：动画放大或线条恢复之后。 建议放在「动画放大／线条恢复」之后。 建议放在「最终锐化」之前。 用于修整放大或恢复后显得过粗的轮廓；这是按画面问题给出的搭配建议。
 - **条件与取舍**：细化过强可能使细线断裂，应从较低强度比较。
 - **成本**：中到高。源码声明 5 个 pass；2 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[Anime4K_Thin_HQ.hlsl:4](<../../../src/Effects/Anime4K/Anime4K_Thin_HQ.hlsl#L4>)、[Anime4K_Thin_HQ.hlsl:34](<../../../src/Effects/Anime4K/Anime4K_Thin_HQ.hlsl#L34>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[Anime4K_Thin_HQ.hlsl:4](<../../../src/Effects/Anime4K/Anime4K_Thin_HQ.hlsl#L4>)、[Anime4K_Thin_HQ.hlsl:34](<../../../src/Effects/Anime4K/Anime4K_Thin_HQ.hlsl#L34>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### Anime4K Upscale Denoise L
 
@@ -291,7 +291,7 @@
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：中。源码声明 4 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[Anime4K_Upscale_Denoise_L.hlsl:4](<../../../src/Effects/Anime4K/Anime4K_Upscale_Denoise_L.hlsl#L4>)、[Anime4K_Upscale_Denoise_L.hlsl:19](<../../../src/Effects/Anime4K/Anime4K_Upscale_Denoise_L.hlsl#L19>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[Anime4K_Upscale_Denoise_L.hlsl:4](<../../../src/Effects/Anime4K/Anime4K_Upscale_Denoise_L.hlsl#L4>)、[Anime4K_Upscale_Denoise_L.hlsl:19](<../../../src/Effects/Anime4K/Anime4K_Upscale_Denoise_L.hlsl#L19>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### Anime4K Upscale Denoise S
 
@@ -305,7 +305,7 @@
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：中。源码声明 4 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[Anime4K_Upscale_Denoise_S.hlsl:4](<../../../src/Effects/Anime4K/Anime4K_Upscale_Denoise_S.hlsl#L4>)、[Anime4K_Upscale_Denoise_S.hlsl:19](<../../../src/Effects/Anime4K/Anime4K_Upscale_Denoise_S.hlsl#L19>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[Anime4K_Upscale_Denoise_S.hlsl:4](<../../../src/Effects/Anime4K/Anime4K_Upscale_Denoise_S.hlsl#L4>)、[Anime4K_Upscale_Denoise_S.hlsl:19](<../../../src/Effects/Anime4K/Anime4K_Upscale_Denoise_S.hlsl#L19>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### Anime4K Upscale Denoise UL
 
@@ -319,7 +319,7 @@
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：中到高。源码声明 8 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[Anime4K_Upscale_Denoise_UL.hlsl:4](<../../../src/Effects/Anime4K/Anime4K_Upscale_Denoise_UL.hlsl#L4>)、[Anime4K_Upscale_Denoise_UL.hlsl:19](<../../../src/Effects/Anime4K/Anime4K_Upscale_Denoise_UL.hlsl#L19>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[Anime4K_Upscale_Denoise_UL.hlsl:4](<../../../src/Effects/Anime4K/Anime4K_Upscale_Denoise_UL.hlsl#L4>)、[Anime4K_Upscale_Denoise_UL.hlsl:19](<../../../src/Effects/Anime4K/Anime4K_Upscale_Denoise_UL.hlsl#L19>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### Anime4K Upscale Denoise VL
 
@@ -333,7 +333,7 @@
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：中到高。源码声明 8 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[Anime4K_Upscale_Denoise_VL.hlsl:4](<../../../src/Effects/Anime4K/Anime4K_Upscale_Denoise_VL.hlsl#L4>)、[Anime4K_Upscale_Denoise_VL.hlsl:19](<../../../src/Effects/Anime4K/Anime4K_Upscale_Denoise_VL.hlsl#L19>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[Anime4K_Upscale_Denoise_VL.hlsl:4](<../../../src/Effects/Anime4K/Anime4K_Upscale_Denoise_VL.hlsl#L4>)、[Anime4K_Upscale_Denoise_VL.hlsl:19](<../../../src/Effects/Anime4K/Anime4K_Upscale_Denoise_VL.hlsl#L19>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### Anime4K Upscale GAN x2 M
 
@@ -347,7 +347,7 @@
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：中到高。源码声明 7 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[Anime4K_Upscale_GAN_x2_M.hlsl:4](<../../../src/Effects/Anime4K/Anime4K_Upscale_GAN_x2_M.hlsl#L4>)、[Anime4K_Upscale_GAN_x2_M.hlsl:27](<../../../src/Effects/Anime4K/Anime4K_Upscale_GAN_x2_M.hlsl#L27>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[Anime4K_Upscale_GAN_x2_M.hlsl:4](<../../../src/Effects/Anime4K/Anime4K_Upscale_GAN_x2_M.hlsl#L4>)、[Anime4K_Upscale_GAN_x2_M.hlsl:27](<../../../src/Effects/Anime4K/Anime4K_Upscale_GAN_x2_M.hlsl#L27>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### Anime4K Upscale GAN x2 S
 
@@ -361,7 +361,7 @@
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：中到高。源码声明 7 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[Anime4K_Upscale_GAN_x2_S.hlsl:4](<../../../src/Effects/Anime4K/Anime4K_Upscale_GAN_x2_S.hlsl#L4>)、[Anime4K_Upscale_GAN_x2_S.hlsl:19](<../../../src/Effects/Anime4K/Anime4K_Upscale_GAN_x2_S.hlsl#L19>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[Anime4K_Upscale_GAN_x2_S.hlsl:4](<../../../src/Effects/Anime4K/Anime4K_Upscale_GAN_x2_S.hlsl#L4>)、[Anime4K_Upscale_GAN_x2_S.hlsl:19](<../../../src/Effects/Anime4K/Anime4K_Upscale_GAN_x2_S.hlsl#L19>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### Anime4K Upscale GAN x3 L
 
@@ -375,7 +375,7 @@
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：中到高。源码声明 8 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[Anime4K_Upscale_GAN_x3_L.hlsl:4](<../../../src/Effects/Anime4K/Anime4K_Upscale_GAN_x3_L.hlsl#L4>)、[Anime4K_Upscale_GAN_x3_L.hlsl:27](<../../../src/Effects/Anime4K/Anime4K_Upscale_GAN_x3_L.hlsl#L27>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[Anime4K_Upscale_GAN_x3_L.hlsl:4](<../../../src/Effects/Anime4K/Anime4K_Upscale_GAN_x3_L.hlsl#L4>)、[Anime4K_Upscale_GAN_x3_L.hlsl:27](<../../../src/Effects/Anime4K/Anime4K_Upscale_GAN_x3_L.hlsl#L27>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### Anime4K Upscale L
 
@@ -389,7 +389,7 @@
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：中。源码声明 4 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[Anime4K_Upscale_L.hlsl:4](<../../../src/Effects/Anime4K/Anime4K_Upscale_L.hlsl#L4>)、[Anime4K_Upscale_L.hlsl:18](<../../../src/Effects/Anime4K/Anime4K_Upscale_L.hlsl#L18>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[Anime4K_Upscale_L.hlsl:4](<../../../src/Effects/Anime4K/Anime4K_Upscale_L.hlsl#L4>)、[Anime4K_Upscale_L.hlsl:18](<../../../src/Effects/Anime4K/Anime4K_Upscale_L.hlsl#L18>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### Anime4K Upscale S
 
@@ -403,7 +403,7 @@
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：中。源码声明 4 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[Anime4K_Upscale_S.hlsl:4](<../../../src/Effects/Anime4K/Anime4K_Upscale_S.hlsl#L4>)、[Anime4K_Upscale_S.hlsl:19](<../../../src/Effects/Anime4K/Anime4K_Upscale_S.hlsl#L19>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[Anime4K_Upscale_S.hlsl:4](<../../../src/Effects/Anime4K/Anime4K_Upscale_S.hlsl#L4>)、[Anime4K_Upscale_S.hlsl:19](<../../../src/Effects/Anime4K/Anime4K_Upscale_S.hlsl#L19>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### Anime4K Upscale UL
 
@@ -417,7 +417,7 @@
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：中到高。源码声明 8 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[Anime4K_Upscale_UL.hlsl:4](<../../../src/Effects/Anime4K/Anime4K_Upscale_UL.hlsl#L4>)、[Anime4K_Upscale_UL.hlsl:19](<../../../src/Effects/Anime4K/Anime4K_Upscale_UL.hlsl#L19>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[Anime4K_Upscale_UL.hlsl:4](<../../../src/Effects/Anime4K/Anime4K_Upscale_UL.hlsl#L4>)、[Anime4K_Upscale_UL.hlsl:19](<../../../src/Effects/Anime4K/Anime4K_Upscale_UL.hlsl#L19>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### Anime4K Upscale VL
 
@@ -431,7 +431,7 @@
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：中到高。源码声明 8 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[Anime4K_Upscale_VL.hlsl:4](<../../../src/Effects/Anime4K/Anime4K_Upscale_VL.hlsl#L4>)、[Anime4K_Upscale_VL.hlsl:19](<../../../src/Effects/Anime4K/Anime4K_Upscale_VL.hlsl#L19>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[Anime4K_Upscale_VL.hlsl:4](<../../../src/Effects/Anime4K/Anime4K_Upscale_VL.hlsl#L4>)、[Anime4K_Upscale_VL.hlsl:19](<../../../src/Effects/Anime4K/Anime4K_Upscale_VL.hlsl#L19>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ## Bicubic（1）
 
@@ -446,7 +446,7 @@
 - **推荐**：优先尝试。通用且链路职责清楚，便于建立画质/性能基线。 适用条件／尝试建议：按内容类型比较锐度与振铃。
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **成本**：低到中。源码声明 1 个 pass；2 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[Bicubic.hlsl:4](<../../../src/Effects/Bicubic.hlsl#L4>)、[Bicubic.hlsl:31](<../../../src/Effects/Bicubic.hlsl#L31>)、[HdrEffectBoundary.cpp:8](<../../../src/Magpie.Core/HdrEffectBoundary.cpp#L8>)。
+- **源码依据**：[Bicubic.hlsl:4](<../../../src/Effects/Bicubic.hlsl#L4>)、[Bicubic.hlsl:31](<../../../src/Effects/Bicubic.hlsl#L31>)、[HdrEffectBoundary.cpp:8](<../../../src/GMagpie.Core/HdrEffectBoundary.cpp#L8>)。
 
 ## Bilinear（1）
 
@@ -461,7 +461,7 @@
 - **推荐**：优先尝试。通用且链路职责清楚，便于建立画质/性能基线。 适用条件／尝试建议：按内容类型比较锐度与振铃。
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **成本**：低到中。源码声明 1 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[Bilinear.hlsl:1](<../../../src/Effects/Bilinear.hlsl#L1>)、[Bilinear.hlsl:8](<../../../src/Effects/Bilinear.hlsl#L8>)、[HdrEffectBoundary.cpp:8](<../../../src/Magpie.Core/HdrEffectBoundary.cpp#L8>)。
+- **源码依据**：[Bilinear.hlsl:1](<../../../src/Effects/Bilinear.hlsl#L1>)、[Bilinear.hlsl:8](<../../../src/Effects/Bilinear.hlsl#L8>)、[HdrEffectBoundary.cpp:8](<../../../src/GMagpie.Core/HdrEffectBoundary.cpp#L8>)。
 
 ## CAS（2）
 
@@ -476,7 +476,7 @@
 - **推荐**：优先尝试。通用且链路职责清楚，便于建立画质/性能基线。 适用条件／尝试建议：按内容类型比较锐度与振铃。
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **成本**：低到中。源码声明 1 个 pass；1 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[CAS_Scaling.hlsl:3](<../../../src/Effects/CAS/CAS_Scaling.hlsl#L3>)、[CAS_Scaling.hlsl:21](<../../../src/Effects/CAS/CAS_Scaling.hlsl#L21>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[CAS_Scaling.hlsl:3](<../../../src/Effects/CAS/CAS_Scaling.hlsl#L3>)、[CAS_Scaling.hlsl:21](<../../../src/Effects/CAS/CAS_Scaling.hlsl#L21>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### CAS
 
@@ -490,7 +490,7 @@
 - **管线位置**：链尾收尾。 建议放在「放大/超分、降噪」之后。 建议放在「CRT/显示调整」之前。 按最终尺寸补偿柔和感。
 - **条件与取舍**：过强会放大噪声并产生光晕。
 - **成本**：低到中。源码声明 1 个 pass；1 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[CAS.hlsl:3](<../../../src/Effects/CAS/CAS.hlsl#L3>)、[CAS.hlsl:24](<../../../src/Effects/CAS/CAS.hlsl#L24>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[CAS.hlsl:3](<../../../src/Effects/CAS/CAS.hlsl#L3>)、[CAS.hlsl:24](<../../../src/Effects/CAS/CAS.hlsl#L24>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ## CRT（5）
 
@@ -506,7 +506,7 @@
 - **管线位置**：链尾显示。 建议放在「主要画质处理」之后。 风格与显示调整通常针对最终输出观感。
 - **成本**：低到中。源码声明 1 个 pass；17 个可调参数。未进行 GPU 基准测试。
 - **HDR 注意**：CRT 数学按 SDR 显示观感设计，HDR 高光和颜色可能明显改变。 GroupAHdrRoutes 明确以 R8/sRGB SDR 适配运行，FP16 中间纹理不构成原生 HDR 证明。
-- **源码依据**：[CRT_Easymode.hlsl:33](<../../../src/Effects/CRT/CRT_Easymode.hlsl#L33>)、[CRT_Easymode.hlsl:177](<../../../src/Effects/CRT/CRT_Easymode.hlsl#L177>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[CRT_Easymode.hlsl:33](<../../../src/Effects/CRT/CRT_Easymode.hlsl#L33>)、[CRT_Easymode.hlsl:177](<../../../src/Effects/CRT/CRT_Easymode.hlsl#L177>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### CRT Geom
 
@@ -520,7 +520,7 @@
 - **管线位置**：链尾显示。 建议放在「主要画质处理」之后。 风格与显示调整通常针对最终输出观感。
 - **成本**：低到中。源码声明 1 个 pass；15 个可调参数。未进行 GPU 基准测试。
 - **HDR 注意**：CRT 数学按 SDR 显示观感设计，HDR 高光和颜色可能明显改变。 GroupAHdrRoutes 明确以 R8/sRGB SDR 适配运行，FP16 中间纹理不构成原生 HDR 证明。
-- **源码依据**：[CRT_Geom.hlsl:26](<../../../src/Effects/CRT/CRT_Geom.hlsl#L26>)、[CRT_Geom.hlsl:154](<../../../src/Effects/CRT/CRT_Geom.hlsl#L154>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[CRT_Geom.hlsl:26](<../../../src/Effects/CRT/CRT_Geom.hlsl#L26>)、[CRT_Geom.hlsl:154](<../../../src/Effects/CRT/CRT_Geom.hlsl#L154>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### CRT Hyllian
 
@@ -549,7 +549,7 @@
 - **管线位置**：链尾显示。 建议放在「主要画质处理」之后。 风格与显示调整通常针对最终输出观感。
 - **成本**：低到中。源码声明 1 个 pass；12 个可调参数。未进行 GPU 基准测试。
 - **HDR 注意**：CRT 数学按 SDR 显示观感设计，HDR 高光和颜色可能明显改变。 GroupAHdrRoutes 明确以 R8/sRGB SDR 适配运行，FP16 中间纹理不构成原生 HDR 证明。
-- **源码依据**：[CRT_Lottes.hlsl:19](<../../../src/Effects/CRT/CRT_Lottes.hlsl#L19>)、[CRT_Lottes.hlsl:123](<../../../src/Effects/CRT/CRT_Lottes.hlsl#L123>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[CRT_Lottes.hlsl:19](<../../../src/Effects/CRT/CRT_Lottes.hlsl#L19>)、[CRT_Lottes.hlsl:123](<../../../src/Effects/CRT/CRT_Lottes.hlsl#L123>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### GTU v050
 
@@ -563,7 +563,7 @@
 - **管线位置**：链尾显示。 建议放在「主要画质处理」之后。 风格与显示调整通常针对最终输出观感。
 - **成本**：中。源码声明 2 个 pass；8 个可调参数。未进行 GPU 基准测试。
 - **HDR 注意**：CRT 数学按 SDR 显示观感设计，HDR 高光和颜色可能明显改变。 GroupAHdrRoutes 明确以 R8/sRGB SDR 适配运行，FP16 中间纹理不构成原生 HDR 证明。
-- **源码依据**：[GTU_v050.hlsl:11](<../../../src/Effects/CRT/GTU_v050.hlsl#L11>)、[GTU_v050.hlsl:84](<../../../src/Effects/CRT/GTU_v050.hlsl#L84>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[GTU_v050.hlsl:11](<../../../src/Effects/CRT/GTU_v050.hlsl#L11>)、[GTU_v050.hlsl:84](<../../../src/Effects/CRT/GTU_v050.hlsl#L84>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ## CuNNy（20）
 
@@ -579,7 +579,7 @@
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：高。源码声明 18 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[CuNNy-16x16C-NVL-DN.hlsl:17](<../../../src/Effects/CuNNy/CuNNy-16x16C-NVL-DN.hlsl#L17>)、[CuNNy-16x16C-NVL-DN.hlsl:31](<../../../src/Effects/CuNNy/CuNNy-16x16C-NVL-DN.hlsl#L31>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[CuNNy-16x16C-NVL-DN.hlsl:17](<../../../src/Effects/CuNNy/CuNNy-16x16C-NVL-DN.hlsl#L17>)、[CuNNy-16x16C-NVL-DN.hlsl:31](<../../../src/Effects/CuNNy/CuNNy-16x16C-NVL-DN.hlsl#L31>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### CuNNy 16x16C NVL
 
@@ -593,7 +593,7 @@
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：高。源码声明 18 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[CuNNy-16x16C-NVL.hlsl:17](<../../../src/Effects/CuNNy/CuNNy-16x16C-NVL.hlsl#L17>)、[CuNNy-16x16C-NVL.hlsl:31](<../../../src/Effects/CuNNy/CuNNy-16x16C-NVL.hlsl#L31>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[CuNNy-16x16C-NVL.hlsl:17](<../../../src/Effects/CuNNy/CuNNy-16x16C-NVL.hlsl#L17>)、[CuNNy-16x16C-NVL.hlsl:31](<../../../src/Effects/CuNNy/CuNNy-16x16C-NVL.hlsl#L31>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### CuNNy 2x4C NVL DN
 
@@ -607,7 +607,7 @@
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：中。源码声明 4 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[CuNNy-2x4C-NVL-DN.hlsl:17](<../../../src/Effects/CuNNy/CuNNy-2x4C-NVL-DN.hlsl#L17>)、[CuNNy-2x4C-NVL-DN.hlsl:31](<../../../src/Effects/CuNNy/CuNNy-2x4C-NVL-DN.hlsl#L31>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[CuNNy-2x4C-NVL-DN.hlsl:17](<../../../src/Effects/CuNNy/CuNNy-2x4C-NVL-DN.hlsl#L17>)、[CuNNy-2x4C-NVL-DN.hlsl:31](<../../../src/Effects/CuNNy/CuNNy-2x4C-NVL-DN.hlsl#L31>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### CuNNy 2x4C NVL
 
@@ -621,7 +621,7 @@
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：中。源码声明 4 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[CuNNy-2x4C-NVL.hlsl:17](<../../../src/Effects/CuNNy/CuNNy-2x4C-NVL.hlsl#L17>)、[CuNNy-2x4C-NVL.hlsl:31](<../../../src/Effects/CuNNy/CuNNy-2x4C-NVL.hlsl#L31>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[CuNNy-2x4C-NVL.hlsl:17](<../../../src/Effects/CuNNy/CuNNy-2x4C-NVL.hlsl#L17>)、[CuNNy-2x4C-NVL.hlsl:31](<../../../src/Effects/CuNNy/CuNNy-2x4C-NVL.hlsl#L31>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### CuNNy 3x4C NVL DN
 
@@ -635,7 +635,7 @@
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：中到高。源码声明 5 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[CuNNy-3x4C-NVL-DN.hlsl:17](<../../../src/Effects/CuNNy/CuNNy-3x4C-NVL-DN.hlsl#L17>)、[CuNNy-3x4C-NVL-DN.hlsl:31](<../../../src/Effects/CuNNy/CuNNy-3x4C-NVL-DN.hlsl#L31>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[CuNNy-3x4C-NVL-DN.hlsl:17](<../../../src/Effects/CuNNy/CuNNy-3x4C-NVL-DN.hlsl#L17>)、[CuNNy-3x4C-NVL-DN.hlsl:31](<../../../src/Effects/CuNNy/CuNNy-3x4C-NVL-DN.hlsl#L31>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### CuNNy 3x4C NVL
 
@@ -649,7 +649,7 @@
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：中到高。源码声明 5 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[CuNNy-3x4C-NVL.hlsl:17](<../../../src/Effects/CuNNy/CuNNy-3x4C-NVL.hlsl#L17>)、[CuNNy-3x4C-NVL.hlsl:31](<../../../src/Effects/CuNNy/CuNNy-3x4C-NVL.hlsl#L31>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[CuNNy-3x4C-NVL.hlsl:17](<../../../src/Effects/CuNNy/CuNNy-3x4C-NVL.hlsl#L17>)、[CuNNy-3x4C-NVL.hlsl:31](<../../../src/Effects/CuNNy/CuNNy-3x4C-NVL.hlsl#L31>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### CuNNy 4x16C NVL DN
 
@@ -663,7 +663,7 @@
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：中到高。源码声明 6 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[CuNNy-4x16C-NVL-DN.hlsl:17](<../../../src/Effects/CuNNy/CuNNy-4x16C-NVL-DN.hlsl#L17>)、[CuNNy-4x16C-NVL-DN.hlsl:31](<../../../src/Effects/CuNNy/CuNNy-4x16C-NVL-DN.hlsl#L31>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[CuNNy-4x16C-NVL-DN.hlsl:17](<../../../src/Effects/CuNNy/CuNNy-4x16C-NVL-DN.hlsl#L17>)、[CuNNy-4x16C-NVL-DN.hlsl:31](<../../../src/Effects/CuNNy/CuNNy-4x16C-NVL-DN.hlsl#L31>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### CuNNy 4x16C NVL
 
@@ -677,7 +677,7 @@
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：中到高。源码声明 6 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[CuNNy-4x16C-NVL.hlsl:17](<../../../src/Effects/CuNNy/CuNNy-4x16C-NVL.hlsl#L17>)、[CuNNy-4x16C-NVL.hlsl:31](<../../../src/Effects/CuNNy/CuNNy-4x16C-NVL.hlsl#L31>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[CuNNy-4x16C-NVL.hlsl:17](<../../../src/Effects/CuNNy/CuNNy-4x16C-NVL.hlsl#L17>)、[CuNNy-4x16C-NVL.hlsl:31](<../../../src/Effects/CuNNy/CuNNy-4x16C-NVL.hlsl#L31>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### CuNNy 4x4C NVL DN
 
@@ -691,7 +691,7 @@
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：中到高。源码声明 6 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[CuNNy-4x4C-NVL-DN.hlsl:17](<../../../src/Effects/CuNNy/CuNNy-4x4C-NVL-DN.hlsl#L17>)、[CuNNy-4x4C-NVL-DN.hlsl:31](<../../../src/Effects/CuNNy/CuNNy-4x4C-NVL-DN.hlsl#L31>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[CuNNy-4x4C-NVL-DN.hlsl:17](<../../../src/Effects/CuNNy/CuNNy-4x4C-NVL-DN.hlsl#L17>)、[CuNNy-4x4C-NVL-DN.hlsl:31](<../../../src/Effects/CuNNy/CuNNy-4x4C-NVL-DN.hlsl#L31>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### CuNNy 4x4C NVL
 
@@ -705,7 +705,7 @@
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：中到高。源码声明 6 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[CuNNy-4x4C-NVL.hlsl:17](<../../../src/Effects/CuNNy/CuNNy-4x4C-NVL.hlsl#L17>)、[CuNNy-4x4C-NVL.hlsl:31](<../../../src/Effects/CuNNy/CuNNy-4x4C-NVL.hlsl#L31>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[CuNNy-4x4C-NVL.hlsl:17](<../../../src/Effects/CuNNy/CuNNy-4x4C-NVL.hlsl#L17>)、[CuNNy-4x4C-NVL.hlsl:31](<../../../src/Effects/CuNNy/CuNNy-4x4C-NVL.hlsl#L31>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### CuNNy 4x8C NVL DN
 
@@ -719,7 +719,7 @@
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：中到高。源码声明 6 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[CuNNy-4x8C-NVL-DN.hlsl:17](<../../../src/Effects/CuNNy/CuNNy-4x8C-NVL-DN.hlsl#L17>)、[CuNNy-4x8C-NVL-DN.hlsl:31](<../../../src/Effects/CuNNy/CuNNy-4x8C-NVL-DN.hlsl#L31>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[CuNNy-4x8C-NVL-DN.hlsl:17](<../../../src/Effects/CuNNy/CuNNy-4x8C-NVL-DN.hlsl#L17>)、[CuNNy-4x8C-NVL-DN.hlsl:31](<../../../src/Effects/CuNNy/CuNNy-4x8C-NVL-DN.hlsl#L31>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### CuNNy 4x8C NVL
 
@@ -733,7 +733,7 @@
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：中到高。源码声明 6 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[CuNNy-4x8C-NVL.hlsl:17](<../../../src/Effects/CuNNy/CuNNy-4x8C-NVL.hlsl#L17>)、[CuNNy-4x8C-NVL.hlsl:31](<../../../src/Effects/CuNNy/CuNNy-4x8C-NVL.hlsl#L31>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[CuNNy-4x8C-NVL.hlsl:17](<../../../src/Effects/CuNNy/CuNNy-4x8C-NVL.hlsl#L17>)、[CuNNy-4x8C-NVL.hlsl:31](<../../../src/Effects/CuNNy/CuNNy-4x8C-NVL.hlsl#L31>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### CuNNy 6x8C NVL DN
 
@@ -747,7 +747,7 @@
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：中到高。源码声明 8 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[CuNNy-6x8C-NVL-DN.hlsl:17](<../../../src/Effects/CuNNy/CuNNy-6x8C-NVL-DN.hlsl#L17>)、[CuNNy-6x8C-NVL-DN.hlsl:31](<../../../src/Effects/CuNNy/CuNNy-6x8C-NVL-DN.hlsl#L31>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[CuNNy-6x8C-NVL-DN.hlsl:17](<../../../src/Effects/CuNNy/CuNNy-6x8C-NVL-DN.hlsl#L17>)、[CuNNy-6x8C-NVL-DN.hlsl:31](<../../../src/Effects/CuNNy/CuNNy-6x8C-NVL-DN.hlsl#L31>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### CuNNy 6x8C NVL
 
@@ -761,7 +761,7 @@
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：中到高。源码声明 8 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[CuNNy-6x8C-NVL.hlsl:17](<../../../src/Effects/CuNNy/CuNNy-6x8C-NVL.hlsl#L17>)、[CuNNy-6x8C-NVL.hlsl:31](<../../../src/Effects/CuNNy/CuNNy-6x8C-NVL.hlsl#L31>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[CuNNy-6x8C-NVL.hlsl:17](<../../../src/Effects/CuNNy/CuNNy-6x8C-NVL.hlsl#L17>)、[CuNNy-6x8C-NVL.hlsl:31](<../../../src/Effects/CuNNy/CuNNy-6x8C-NVL.hlsl#L31>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### CuNNy 8x16C NVL DN
 
@@ -775,7 +775,7 @@
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：高。源码声明 10 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[CuNNy-8x16C-NVL-DN.hlsl:17](<../../../src/Effects/CuNNy/CuNNy-8x16C-NVL-DN.hlsl#L17>)、[CuNNy-8x16C-NVL-DN.hlsl:31](<../../../src/Effects/CuNNy/CuNNy-8x16C-NVL-DN.hlsl#L31>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[CuNNy-8x16C-NVL-DN.hlsl:17](<../../../src/Effects/CuNNy/CuNNy-8x16C-NVL-DN.hlsl#L17>)、[CuNNy-8x16C-NVL-DN.hlsl:31](<../../../src/Effects/CuNNy/CuNNy-8x16C-NVL-DN.hlsl#L31>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### CuNNy 8x16C NVL
 
@@ -789,7 +789,7 @@
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：高。源码声明 10 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[CuNNy-8x16C-NVL.hlsl:17](<../../../src/Effects/CuNNy/CuNNy-8x16C-NVL.hlsl#L17>)、[CuNNy-8x16C-NVL.hlsl:31](<../../../src/Effects/CuNNy/CuNNy-8x16C-NVL.hlsl#L31>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[CuNNy-8x16C-NVL.hlsl:17](<../../../src/Effects/CuNNy/CuNNy-8x16C-NVL.hlsl#L17>)、[CuNNy-8x16C-NVL.hlsl:31](<../../../src/Effects/CuNNy/CuNNy-8x16C-NVL.hlsl#L31>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### CuNNy 8x4C NVL DN
 
@@ -803,7 +803,7 @@
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：高。源码声明 10 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[CuNNy-8x4C-NVL-DN.hlsl:17](<../../../src/Effects/CuNNy/CuNNy-8x4C-NVL-DN.hlsl#L17>)、[CuNNy-8x4C-NVL-DN.hlsl:31](<../../../src/Effects/CuNNy/CuNNy-8x4C-NVL-DN.hlsl#L31>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[CuNNy-8x4C-NVL-DN.hlsl:17](<../../../src/Effects/CuNNy/CuNNy-8x4C-NVL-DN.hlsl#L17>)、[CuNNy-8x4C-NVL-DN.hlsl:31](<../../../src/Effects/CuNNy/CuNNy-8x4C-NVL-DN.hlsl#L31>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### CuNNy 8x4C NVL
 
@@ -817,7 +817,7 @@
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：高。源码声明 10 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[CuNNy-8x4C-NVL.hlsl:17](<../../../src/Effects/CuNNy/CuNNy-8x4C-NVL.hlsl#L17>)、[CuNNy-8x4C-NVL.hlsl:31](<../../../src/Effects/CuNNy/CuNNy-8x4C-NVL.hlsl#L31>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[CuNNy-8x4C-NVL.hlsl:17](<../../../src/Effects/CuNNy/CuNNy-8x4C-NVL.hlsl#L17>)、[CuNNy-8x4C-NVL.hlsl:31](<../../../src/Effects/CuNNy/CuNNy-8x4C-NVL.hlsl#L31>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### CuNNy 8x8C NVL DN
 
@@ -831,7 +831,7 @@
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：高。源码声明 10 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[CuNNy-8x8C-NVL-DN.hlsl:17](<../../../src/Effects/CuNNy/CuNNy-8x8C-NVL-DN.hlsl#L17>)、[CuNNy-8x8C-NVL-DN.hlsl:31](<../../../src/Effects/CuNNy/CuNNy-8x8C-NVL-DN.hlsl#L31>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[CuNNy-8x8C-NVL-DN.hlsl:17](<../../../src/Effects/CuNNy/CuNNy-8x8C-NVL-DN.hlsl#L17>)、[CuNNy-8x8C-NVL-DN.hlsl:31](<../../../src/Effects/CuNNy/CuNNy-8x8C-NVL-DN.hlsl#L31>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### CuNNy 8x8C NVL
 
@@ -845,7 +845,7 @@
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：高。源码声明 10 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[CuNNy-8x8C-NVL.hlsl:17](<../../../src/Effects/CuNNy/CuNNy-8x8C-NVL.hlsl#L17>)、[CuNNy-8x8C-NVL.hlsl:31](<../../../src/Effects/CuNNy/CuNNy-8x8C-NVL.hlsl#L31>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[CuNNy-8x8C-NVL.hlsl:17](<../../../src/Effects/CuNNy/CuNNy-8x8C-NVL.hlsl#L17>)、[CuNNy-8x8C-NVL.hlsl:31](<../../../src/Effects/CuNNy/CuNNy-8x8C-NVL.hlsl#L31>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ## CuNNy2（9）
 
@@ -861,7 +861,7 @@ CuNNy2 神经网络 2× 放大，优先用于视觉小说与动画，并在速�
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：中到高。源码声明 5 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[CuNNy-3x12-NVL.hlsl:18](<../../../src/Effects/CuNNy2/CuNNy-3x12-NVL.hlsl#L18>)、[CuNNy-3x12-NVL.hlsl:32](<../../../src/Effects/CuNNy2/CuNNy-3x12-NVL.hlsl#L32>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[CuNNy-3x12-NVL.hlsl:18](<../../../src/Effects/CuNNy2/CuNNy-3x12-NVL.hlsl#L18>)、[CuNNy-3x12-NVL.hlsl:32](<../../../src/Effects/CuNNy2/CuNNy-3x12-NVL.hlsl#L32>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### CuNNy 4x12 NVL
 
@@ -875,7 +875,7 @@ CuNNy2 神经网络 2× 放大，优先用于视觉小说与动画，并在速�
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：中到高。源码声明 6 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[CuNNy-4x12-NVL.hlsl:18](<../../../src/Effects/CuNNy2/CuNNy-4x12-NVL.hlsl#L18>)、[CuNNy-4x12-NVL.hlsl:32](<../../../src/Effects/CuNNy2/CuNNy-4x12-NVL.hlsl#L32>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[CuNNy-4x12-NVL.hlsl:18](<../../../src/Effects/CuNNy2/CuNNy-4x12-NVL.hlsl#L18>)、[CuNNy-4x12-NVL.hlsl:32](<../../../src/Effects/CuNNy2/CuNNy-4x12-NVL.hlsl#L32>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### CuNNy 4x16 NVL
 
@@ -889,7 +889,7 @@ CuNNy2 神经网络 2× 放大，优先用于视觉小说与动画，并在速�
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：中到高。源码声明 6 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[CuNNy-4x16-NVL.hlsl:18](<../../../src/Effects/CuNNy2/CuNNy-4x16-NVL.hlsl#L18>)、[CuNNy-4x16-NVL.hlsl:32](<../../../src/Effects/CuNNy2/CuNNy-4x16-NVL.hlsl#L32>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[CuNNy-4x16-NVL.hlsl:18](<../../../src/Effects/CuNNy2/CuNNy-4x16-NVL.hlsl#L18>)、[CuNNy-4x16-NVL.hlsl:32](<../../../src/Effects/CuNNy2/CuNNy-4x16-NVL.hlsl#L32>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### CuNNy 4x24 NVL
 
@@ -903,7 +903,7 @@ CuNNy2 神经网络 2× 放大，优先用于视觉小说与动画，并在速�
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：中到高。源码声明 6 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[CuNNy-4x24-NVL.hlsl:18](<../../../src/Effects/CuNNy2/CuNNy-4x24-NVL.hlsl#L18>)、[CuNNy-4x24-NVL.hlsl:32](<../../../src/Effects/CuNNy2/CuNNy-4x24-NVL.hlsl#L32>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[CuNNy-4x24-NVL.hlsl:18](<../../../src/Effects/CuNNy2/CuNNy-4x24-NVL.hlsl#L18>)、[CuNNy-4x24-NVL.hlsl:32](<../../../src/Effects/CuNNy2/CuNNy-4x24-NVL.hlsl#L32>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### CuNNy 4x32 NVL
 
@@ -917,7 +917,7 @@ CuNNy2 神经网络 2× 放大，优先用于视觉小说与动画，并在速�
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：中到高。源码声明 6 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[CuNNy-4x32-NVL.hlsl:18](<../../../src/Effects/CuNNy2/CuNNy-4x32-NVL.hlsl#L18>)、[CuNNy-4x32-NVL.hlsl:32](<../../../src/Effects/CuNNy2/CuNNy-4x32-NVL.hlsl#L32>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[CuNNy-4x32-NVL.hlsl:18](<../../../src/Effects/CuNNy2/CuNNy-4x32-NVL.hlsl#L18>)、[CuNNy-4x32-NVL.hlsl:32](<../../../src/Effects/CuNNy2/CuNNy-4x32-NVL.hlsl#L32>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### CuNNy 8x32 NVL
 
@@ -931,7 +931,7 @@ CuNNy2 神经网络 2× 放大，优先用于视觉小说与动画，并在速�
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：高。源码声明 10 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[CuNNy-8x32-NVL.hlsl:18](<../../../src/Effects/CuNNy2/CuNNy-8x32-NVL.hlsl#L18>)、[CuNNy-8x32-NVL.hlsl:32](<../../../src/Effects/CuNNy2/CuNNy-8x32-NVL.hlsl#L32>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[CuNNy-8x32-NVL.hlsl:18](<../../../src/Effects/CuNNy2/CuNNy-8x32-NVL.hlsl#L18>)、[CuNNy-8x32-NVL.hlsl:32](<../../../src/Effects/CuNNy2/CuNNy-8x32-NVL.hlsl#L32>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### CuNNy fast NVL
 
@@ -945,7 +945,7 @@ CuNNy2 神经网络 2× 放大，优先用于视觉小说与动画，并在速�
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：中。源码声明 4 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[CuNNy-fast-NVL.hlsl:18](<../../../src/Effects/CuNNy2/CuNNy-fast-NVL.hlsl#L18>)、[CuNNy-fast-NVL.hlsl:32](<../../../src/Effects/CuNNy2/CuNNy-fast-NVL.hlsl#L32>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[CuNNy-fast-NVL.hlsl:18](<../../../src/Effects/CuNNy2/CuNNy-fast-NVL.hlsl#L18>)、[CuNNy-fast-NVL.hlsl:32](<../../../src/Effects/CuNNy2/CuNNy-fast-NVL.hlsl#L32>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### CuNNy faster NVL
 
@@ -959,7 +959,7 @@ CuNNy2 神经网络 2× 放大，优先用于视觉小说与动画，并在速�
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：中。源码声明 4 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[CuNNy-faster-NVL.hlsl:18](<../../../src/Effects/CuNNy2/CuNNy-faster-NVL.hlsl#L18>)、[CuNNy-faster-NVL.hlsl:32](<../../../src/Effects/CuNNy2/CuNNy-faster-NVL.hlsl#L32>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[CuNNy-faster-NVL.hlsl:18](<../../../src/Effects/CuNNy2/CuNNy-faster-NVL.hlsl#L18>)、[CuNNy-faster-NVL.hlsl:32](<../../../src/Effects/CuNNy2/CuNNy-faster-NVL.hlsl#L32>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### CuNNy veryfast NVL
 
@@ -973,7 +973,7 @@ CuNNy2 神经网络 2× 放大，优先用于视觉小说与动画，并在速�
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：中。源码声明 4 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[CuNNy-veryfast-NVL.hlsl:18](<../../../src/Effects/CuNNy2/CuNNy-veryfast-NVL.hlsl#L18>)、[CuNNy-veryfast-NVL.hlsl:32](<../../../src/Effects/CuNNy2/CuNNy-veryfast-NVL.hlsl#L32>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[CuNNy-veryfast-NVL.hlsl:18](<../../../src/Effects/CuNNy2/CuNNy-veryfast-NVL.hlsl#L18>)、[CuNNy-veryfast-NVL.hlsl:32](<../../../src/Effects/CuNNy2/CuNNy-veryfast-NVL.hlsl#L32>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ## Deband（1）
 
@@ -989,7 +989,7 @@ CuNNy2 神经网络 2× 放大，优先用于视觉小说与动画，并在速�
 - **管线位置**：放大前。 建议放在「放大/超分、锐化」之前。 先清理输入可减少后续放大噪声。
 - **条件与取舍**：强度过高会损失纹理。
 - **成本**：低到中。源码声明 1 个 pass；4 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[Deband.hlsl:4](<../../../src/Effects/Deband.hlsl#L4>)、[Deband.hlsl:58](<../../../src/Effects/Deband.hlsl#L58>)、[HdrEffectBoundary.cpp:8](<../../../src/Magpie.Core/HdrEffectBoundary.cpp#L8>)。
+- **源码依据**：[Deband.hlsl:4](<../../../src/Effects/Deband.hlsl#L4>)、[Deband.hlsl:58](<../../../src/Effects/Deband.hlsl#L58>)、[HdrEffectBoundary.cpp:8](<../../../src/GMagpie.Core/HdrEffectBoundary.cpp#L8>)。
 
 ## DLSS（1）
 
@@ -1005,7 +1005,7 @@ CuNNy2 神经网络 2× 放大，优先用于视觉小说与动画，并在速�
 - **管线位置**：主要缩放步骤。在必要的降噪／修复之后，在按需添加的抗锯齿、最终锐化／显示风格之前。先完成目标尺寸重建，再按实际画面需要添加边缘平滑、锐化和显示风格。
 - **条件与取舍**：输出每一轴至少等于输入尺寸，由效果组的尺寸设置决定；深度使用全零资源，jitter=(0,0)；运动向量可选择估算；捕获式重建的细节和运动表现受输入条件限制；受支持的 NVIDIA GPU/驱动；包含对应 NGX 功能的构建与运行库。
 - **成本**：硬件/运行时相关。实际成本来自原生 SDK 调用、资源传输与同步；HLSL 占位 pass 数无法代表这些开销。本轮未进行 GPU 基准测试。
-- **源码依据**：[DLSS_SR.hlsl:3](<../../../src/Effects/DLSS/DLSS_SR.hlsl#L3>)、[DLSS_SR.hlsl:35](<../../../src/Effects/DLSS/DLSS_SR.hlsl#L35>)、[NativeEffectBackendFactory.cpp:113](<../../../src/Magpie.Core/NativeEffectBackendFactory.cpp#L113>)、[DLSSSRUpscaler.cpp:138](<../../../src/Magpie.Core/DLSSSRUpscaler.cpp#L138>)、[DLSSSRUpscaler.cpp:202](<../../../src/Magpie.Core/DLSSSRUpscaler.cpp#L202>)、[DLSSSRUpscaler.cpp:267](<../../../src/Magpie.Core/DLSSSRUpscaler.cpp#L267>)、[20260908-effect-picker-naming-compatibility.md:7](<../../../docs/experimental/reviews/20260908-effect-picker-naming-compatibility.md#L7>)。
+- **源码依据**：[DLSS_SR.hlsl:3](<../../../src/Effects/DLSS/DLSS_SR.hlsl#L3>)、[DLSS_SR.hlsl:35](<../../../src/Effects/DLSS/DLSS_SR.hlsl#L35>)、[NativeEffectBackendFactory.cpp:113](<../../../src/GMagpie.Core/NativeEffectBackendFactory.cpp#L113>)、[DLSSSRUpscaler.cpp:138](<../../../src/GMagpie.Core/DLSSSRUpscaler.cpp#L138>)、[DLSSSRUpscaler.cpp:202](<../../../src/GMagpie.Core/DLSSSRUpscaler.cpp#L202>)、[DLSSSRUpscaler.cpp:267](<../../../src/GMagpie.Core/DLSSSRUpscaler.cpp#L267>)、[20260908-effect-picker-naming-compatibility.md:7](<../../../docs/experimental/reviews/20260908-effect-picker-naming-compatibility.md#L7>)。
 
 ## DLSSFG（1）
 
@@ -1022,7 +1022,7 @@ CuNNy2 神经网络 2× 放大，优先用于视觉小说与动画，并在速�
 - **条件与取舍**：同一效果组只能有一个补帧效果；identity marker 的列表位置不等于原生后端执行位置；受支持的 NVIDIA GPU/驱动；包含对应 NGX 功能的构建与运行库。
 - **成本**：硬件/运行时相关。实际成本来自原生 SDK 调用、资源传输与同步；HLSL 占位 pass 数无法代表这些开销。本轮未进行 GPU 基准测试。
 - **HDR 注意**：DLSS 补帧的 HDR backbuffer/UI 色彩协议依赖运行时，尚无本机画面验证。 EffectProtocolCatalogC 记录 FP16 终端候选，但 defaultForHdr=false 且证据为本地/社区实验级。
-- **源码依据**：[DLSS_FrameGeneration.hlsl:4](<../../../src/Effects/DLSSFG/DLSS_FrameGeneration.hlsl#L4>)、[DLSS_FrameGeneration.hlsl:33](<../../../src/Effects/DLSSFG/DLSS_FrameGeneration.hlsl#L33>)、[Renderer.cpp:118](<../../../src/Magpie.Core/Renderer.cpp#L118>)、[Renderer.cpp:3171](<../../../src/Magpie.Core/Renderer.cpp#L3171>)。
+- **源码依据**：[DLSS_FrameGeneration.hlsl:4](<../../../src/Effects/DLSSFG/DLSS_FrameGeneration.hlsl#L4>)、[DLSS_FrameGeneration.hlsl:33](<../../../src/Effects/DLSSFG/DLSS_FrameGeneration.hlsl#L33>)、[Renderer.cpp:118](<../../../src/GMagpie.Core/Renderer.cpp#L118>)、[Renderer.cpp:3171](<../../../src/GMagpie.Core/Renderer.cpp#L3171>)。
 
 ## DLSSNR（1）
 
@@ -1039,7 +1039,7 @@ CuNNy2 神经网络 2× 放大，优先用于视觉小说与动画，并在速�
 - **条件与取舍**：运行时由原生后端替换占位 pass；初始化失败可能继续使用直通占位；NVIDIA 驱动 615 及以上；RTX 50 系列原生支持（按用户提供的本项目兼容口径）；RTX 40／30／20 系列可能需要手动替换兼容 DLL，替换后仍需确认实际功能初始化结果；包含对应 NGX 功能的构建与运行库。
 - **成本**：硬件/运行时相关。实际成本来自原生 SDK 调用、资源传输与同步；HLSL 占位 pass 数无法代表这些开销。本轮未进行 GPU 基准测试。
 - **HDR 注意**：HDR 路由取决于实验开关与归一化倍率；请确认原生后端实际启用并检查颜色。 GroupBHdrRoutes 为默认 R8 SDR 与实验性有界 FP16 分别建模。
-- **源码依据**：[DLSSNR_AI_Filter.hlsl:4](<../../../src/Effects/DLSSNR/DLSSNR_AI_Filter.hlsl#L4>)、[DLSSNR_AI_Filter.hlsl:169](<../../../src/Effects/DLSSNR/DLSSNR_AI_Filter.hlsl#L169>)、[NativeEffectBackendFactory.cpp:93](<../../../src/Magpie.Core/NativeEffectBackendFactory.cpp#L93>)、[GroupBHdrRoutes.cpp:56](<../../../src/Magpie.Core/GroupBHdrRoutes.cpp#L56>)、[20260908-effect-picker-naming-compatibility.md:7](<../../../docs/experimental/reviews/20260908-effect-picker-naming-compatibility.md#L7>)。
+- **源码依据**：[DLSSNR_AI_Filter.hlsl:4](<../../../src/Effects/DLSSNR/DLSSNR_AI_Filter.hlsl#L4>)、[DLSSNR_AI_Filter.hlsl:169](<../../../src/Effects/DLSSNR/DLSSNR_AI_Filter.hlsl#L169>)、[NativeEffectBackendFactory.cpp:93](<../../../src/GMagpie.Core/NativeEffectBackendFactory.cpp#L93>)、[GroupBHdrRoutes.cpp:56](<../../../src/GMagpie.Core/GroupBHdrRoutes.cpp#L56>)、[20260908-effect-picker-naming-compatibility.md:7](<../../../docs/experimental/reviews/20260908-effect-picker-naming-compatibility.md#L7>)。
 
 ## Frame Guidance Diagnostics（2）
 
@@ -1056,7 +1056,7 @@ CuNNy2 神经网络 2× 放大，优先用于视觉小说与动画，并在速�
 - **条件与取舍**：输出为可视化，不应继续作为正常画面。
 - **成本**：低到中。源码声明 1 个 pass；0 个可调参数。未进行 GPU 基准测试。
 - **HDR 注意**：这是诊断色图，不代表 HDR 画面输出。 诊断后端生成运动或置信度可视化。
-- **源码依据**：[FrameGuidance_Confidence.hlsl:1](<../../../src/Effects/Diagnostics/FrameGuidance_Confidence.hlsl#L1>)、[FrameGuidance_Confidence.hlsl:10](<../../../src/Effects/Diagnostics/FrameGuidance_Confidence.hlsl#L10>)、[HdrEffectBoundary.cpp:8](<../../../src/Magpie.Core/HdrEffectBoundary.cpp#L8>)。
+- **源码依据**：[FrameGuidance_Confidence.hlsl:1](<../../../src/Effects/Diagnostics/FrameGuidance_Confidence.hlsl#L1>)、[FrameGuidance_Confidence.hlsl:10](<../../../src/Effects/Diagnostics/FrameGuidance_Confidence.hlsl#L10>)、[HdrEffectBoundary.cpp:8](<../../../src/GMagpie.Core/HdrEffectBoundary.cpp#L8>)。
 
 ### FrameGuidance Motion
 
@@ -1071,7 +1071,7 @@ CuNNy2 神经网络 2× 放大，优先用于视觉小说与动画，并在速�
 - **条件与取舍**：输出为可视化，不应继续作为正常画面。
 - **成本**：低到中。源码声明 1 个 pass；1 个可调参数。未进行 GPU 基准测试。
 - **HDR 注意**：这是诊断色图，不代表 HDR 画面输出。 诊断后端生成运动或置信度可视化。
-- **源码依据**：[FrameGuidance_Motion.hlsl:1](<../../../src/Effects/Diagnostics/FrameGuidance_Motion.hlsl#L1>)、[FrameGuidance_Motion.hlsl:18](<../../../src/Effects/Diagnostics/FrameGuidance_Motion.hlsl#L18>)、[HdrEffectBoundary.cpp:8](<../../../src/Magpie.Core/HdrEffectBoundary.cpp#L8>)。
+- **源码依据**：[FrameGuidance_Motion.hlsl:1](<../../../src/Effects/Diagnostics/FrameGuidance_Motion.hlsl#L1>)、[FrameGuidance_Motion.hlsl:18](<../../../src/Effects/Diagnostics/FrameGuidance_Motion.hlsl#L18>)、[HdrEffectBoundary.cpp:8](<../../../src/GMagpie.Core/HdrEffectBoundary.cpp#L8>)。
 
 ## FrameRate_Filter（1）
 
@@ -1087,7 +1087,7 @@ CuNNy2 神经网络 2× 放大，优先用于视觉小说与动画，并在速�
 - **管线位置**：全局帧率调度。 这是调度标记，不是按列表位置执行的画面处理。
 - **条件与取舍**：Renderer 扫描全链，列表顺序不改变限速作用域；多项同时存在时采用最低有效目标帧率。
 - **成本**：低到中。源码声明 1 个 pass；2 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[FrameRate_Filter.hlsl:4](<../../../src/Effects/FrameRate_Filter.hlsl#L4>)、[FrameRate_Filter.hlsl:29](<../../../src/Effects/FrameRate_Filter.hlsl#L29>)、[Renderer.cpp:2820](<../../../src/Magpie.Core/Renderer.cpp#L2820>)。
+- **源码依据**：[FrameRate_Filter.hlsl:4](<../../../src/Effects/FrameRate_Filter.hlsl#L4>)、[FrameRate_Filter.hlsl:29](<../../../src/Effects/FrameRate_Filter.hlsl#L29>)、[Renderer.cpp:2820](<../../../src/GMagpie.Core/Renderer.cpp#L2820>)。
 
 ## FSR（2）
 
@@ -1102,7 +1102,7 @@ CuNNy2 神经网络 2× 放大，优先用于视觉小说与动画，并在速�
 - **推荐**：优先尝试。通用且链路职责清楚，便于建立画质/性能基线。 适用条件／尝试建议：按内容类型比较锐度与振铃。
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **成本**：低到中。源码声明 1 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[FSR_EASU.hlsl:4](<../../../src/Effects/FSR/FSR_EASU.hlsl#L4>)、[FSR_EASU.hlsl:14](<../../../src/Effects/FSR/FSR_EASU.hlsl#L14>)、[HdrEffectBoundary.cpp:8](<../../../src/Magpie.Core/HdrEffectBoundary.cpp#L8>)。
+- **源码依据**：[FSR_EASU.hlsl:4](<../../../src/Effects/FSR/FSR_EASU.hlsl#L4>)、[FSR_EASU.hlsl:14](<../../../src/Effects/FSR/FSR_EASU.hlsl#L14>)、[HdrEffectBoundary.cpp:8](<../../../src/GMagpie.Core/HdrEffectBoundary.cpp#L8>)。
 
 ### FSR RCAS
 
@@ -1116,7 +1116,7 @@ CuNNy2 神经网络 2× 放大，优先用于视觉小说与动画，并在速�
 - **管线位置**：链尾收尾。 建议放在「放大/超分、降噪」之后。 建议放在「CRT/显示调整」之前。 按最终尺寸补偿柔和感。
 - **条件与取舍**：过强会放大噪声并产生光晕。
 - **成本**：低到中。源码声明 1 个 pass；1 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[FSR_RCAS.hlsl:4](<../../../src/Effects/FSR/FSR_RCAS.hlsl#L4>)、[FSR_RCAS.hlsl:24](<../../../src/Effects/FSR/FSR_RCAS.hlsl#L24>)、[HdrEffectBoundary.cpp:8](<../../../src/Magpie.Core/HdrEffectBoundary.cpp#L8>)。
+- **源码依据**：[FSR_RCAS.hlsl:4](<../../../src/Effects/FSR/FSR_RCAS.hlsl#L4>)、[FSR_RCAS.hlsl:24](<../../../src/Effects/FSR/FSR_RCAS.hlsl#L24>)、[HdrEffectBoundary.cpp:8](<../../../src/GMagpie.Core/HdrEffectBoundary.cpp#L8>)。
 
 ## FSR2（1）
 
@@ -1132,7 +1132,7 @@ CuNNy2 神经网络 2× 放大，优先用于视觉小说与动画，并在速�
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：只用于放大；外部捕获辅助量不等同游戏内集成；仅支持放大，不声明 3× 上限；包含 FSR2 后端的构建与运行库；只用于放大；当前代码未声明 3× 上限。
 - **成本**：硬件/运行时相关。实际成本来自原生 SDK 调用、资源传输与同步；HLSL 占位 pass 数无法代表这些开销。本轮未进行 GPU 基准测试。
-- **源码依据**：[FSR2_SR.hlsl:3](<../../../src/Effects/FSR2/FSR2_SR.hlsl#L3>)、[FSR2_SR.hlsl:35](<../../../src/Effects/FSR2/FSR2_SR.hlsl#L35>)、[NativeEffectBackendFactory.cpp:113](<../../../src/Magpie.Core/NativeEffectBackendFactory.cpp#L113>)。
+- **源码依据**：[FSR2_SR.hlsl:3](<../../../src/Effects/FSR2/FSR2_SR.hlsl#L3>)、[FSR2_SR.hlsl:35](<../../../src/Effects/FSR2/FSR2_SR.hlsl#L35>)、[NativeEffectBackendFactory.cpp:113](<../../../src/GMagpie.Core/NativeEffectBackendFactory.cpp#L113>)。
 
 ## FSR3（1）
 
@@ -1148,7 +1148,7 @@ CuNNy2 神经网络 2× 放大，优先用于视觉小说与动画，并在速�
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：只用于放大；外部捕获辅助量不等同游戏内集成；每轴放大倍率限于 1× 至 3×；包含对应 FidelityFX 后端的构建与运行库；满足运行时 GPU 能力检查；每轴放大倍率 1× 至 3×。
 - **成本**：硬件/运行时相关。实际成本来自原生 SDK 调用、资源传输与同步；HLSL 占位 pass 数无法代表这些开销。本轮未进行 GPU 基准测试。
-- **源码依据**：[FSR3_SR.hlsl:3](<../../../src/Effects/FSR3/FSR3_SR.hlsl#L3>)、[FSR3_SR.hlsl:35](<../../../src/Effects/FSR3/FSR3_SR.hlsl#L35>)、[NativeEffectBackendFactory.cpp:113](<../../../src/Magpie.Core/NativeEffectBackendFactory.cpp#L113>)、[FSR3Upscaler.cpp:287](<../../../src/Magpie.Core/FSR3Upscaler.cpp#L287>)。
+- **源码依据**：[FSR3_SR.hlsl:3](<../../../src/Effects/FSR3/FSR3_SR.hlsl#L3>)、[FSR3_SR.hlsl:35](<../../../src/Effects/FSR3/FSR3_SR.hlsl#L35>)、[NativeEffectBackendFactory.cpp:113](<../../../src/GMagpie.Core/NativeEffectBackendFactory.cpp#L113>)、[FSR3Upscaler.cpp:287](<../../../src/GMagpie.Core/FSR3Upscaler.cpp#L287>)。
 
 ## FSR4（1）
 
@@ -1164,7 +1164,7 @@ CuNNy2 神经网络 2× 放大，优先用于视觉小说与动画，并在速�
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：只用于放大；外部捕获辅助量不等同游戏内集成；每轴放大倍率限于 1× 至 3×；包含对应 FidelityFX 后端的构建与运行库；满足运行时 GPU 能力检查；每轴放大倍率 1× 至 3×。
 - **成本**：硬件/运行时相关。实际成本来自原生 SDK 调用、资源传输与同步；HLSL 占位 pass 数无法代表这些开销。本轮未进行 GPU 基准测试。
-- **源码依据**：[FSR4_SR.hlsl:3](<../../../src/Effects/FSR4/FSR4_SR.hlsl#L3>)、[FSR4_SR.hlsl:35](<../../../src/Effects/FSR4/FSR4_SR.hlsl#L35>)、[NativeEffectBackendFactory.cpp:113](<../../../src/Magpie.Core/NativeEffectBackendFactory.cpp#L113>)、[FSR3Upscaler.cpp:287](<../../../src/Magpie.Core/FSR3Upscaler.cpp#L287>)。
+- **源码依据**：[FSR4_SR.hlsl:3](<../../../src/Effects/FSR4/FSR4_SR.hlsl#L3>)、[FSR4_SR.hlsl:35](<../../../src/Effects/FSR4/FSR4_SR.hlsl#L35>)、[NativeEffectBackendFactory.cpp:113](<../../../src/GMagpie.Core/NativeEffectBackendFactory.cpp#L113>)、[FSR3Upscaler.cpp:287](<../../../src/GMagpie.Core/FSR3Upscaler.cpp#L287>)。
 
 ## FSRCNNX（2）
 
@@ -1180,7 +1180,7 @@ FSRCNNX 神经网络固定 2× 放大，针对线稿/动画。 优先在线条�
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：中到高。源码声明 6 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[FSRCNNX_LineArt.hlsl:4](<../../../src/Effects/FSRCNNX/FSRCNNX_LineArt.hlsl#L4>)、[FSRCNNX_LineArt.hlsl:18](<../../../src/Effects/FSRCNNX/FSRCNNX_LineArt.hlsl#L18>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[FSRCNNX_LineArt.hlsl:4](<../../../src/Effects/FSRCNNX/FSRCNNX_LineArt.hlsl#L4>)、[FSRCNNX_LineArt.hlsl:18](<../../../src/Effects/FSRCNNX/FSRCNNX_LineArt.hlsl#L18>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### FSRCNNX
 
@@ -1194,7 +1194,7 @@ FSRCNNX 神经网络固定 2× 放大。 通用模型可用于一般视频与图
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：中到高。源码声明 6 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[FSRCNNX.hlsl:5](<../../../src/Effects/FSRCNNX/FSRCNNX.hlsl#L5>)、[FSRCNNX.hlsl:19](<../../../src/Effects/FSRCNNX/FSRCNNX.hlsl#L19>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[FSRCNNX.hlsl:5](<../../../src/Effects/FSRCNNX/FSRCNNX.hlsl#L5>)、[FSRCNNX.hlsl:19](<../../../src/Effects/FSRCNNX/FSRCNNX.hlsl#L19>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ## FXAA（3）
 
@@ -1209,7 +1209,7 @@ FSRCNNX 神经网络固定 2× 放大。 通用模型可用于一般视频与图
 - **推荐**：特定场景推荐。有明确用途，但结果依赖素材和参数。 适用条件／尝试建议：从默认值开始并查看副作用。
 - **管线位置**：放大后、锐化前。 建议放在「主要缩放」之后。 建议放在「锐化」之前。 在目标分辨率上平滑最终几何边缘。
 - **成本**：低到中。源码声明 1 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[FXAA_High.hlsl:3](<../../../src/Effects/FXAA/FXAA_High.hlsl#L3>)、[FXAA_High.hlsl:14](<../../../src/Effects/FXAA/FXAA_High.hlsl#L14>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[FXAA_High.hlsl:3](<../../../src/Effects/FXAA/FXAA_High.hlsl#L3>)、[FXAA_High.hlsl:14](<../../../src/Effects/FXAA/FXAA_High.hlsl#L14>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### FXAA Medium
 
@@ -1222,7 +1222,7 @@ FSRCNNX 神经网络固定 2× 放大。 通用模型可用于一般视频与图
 - **推荐**：特定场景推荐。有明确用途，但结果依赖素材和参数。 适用条件／尝试建议：从默认值开始并查看副作用。
 - **管线位置**：放大后、锐化前。 建议放在「主要缩放」之后。 建议放在「锐化」之前。 在目标分辨率上平滑最终几何边缘。
 - **成本**：低到中。源码声明 1 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[FXAA_Medium.hlsl:3](<../../../src/Effects/FXAA/FXAA_Medium.hlsl#L3>)、[FXAA_Medium.hlsl:14](<../../../src/Effects/FXAA/FXAA_Medium.hlsl#L14>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[FXAA_Medium.hlsl:3](<../../../src/Effects/FXAA/FXAA_Medium.hlsl#L3>)、[FXAA_Medium.hlsl:14](<../../../src/Effects/FXAA/FXAA_Medium.hlsl#L14>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ### FXAA Ultra
 
@@ -1235,7 +1235,7 @@ FSRCNNX 神经网络固定 2× 放大。 通用模型可用于一般视频与图
 - **推荐**：特定场景推荐。有明确用途，但结果依赖素材和参数。 适用条件／尝试建议：从默认值开始并查看副作用。
 - **管线位置**：放大后、锐化前。 建议放在「主要缩放」之后。 建议放在「锐化」之前。 在目标分辨率上平滑最终几何边缘。
 - **成本**：低到中。源码声明 1 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[FXAA_Ultra.hlsl:3](<../../../src/Effects/FXAA/FXAA_Ultra.hlsl#L3>)、[FXAA_Ultra.hlsl:14](<../../../src/Effects/FXAA/FXAA_Ultra.hlsl#L14>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[FXAA_Ultra.hlsl:3](<../../../src/Effects/FXAA/FXAA_Ultra.hlsl#L3>)、[FXAA_Ultra.hlsl:14](<../../../src/Effects/FXAA/FXAA_Ultra.hlsl#L14>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ## ImageAdjustment（1）
 
@@ -1250,7 +1250,7 @@ FSRCNNX 神经网络固定 2× 放大。 通用模型可用于一般视频与图
 - **推荐**：特定场景推荐。适合特定素材、风格或实验场景。 适用条件／尝试建议：先在代表性画面比较副作用。
 - **管线位置**：链尾显示。 建议放在「主要画质处理」之后。 风格与显示调整通常针对最终输出观感。
 - **成本**：低到中。源码声明 1 个 pass；10 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[ImageAdjustment.hlsl:3](<../../../src/Effects/ImageAdjustment.hlsl#L3>)、[ImageAdjustment.hlsl:103](<../../../src/Effects/ImageAdjustment.hlsl#L103>)、[HdrEffectBoundary.cpp:8](<../../../src/Magpie.Core/HdrEffectBoundary.cpp#L8>)。
+- **源码依据**：[ImageAdjustment.hlsl:3](<../../../src/Effects/ImageAdjustment.hlsl#L3>)、[ImageAdjustment.hlsl:103](<../../../src/Effects/ImageAdjustment.hlsl#L103>)、[HdrEffectBoundary.cpp:8](<../../../src/GMagpie.Core/HdrEffectBoundary.cpp#L8>)。
 
 ## Jinc（1）
 
@@ -1265,7 +1265,7 @@ FSRCNNX 神经网络固定 2× 放大。 通用模型可用于一般视频与图
 - **推荐**：优先尝试。通用且链路职责清楚，便于建立画质/性能基线。 适用条件／尝试建议：按内容类型比较锐度与振铃。
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **成本**：低到中。源码声明 1 个 pass；3 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[Jinc.hlsl:12](<../../../src/Effects/Jinc.hlsl#L12>)、[Jinc.hlsl:47](<../../../src/Effects/Jinc.hlsl#L47>)、[HdrEffectBoundary.cpp:8](<../../../src/Magpie.Core/HdrEffectBoundary.cpp#L8>)。
+- **源码依据**：[Jinc.hlsl:12](<../../../src/Effects/Jinc.hlsl#L12>)、[Jinc.hlsl:47](<../../../src/Effects/Jinc.hlsl#L47>)、[HdrEffectBoundary.cpp:8](<../../../src/GMagpie.Core/HdrEffectBoundary.cpp#L8>)。
 
 ## k7_modernAnime_FHD_x2（1）
 
@@ -1280,7 +1280,7 @@ FSRCNNX 神经网络固定 2× 放大。 通用模型可用于一般视频与图
 - **推荐**：进阶／实验。多通道或较大网络模型，适合在有性能余量时比较。 适用条件／尝试建议：按目标分辨率检查性能；不要仅按名称推断画质。
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **成本**：中到高。源码声明 8 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[k7_modernAnime_FHD_x2.hlsl:4](<../../../src/Effects/k7_modernAnime_FHD_x2.hlsl#L4>)、[k7_modernAnime_FHD_x2.hlsl:16](<../../../src/Effects/k7_modernAnime_FHD_x2.hlsl#L16>)、[HdrEffectBoundary.cpp:8](<../../../src/Magpie.Core/HdrEffectBoundary.cpp#L8>)。
+- **源码依据**：[k7_modernAnime_FHD_x2.hlsl:4](<../../../src/Effects/k7_modernAnime_FHD_x2.hlsl#L4>)、[k7_modernAnime_FHD_x2.hlsl:16](<../../../src/Effects/k7_modernAnime_FHD_x2.hlsl#L16>)、[HdrEffectBoundary.cpp:8](<../../../src/GMagpie.Core/HdrEffectBoundary.cpp#L8>)。
 
 ## Lanczos（1）
 
@@ -1295,7 +1295,7 @@ FSRCNNX 神经网络固定 2× 放大。 通用模型可用于一般视频与图
 - **推荐**：优先尝试。通用且链路职责清楚，便于建立画质/性能基线。 适用条件／尝试建议：按内容类型比较锐度与振铃。
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **成本**：低到中。源码声明 1 个 pass；1 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[Lanczos.hlsl:4](<../../../src/Effects/Lanczos.hlsl#L4>)、[Lanczos.hlsl:20](<../../../src/Effects/Lanczos.hlsl#L20>)、[HdrEffectBoundary.cpp:8](<../../../src/Magpie.Core/HdrEffectBoundary.cpp#L8>)。
+- **源码依据**：[Lanczos.hlsl:4](<../../../src/Effects/Lanczos.hlsl#L4>)、[Lanczos.hlsl:20](<../../../src/Effects/Lanczos.hlsl#L20>)、[HdrEffectBoundary.cpp:8](<../../../src/GMagpie.Core/HdrEffectBoundary.cpp#L8>)。
 
 ## MLAA（1）
 
@@ -1310,7 +1310,7 @@ FSRCNNX 神经网络固定 2× 放大。 通用模型可用于一般视频与图
 - **推荐**：特定场景推荐。有明确用途，但结果依赖素材和参数。 适用条件／尝试建议：从默认值开始并查看副作用。
 - **管线位置**：放大后、锐化前。 建议放在「主要缩放」之后。 建议放在「锐化」之前。 在目标分辨率上平滑最终几何边缘。
 - **成本**：中。源码声明 3 个 pass；2 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[MLAA.hlsl:25](<../../../src/Effects/MLAA/MLAA.hlsl#L25>)、[MLAA.hlsl:51](<../../../src/Effects/MLAA/MLAA.hlsl#L51>)、[GroupAHdrRoutes.cpp:48](<../../../src/Magpie.Core/GroupAHdrRoutes.cpp#L48>)。
+- **源码依据**：[MLAA.hlsl:25](<../../../src/Effects/MLAA/MLAA.hlsl#L25>)、[MLAA.hlsl:51](<../../../src/Effects/MLAA/MLAA.hlsl#L51>)、[GroupAHdrRoutes.cpp:48](<../../../src/GMagpie.Core/GroupAHdrRoutes.cpp#L48>)。
 
 ## MMPX（1）
 
@@ -1326,7 +1326,7 @@ MMPX 固定 2× 像素画放大，保留像素块并修整局部斜线。 适合
 - **管线位置**：主要像素画缩放步骤。 建议放在「按需添加的 CRT 风格／显示调整」之前。 先观察像素画缩放本身的结果，保留像素边界，再决定是否添加风格处理。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：低到中。源码声明 1 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[MMPX.hlsl:4](<../../../src/Effects/Pixel Art/MMPX.hlsl#L4>)、[MMPX.hlsl:14](<../../../src/Effects/Pixel Art/MMPX.hlsl#L14>)、[EffectProtocolCatalogC.h:70](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L70>)。
+- **源码依据**：[MMPX.hlsl:4](<../../../src/Effects/Pixel Art/MMPX.hlsl#L4>)、[MMPX.hlsl:14](<../../../src/Effects/Pixel Art/MMPX.hlsl#L14>)、[EffectProtocolCatalogC.h:70](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L70>)。
 
 ## Nearest（1）
 
@@ -1341,7 +1341,7 @@ MMPX 固定 2× 像素画放大，保留像素块并修整局部斜线。 适合
 - **推荐**：特定场景推荐。有明确用途，但结果依赖素材和参数。 适用条件／尝试建议：从默认值开始并查看副作用。
 - **管线位置**：主要像素画缩放步骤。 建议放在「按需添加的 CRT 风格／显示调整」之前。 先观察像素画缩放本身的结果，保留像素边界，再决定是否添加风格处理。
 - **成本**：低到中。源码声明 1 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[Nearest.hlsl:1](<../../../src/Effects/Nearest.hlsl#L1>)、[Nearest.hlsl:8](<../../../src/Effects/Nearest.hlsl#L8>)、[HdrEffectBoundary.cpp:8](<../../../src/Magpie.Core/HdrEffectBoundary.cpp#L8>)。
+- **源码依据**：[Nearest.hlsl:1](<../../../src/Effects/Nearest.hlsl#L1>)、[Nearest.hlsl:8](<../../../src/Effects/Nearest.hlsl#L8>)、[HdrEffectBoundary.cpp:8](<../../../src/GMagpie.Core/HdrEffectBoundary.cpp#L8>)。
 
 ## NIS（2）
 
@@ -1357,7 +1357,7 @@ NIS 空间缩放并可锐化。 适合通用实时放大，输出尺寸由效果
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **成本**：低到中。源码声明 1 个 pass；1 个可调参数。未进行 GPU 基准测试。
 - **HDR 注意**：协议选择 FP16 HDR，但当前 NIS 着色器未设置 NIS_HDR_MODE，静态配置可能仍走 NONE 数学路径。 GroupBHdrRoutes 声明 DirectFP16；NIS_Scaler.hlsli 默认 NIS_HDR_MODE_NONE，当前编译仅注入 MP_HDR_COMPATIBILITY。
-- **源码依据**：[NIS.hlsl:1](<../../../src/Effects/NIS/NIS.hlsl#L1>)、[NIS.hlsl:19](<../../../src/Effects/NIS/NIS.hlsl#L19>)、[GroupBHdrRoutes.cpp:73](<../../../src/Magpie.Core/GroupBHdrRoutes.cpp#L73>)、[NIS_Scaler.hlsli:121](<../../../src/Effects/NIS/NIS_Scaler.hlsli#L121>)、[EffectCompiler.cpp:1631](<../../../src/Magpie.Core/EffectCompiler.cpp#L1631>)。
+- **源码依据**：[NIS.hlsl:1](<../../../src/Effects/NIS/NIS.hlsl#L1>)、[NIS.hlsl:19](<../../../src/Effects/NIS/NIS.hlsl#L19>)、[GroupBHdrRoutes.cpp:73](<../../../src/GMagpie.Core/GroupBHdrRoutes.cpp#L73>)、[NIS_Scaler.hlsli:121](<../../../src/Effects/NIS/NIS_Scaler.hlsli#L121>)、[EffectCompiler.cpp:1631](<../../../src/GMagpie.Core/EffectCompiler.cpp#L1631>)。
 
 ### NVSharpen
 
@@ -1372,7 +1372,7 @@ NVIDIA 风格同尺寸锐化。 适合在主要放大后补清晰度。
 - **条件与取舍**：过强会放大噪声并产生光晕。
 - **成本**：低到中。源码声明 1 个 pass；1 个可调参数。未进行 GPU 基准测试。
 - **HDR 注意**：协议选择 FP16 HDR，但当前 NIS 着色器未设置 NIS_HDR_MODE，静态配置可能仍走 NONE 数学路径。 GroupBHdrRoutes 声明 DirectFP16；NIS_Scaler.hlsli 默认 NIS_HDR_MODE_NONE，当前编译仅注入 MP_HDR_COMPATIBILITY。
-- **源码依据**：[NVSharpen.hlsl:3](<../../../src/Effects/NIS/NVSharpen.hlsl#L3>)、[NVSharpen.hlsl:23](<../../../src/Effects/NIS/NVSharpen.hlsl#L23>)、[GroupBHdrRoutes.cpp:73](<../../../src/Magpie.Core/GroupBHdrRoutes.cpp#L73>)、[NIS_Scaler.hlsli:121](<../../../src/Effects/NIS/NIS_Scaler.hlsli#L121>)、[EffectCompiler.cpp:1631](<../../../src/Magpie.Core/EffectCompiler.cpp#L1631>)。
+- **源码依据**：[NVSharpen.hlsl:3](<../../../src/Effects/NIS/NVSharpen.hlsl#L3>)、[NVSharpen.hlsl:23](<../../../src/Effects/NIS/NVSharpen.hlsl#L23>)、[GroupBHdrRoutes.cpp:73](<../../../src/GMagpie.Core/GroupBHdrRoutes.cpp#L73>)、[NIS_Scaler.hlsli:121](<../../../src/Effects/NIS/NIS_Scaler.hlsli#L121>)、[EffectCompiler.cpp:1631](<../../../src/GMagpie.Core/EffectCompiler.cpp#L1631>)。
 
 ## NNEDI3（10）
 
@@ -1388,7 +1388,7 @@ NNEDI3 神经插值 2× 放大，适合线条、动画及需要方向性边缘�
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：中。源码声明 2 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[NNEDI3_nns128_win8x4.hlsl:18](<../../../src/Effects/NNEDI3/NNEDI3_nns128_win8x4.hlsl#L18>)、[NNEDI3_nns128_win8x4.hlsl:32](<../../../src/Effects/NNEDI3/NNEDI3_nns128_win8x4.hlsl#L32>)、[EffectProtocolCatalogC.h:66](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L66>)。
+- **源码依据**：[NNEDI3_nns128_win8x4.hlsl:18](<../../../src/Effects/NNEDI3/NNEDI3_nns128_win8x4.hlsl#L18>)、[NNEDI3_nns128_win8x4.hlsl:32](<../../../src/Effects/NNEDI3/NNEDI3_nns128_win8x4.hlsl#L32>)、[EffectProtocolCatalogC.h:66](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L66>)。
 
 ### NNEDI3 nns128 win8x6
 
@@ -1402,7 +1402,7 @@ NNEDI3 神经插值 2× 放大，适合线条、动画及需要方向性边缘�
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：中。源码声明 2 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[NNEDI3_nns128_win8x6.hlsl:18](<../../../src/Effects/NNEDI3/NNEDI3_nns128_win8x6.hlsl#L18>)、[NNEDI3_nns128_win8x6.hlsl:32](<../../../src/Effects/NNEDI3/NNEDI3_nns128_win8x6.hlsl#L32>)、[EffectProtocolCatalogC.h:66](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L66>)。
+- **源码依据**：[NNEDI3_nns128_win8x6.hlsl:18](<../../../src/Effects/NNEDI3/NNEDI3_nns128_win8x6.hlsl#L18>)、[NNEDI3_nns128_win8x6.hlsl:32](<../../../src/Effects/NNEDI3/NNEDI3_nns128_win8x6.hlsl#L32>)、[EffectProtocolCatalogC.h:66](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L66>)。
 
 ### NNEDI3 nns16 win8x4
 
@@ -1416,7 +1416,7 @@ NNEDI3 神经插值 2× 放大，适合线条、动画及需要方向性边缘�
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：中。源码声明 2 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[NNEDI3_nns16_win8x4.hlsl:18](<../../../src/Effects/NNEDI3/NNEDI3_nns16_win8x4.hlsl#L18>)、[NNEDI3_nns16_win8x4.hlsl:32](<../../../src/Effects/NNEDI3/NNEDI3_nns16_win8x4.hlsl#L32>)、[EffectProtocolCatalogC.h:66](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L66>)。
+- **源码依据**：[NNEDI3_nns16_win8x4.hlsl:18](<../../../src/Effects/NNEDI3/NNEDI3_nns16_win8x4.hlsl#L18>)、[NNEDI3_nns16_win8x4.hlsl:32](<../../../src/Effects/NNEDI3/NNEDI3_nns16_win8x4.hlsl#L32>)、[EffectProtocolCatalogC.h:66](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L66>)。
 
 ### NNEDI3 nns16 win8x6
 
@@ -1430,7 +1430,7 @@ NNEDI3 神经插值 2× 放大，适合线条、动画及需要方向性边缘�
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：中。源码声明 2 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[NNEDI3_nns16_win8x6.hlsl:18](<../../../src/Effects/NNEDI3/NNEDI3_nns16_win8x6.hlsl#L18>)、[NNEDI3_nns16_win8x6.hlsl:32](<../../../src/Effects/NNEDI3/NNEDI3_nns16_win8x6.hlsl#L32>)、[EffectProtocolCatalogC.h:66](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L66>)。
+- **源码依据**：[NNEDI3_nns16_win8x6.hlsl:18](<../../../src/Effects/NNEDI3/NNEDI3_nns16_win8x6.hlsl#L18>)、[NNEDI3_nns16_win8x6.hlsl:32](<../../../src/Effects/NNEDI3/NNEDI3_nns16_win8x6.hlsl#L32>)、[EffectProtocolCatalogC.h:66](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L66>)。
 
 ### NNEDI3 nns256 win8x4
 
@@ -1444,7 +1444,7 @@ NNEDI3 神经插值 2× 放大，适合线条、动画及需要方向性边缘�
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：中。源码声明 2 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[NNEDI3_nns256_win8x4.hlsl:18](<../../../src/Effects/NNEDI3/NNEDI3_nns256_win8x4.hlsl#L18>)、[NNEDI3_nns256_win8x4.hlsl:32](<../../../src/Effects/NNEDI3/NNEDI3_nns256_win8x4.hlsl#L32>)、[EffectProtocolCatalogC.h:66](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L66>)。
+- **源码依据**：[NNEDI3_nns256_win8x4.hlsl:18](<../../../src/Effects/NNEDI3/NNEDI3_nns256_win8x4.hlsl#L18>)、[NNEDI3_nns256_win8x4.hlsl:32](<../../../src/Effects/NNEDI3/NNEDI3_nns256_win8x4.hlsl#L32>)、[EffectProtocolCatalogC.h:66](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L66>)。
 
 ### NNEDI3 nns256 win8x6
 
@@ -1458,7 +1458,7 @@ NNEDI3 神经插值 2× 放大，适合线条、动画及需要方向性边缘�
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：中。源码声明 2 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[NNEDI3_nns256_win8x6.hlsl:18](<../../../src/Effects/NNEDI3/NNEDI3_nns256_win8x6.hlsl#L18>)、[NNEDI3_nns256_win8x6.hlsl:32](<../../../src/Effects/NNEDI3/NNEDI3_nns256_win8x6.hlsl#L32>)、[EffectProtocolCatalogC.h:66](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L66>)。
+- **源码依据**：[NNEDI3_nns256_win8x6.hlsl:18](<../../../src/Effects/NNEDI3/NNEDI3_nns256_win8x6.hlsl#L18>)、[NNEDI3_nns256_win8x6.hlsl:32](<../../../src/Effects/NNEDI3/NNEDI3_nns256_win8x6.hlsl#L32>)、[EffectProtocolCatalogC.h:66](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L66>)。
 
 ### NNEDI3 nns32 win8x4
 
@@ -1472,7 +1472,7 @@ NNEDI3 神经插值 2× 放大，适合线条、动画及需要方向性边缘�
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：中。源码声明 2 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[NNEDI3_nns32_win8x4.hlsl:18](<../../../src/Effects/NNEDI3/NNEDI3_nns32_win8x4.hlsl#L18>)、[NNEDI3_nns32_win8x4.hlsl:32](<../../../src/Effects/NNEDI3/NNEDI3_nns32_win8x4.hlsl#L32>)、[EffectProtocolCatalogC.h:66](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L66>)。
+- **源码依据**：[NNEDI3_nns32_win8x4.hlsl:18](<../../../src/Effects/NNEDI3/NNEDI3_nns32_win8x4.hlsl#L18>)、[NNEDI3_nns32_win8x4.hlsl:32](<../../../src/Effects/NNEDI3/NNEDI3_nns32_win8x4.hlsl#L32>)、[EffectProtocolCatalogC.h:66](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L66>)。
 
 ### NNEDI3 nns32 win8x6
 
@@ -1486,7 +1486,7 @@ NNEDI3 神经插值 2× 放大，适合线条、动画及需要方向性边缘�
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：中。源码声明 2 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[NNEDI3_nns32_win8x6.hlsl:18](<../../../src/Effects/NNEDI3/NNEDI3_nns32_win8x6.hlsl#L18>)、[NNEDI3_nns32_win8x6.hlsl:32](<../../../src/Effects/NNEDI3/NNEDI3_nns32_win8x6.hlsl#L32>)、[EffectProtocolCatalogC.h:66](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L66>)。
+- **源码依据**：[NNEDI3_nns32_win8x6.hlsl:18](<../../../src/Effects/NNEDI3/NNEDI3_nns32_win8x6.hlsl#L18>)、[NNEDI3_nns32_win8x6.hlsl:32](<../../../src/Effects/NNEDI3/NNEDI3_nns32_win8x6.hlsl#L32>)、[EffectProtocolCatalogC.h:66](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L66>)。
 
 ### NNEDI3 nns64 win8x4
 
@@ -1500,7 +1500,7 @@ NNEDI3 神经插值 2× 放大，适合线条、动画及需要方向性边缘�
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：中。源码声明 2 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[NNEDI3_nns64_win8x4.hlsl:18](<../../../src/Effects/NNEDI3/NNEDI3_nns64_win8x4.hlsl#L18>)、[NNEDI3_nns64_win8x4.hlsl:32](<../../../src/Effects/NNEDI3/NNEDI3_nns64_win8x4.hlsl#L32>)、[EffectProtocolCatalogC.h:66](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L66>)。
+- **源码依据**：[NNEDI3_nns64_win8x4.hlsl:18](<../../../src/Effects/NNEDI3/NNEDI3_nns64_win8x4.hlsl#L18>)、[NNEDI3_nns64_win8x4.hlsl:32](<../../../src/Effects/NNEDI3/NNEDI3_nns64_win8x4.hlsl#L32>)、[EffectProtocolCatalogC.h:66](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L66>)。
 
 ### NNEDI3 nns64 win8x6
 
@@ -1514,7 +1514,7 @@ NNEDI3 神经插值 2× 放大，适合线条、动画及需要方向性边缘�
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：中。源码声明 2 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[NNEDI3_nns64_win8x6.hlsl:18](<../../../src/Effects/NNEDI3/NNEDI3_nns64_win8x6.hlsl#L18>)、[NNEDI3_nns64_win8x6.hlsl:32](<../../../src/Effects/NNEDI3/NNEDI3_nns64_win8x6.hlsl#L32>)、[EffectProtocolCatalogC.h:66](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L66>)。
+- **源码依据**：[NNEDI3_nns64_win8x6.hlsl:18](<../../../src/Effects/NNEDI3/NNEDI3_nns64_win8x6.hlsl#L18>)、[NNEDI3_nns64_win8x6.hlsl:32](<../../../src/Effects/NNEDI3/NNEDI3_nns64_win8x6.hlsl#L32>)、[EffectProtocolCatalogC.h:66](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L66>)。
 
 ## Pixellate（1）
 
@@ -1529,7 +1529,7 @@ NNEDI3 神经插值 2× 放大，适合线条、动画及需要方向性边缘�
 - **推荐**：特定场景推荐。适合特定素材、风格或实验场景。 适用条件／尝试建议：先在代表性画面比较副作用。
 - **管线位置**：主要像素画缩放步骤。 建议放在「按需添加的 CRT 风格／显示调整」之前。 先观察像素画缩放本身的结果，保留像素边界，再决定是否添加风格处理。
 - **成本**：低到中。源码声明 1 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[Pixellate.hlsl:3](<../../../src/Effects/Pixel Art/Pixellate.hlsl#L3>)、[Pixellate.hlsl:11](<../../../src/Effects/Pixel Art/Pixellate.hlsl#L11>)、[EffectProtocolCatalogC.h:70](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L70>)。
+- **源码依据**：[Pixellate.hlsl:3](<../../../src/Effects/Pixel Art/Pixellate.hlsl#L3>)、[Pixellate.hlsl:11](<../../../src/Effects/Pixel Art/Pixellate.hlsl#L11>)、[EffectProtocolCatalogC.h:70](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L70>)。
 
 ## RAVU（26）
 
@@ -1545,7 +1545,7 @@ RAVU 3× 放大，用于一般视频、插画与边缘结构重建。 RGB 版按
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：低到中。源码声明 1 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[RAVU_3x_R2_RGB.hlsl:18](<../../../src/Effects/RAVU/RAVU_3x_R2_RGB.hlsl#L18>)、[RAVU_3x_R2_RGB.hlsl:31](<../../../src/Effects/RAVU/RAVU_3x_R2_RGB.hlsl#L31>)、[EffectProtocolCatalogC.h:74](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L74>)。
+- **源码依据**：[RAVU_3x_R2_RGB.hlsl:18](<../../../src/Effects/RAVU/RAVU_3x_R2_RGB.hlsl#L18>)、[RAVU_3x_R2_RGB.hlsl:31](<../../../src/Effects/RAVU/RAVU_3x_R2_RGB.hlsl#L31>)、[EffectProtocolCatalogC.h:74](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L74>)。
 
 ### RAVU 3x R2
 
@@ -1559,7 +1559,7 @@ RAVU 3× 放大，用于一般视频、插画与边缘结构重建。 非 RGB �
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：低到中。源码声明 1 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[RAVU_3x_R2.hlsl:18](<../../../src/Effects/RAVU/RAVU_3x_R2.hlsl#L18>)、[RAVU_3x_R2.hlsl:31](<../../../src/Effects/RAVU/RAVU_3x_R2.hlsl#L31>)、[EffectProtocolCatalogC.h:74](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L74>)。
+- **源码依据**：[RAVU_3x_R2.hlsl:18](<../../../src/Effects/RAVU/RAVU_3x_R2.hlsl#L18>)、[RAVU_3x_R2.hlsl:31](<../../../src/Effects/RAVU/RAVU_3x_R2.hlsl#L31>)、[EffectProtocolCatalogC.h:74](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L74>)。
 
 ### RAVU 3x R3 RGB
 
@@ -1573,7 +1573,7 @@ RAVU 3× 放大，用于一般视频、插画与边缘结构重建。 RGB 版按
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：低到中。源码声明 1 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[RAVU_3x_R3_RGB.hlsl:18](<../../../src/Effects/RAVU/RAVU_3x_R3_RGB.hlsl#L18>)、[RAVU_3x_R3_RGB.hlsl:31](<../../../src/Effects/RAVU/RAVU_3x_R3_RGB.hlsl#L31>)、[EffectProtocolCatalogC.h:74](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L74>)。
+- **源码依据**：[RAVU_3x_R3_RGB.hlsl:18](<../../../src/Effects/RAVU/RAVU_3x_R3_RGB.hlsl#L18>)、[RAVU_3x_R3_RGB.hlsl:31](<../../../src/Effects/RAVU/RAVU_3x_R3_RGB.hlsl#L31>)、[EffectProtocolCatalogC.h:74](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L74>)。
 
 ### RAVU 3x R3
 
@@ -1587,7 +1587,7 @@ RAVU 3× 放大，用于一般视频、插画与边缘结构重建。 非 RGB �
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：低到中。源码声明 1 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[RAVU_3x_R3.hlsl:18](<../../../src/Effects/RAVU/RAVU_3x_R3.hlsl#L18>)、[RAVU_3x_R3.hlsl:31](<../../../src/Effects/RAVU/RAVU_3x_R3.hlsl#L31>)、[EffectProtocolCatalogC.h:74](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L74>)。
+- **源码依据**：[RAVU_3x_R3.hlsl:18](<../../../src/Effects/RAVU/RAVU_3x_R3.hlsl#L18>)、[RAVU_3x_R3.hlsl:31](<../../../src/Effects/RAVU/RAVU_3x_R3.hlsl#L31>)、[EffectProtocolCatalogC.h:74](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L74>)。
 
 ### RAVU 3x R4 RGB
 
@@ -1601,7 +1601,7 @@ RAVU 3× 放大，用于一般视频、插画与边缘结构重建。 RGB 版按
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：低到中。源码声明 1 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[RAVU_3x_R4_RGB.hlsl:18](<../../../src/Effects/RAVU/RAVU_3x_R4_RGB.hlsl#L18>)、[RAVU_3x_R4_RGB.hlsl:31](<../../../src/Effects/RAVU/RAVU_3x_R4_RGB.hlsl#L31>)、[EffectProtocolCatalogC.h:74](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L74>)。
+- **源码依据**：[RAVU_3x_R4_RGB.hlsl:18](<../../../src/Effects/RAVU/RAVU_3x_R4_RGB.hlsl#L18>)、[RAVU_3x_R4_RGB.hlsl:31](<../../../src/Effects/RAVU/RAVU_3x_R4_RGB.hlsl#L31>)、[EffectProtocolCatalogC.h:74](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L74>)。
 
 ### RAVU 3x R4
 
@@ -1615,7 +1615,7 @@ RAVU 3× 放大，用于一般视频、插画与边缘结构重建。 非 RGB �
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：低到中。源码声明 1 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[RAVU_3x_R4.hlsl:18](<../../../src/Effects/RAVU/RAVU_3x_R4.hlsl#L18>)、[RAVU_3x_R4.hlsl:31](<../../../src/Effects/RAVU/RAVU_3x_R4.hlsl#L31>)、[EffectProtocolCatalogC.h:74](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L74>)。
+- **源码依据**：[RAVU_3x_R4.hlsl:18](<../../../src/Effects/RAVU/RAVU_3x_R4.hlsl#L18>)、[RAVU_3x_R4.hlsl:31](<../../../src/Effects/RAVU/RAVU_3x_R4.hlsl#L31>)、[EffectProtocolCatalogC.h:74](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L74>)。
 
 ### RAVU Lite AR R2
 
@@ -1629,7 +1629,7 @@ RAVU 2× 放大，用于一般视频、插画与边缘结构重建。 Lite 版�
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：低到中。源码声明 1 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[RAVU_Lite_AR_R2.hlsl:18](<../../../src/Effects/RAVU/RAVU_Lite_AR_R2.hlsl#L18>)、[RAVU_Lite_AR_R2.hlsl:31](<../../../src/Effects/RAVU/RAVU_Lite_AR_R2.hlsl#L31>)、[EffectProtocolCatalogC.h:74](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L74>)。
+- **源码依据**：[RAVU_Lite_AR_R2.hlsl:18](<../../../src/Effects/RAVU/RAVU_Lite_AR_R2.hlsl#L18>)、[RAVU_Lite_AR_R2.hlsl:31](<../../../src/Effects/RAVU/RAVU_Lite_AR_R2.hlsl#L31>)、[EffectProtocolCatalogC.h:74](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L74>)。
 
 ### RAVU Lite AR R3
 
@@ -1643,7 +1643,7 @@ RAVU 2× 放大，用于一般视频、插画与边缘结构重建。 Lite 版�
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：低到中。源码声明 1 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[RAVU_Lite_AR_R3.hlsl:18](<../../../src/Effects/RAVU/RAVU_Lite_AR_R3.hlsl#L18>)、[RAVU_Lite_AR_R3.hlsl:31](<../../../src/Effects/RAVU/RAVU_Lite_AR_R3.hlsl#L31>)、[EffectProtocolCatalogC.h:74](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L74>)。
+- **源码依据**：[RAVU_Lite_AR_R3.hlsl:18](<../../../src/Effects/RAVU/RAVU_Lite_AR_R3.hlsl#L18>)、[RAVU_Lite_AR_R3.hlsl:31](<../../../src/Effects/RAVU/RAVU_Lite_AR_R3.hlsl#L31>)、[EffectProtocolCatalogC.h:74](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L74>)。
 
 ### RAVU Lite AR R4
 
@@ -1657,7 +1657,7 @@ RAVU 2× 放大，用于一般视频、插画与边缘结构重建。 Lite 版�
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：低到中。源码声明 1 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[RAVU_Lite_AR_R4.hlsl:18](<../../../src/Effects/RAVU/RAVU_Lite_AR_R4.hlsl#L18>)、[RAVU_Lite_AR_R4.hlsl:31](<../../../src/Effects/RAVU/RAVU_Lite_AR_R4.hlsl#L31>)、[EffectProtocolCatalogC.h:74](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L74>)。
+- **源码依据**：[RAVU_Lite_AR_R4.hlsl:18](<../../../src/Effects/RAVU/RAVU_Lite_AR_R4.hlsl#L18>)、[RAVU_Lite_AR_R4.hlsl:31](<../../../src/Effects/RAVU/RAVU_Lite_AR_R4.hlsl#L31>)、[EffectProtocolCatalogC.h:74](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L74>)。
 
 ### RAVU Lite R2
 
@@ -1671,7 +1671,7 @@ RAVU 2× 放大，用于一般视频、插画与边缘结构重建。 Lite 版�
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：低到中。源码声明 1 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[RAVU_Lite_R2.hlsl:18](<../../../src/Effects/RAVU/RAVU_Lite_R2.hlsl#L18>)、[RAVU_Lite_R2.hlsl:31](<../../../src/Effects/RAVU/RAVU_Lite_R2.hlsl#L31>)、[EffectProtocolCatalogC.h:74](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L74>)。
+- **源码依据**：[RAVU_Lite_R2.hlsl:18](<../../../src/Effects/RAVU/RAVU_Lite_R2.hlsl#L18>)、[RAVU_Lite_R2.hlsl:31](<../../../src/Effects/RAVU/RAVU_Lite_R2.hlsl#L31>)、[EffectProtocolCatalogC.h:74](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L74>)。
 
 ### RAVU Lite R3
 
@@ -1685,7 +1685,7 @@ RAVU 2× 放大，用于一般视频、插画与边缘结构重建。 Lite 版�
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：低到中。源码声明 1 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[RAVU_Lite_R3.hlsl:18](<../../../src/Effects/RAVU/RAVU_Lite_R3.hlsl#L18>)、[RAVU_Lite_R3.hlsl:31](<../../../src/Effects/RAVU/RAVU_Lite_R3.hlsl#L31>)、[EffectProtocolCatalogC.h:74](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L74>)。
+- **源码依据**：[RAVU_Lite_R3.hlsl:18](<../../../src/Effects/RAVU/RAVU_Lite_R3.hlsl#L18>)、[RAVU_Lite_R3.hlsl:31](<../../../src/Effects/RAVU/RAVU_Lite_R3.hlsl#L31>)、[EffectProtocolCatalogC.h:74](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L74>)。
 
 ### RAVU Lite R4
 
@@ -1699,7 +1699,7 @@ RAVU 2× 放大，用于一般视频、插画与边缘结构重建。 Lite 版�
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：低到中。源码声明 1 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[RAVU_Lite_R4.hlsl:18](<../../../src/Effects/RAVU/RAVU_Lite_R4.hlsl#L18>)、[RAVU_Lite_R4.hlsl:31](<../../../src/Effects/RAVU/RAVU_Lite_R4.hlsl#L31>)、[EffectProtocolCatalogC.h:74](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L74>)。
+- **源码依据**：[RAVU_Lite_R4.hlsl:18](<../../../src/Effects/RAVU/RAVU_Lite_R4.hlsl#L18>)、[RAVU_Lite_R4.hlsl:31](<../../../src/Effects/RAVU/RAVU_Lite_R4.hlsl#L31>)、[EffectProtocolCatalogC.h:74](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L74>)。
 
 ### RAVU R2 RGB
 
@@ -1712,7 +1712,7 @@ RAVU 2× 放大，用于一般视频、插画与边缘结构重建。 RGB 版按
 - **推荐**：特定场景推荐。该变体用途明确且当前 pass 数不高，可按目标素材比较模型取向。 适用条件／尝试建议：按视觉小说/动画/一般图像的实际类型选择；检查固定倍率约束。
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **成本**：中。源码声明 2 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[RAVU_R2_RGB.hlsl:18](<../../../src/Effects/RAVU/RAVU_R2_RGB.hlsl#L18>)、[RAVU_R2_RGB.hlsl:31](<../../../src/Effects/RAVU/RAVU_R2_RGB.hlsl#L31>)、[EffectProtocolCatalogC.h:74](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L74>)。
+- **源码依据**：[RAVU_R2_RGB.hlsl:18](<../../../src/Effects/RAVU/RAVU_R2_RGB.hlsl#L18>)、[RAVU_R2_RGB.hlsl:31](<../../../src/Effects/RAVU/RAVU_R2_RGB.hlsl#L31>)、[EffectProtocolCatalogC.h:74](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L74>)。
 
 ### RAVU R2
 
@@ -1726,7 +1726,7 @@ RAVU 2× 放大，用于一般视频、插画与边缘结构重建。 非 RGB �
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：中。源码声明 2 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[RAVU_R2.hlsl:18](<../../../src/Effects/RAVU/RAVU_R2.hlsl#L18>)、[RAVU_R2.hlsl:31](<../../../src/Effects/RAVU/RAVU_R2.hlsl#L31>)、[EffectProtocolCatalogC.h:74](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L74>)。
+- **源码依据**：[RAVU_R2.hlsl:18](<../../../src/Effects/RAVU/RAVU_R2.hlsl#L18>)、[RAVU_R2.hlsl:31](<../../../src/Effects/RAVU/RAVU_R2.hlsl#L31>)、[EffectProtocolCatalogC.h:74](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L74>)。
 
 ### RAVU R3 RGB
 
@@ -1739,7 +1739,7 @@ RAVU 2× 放大，用于一般视频、插画与边缘结构重建。 RGB 版按
 - **推荐**：特定场景推荐。该变体用途明确且当前 pass 数不高，可按目标素材比较模型取向。 适用条件／尝试建议：按视觉小说/动画/一般图像的实际类型选择；检查固定倍率约束。
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **成本**：中。源码声明 2 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[RAVU_R3_RGB.hlsl:18](<../../../src/Effects/RAVU/RAVU_R3_RGB.hlsl#L18>)、[RAVU_R3_RGB.hlsl:31](<../../../src/Effects/RAVU/RAVU_R3_RGB.hlsl#L31>)、[EffectProtocolCatalogC.h:74](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L74>)。
+- **源码依据**：[RAVU_R3_RGB.hlsl:18](<../../../src/Effects/RAVU/RAVU_R3_RGB.hlsl#L18>)、[RAVU_R3_RGB.hlsl:31](<../../../src/Effects/RAVU/RAVU_R3_RGB.hlsl#L31>)、[EffectProtocolCatalogC.h:74](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L74>)。
 
 ### RAVU R3
 
@@ -1753,7 +1753,7 @@ RAVU 2× 放大，用于一般视频、插画与边缘结构重建。 非 RGB �
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：中。源码声明 2 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[RAVU_R3.hlsl:18](<../../../src/Effects/RAVU/RAVU_R3.hlsl#L18>)、[RAVU_R3.hlsl:31](<../../../src/Effects/RAVU/RAVU_R3.hlsl#L31>)、[EffectProtocolCatalogC.h:74](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L74>)。
+- **源码依据**：[RAVU_R3.hlsl:18](<../../../src/Effects/RAVU/RAVU_R3.hlsl#L18>)、[RAVU_R3.hlsl:31](<../../../src/Effects/RAVU/RAVU_R3.hlsl#L31>)、[EffectProtocolCatalogC.h:74](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L74>)。
 
 ### RAVU R4 RGB
 
@@ -1766,7 +1766,7 @@ RAVU 2× 放大，用于一般视频、插画与边缘结构重建。 RGB 版按
 - **推荐**：特定场景推荐。该变体用途明确且当前 pass 数不高，可按目标素材比较模型取向。 适用条件／尝试建议：按视觉小说/动画/一般图像的实际类型选择；检查固定倍率约束。
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **成本**：中。源码声明 2 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[RAVU_R4_RGB.hlsl:18](<../../../src/Effects/RAVU/RAVU_R4_RGB.hlsl#L18>)、[RAVU_R4_RGB.hlsl:31](<../../../src/Effects/RAVU/RAVU_R4_RGB.hlsl#L31>)、[EffectProtocolCatalogC.h:74](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L74>)。
+- **源码依据**：[RAVU_R4_RGB.hlsl:18](<../../../src/Effects/RAVU/RAVU_R4_RGB.hlsl#L18>)、[RAVU_R4_RGB.hlsl:31](<../../../src/Effects/RAVU/RAVU_R4_RGB.hlsl#L31>)、[EffectProtocolCatalogC.h:74](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L74>)。
 
 ### RAVU R4
 
@@ -1780,7 +1780,7 @@ RAVU 2× 放大，用于一般视频、插画与边缘结构重建。 非 RGB �
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：中。源码声明 2 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[RAVU_R4.hlsl:18](<../../../src/Effects/RAVU/RAVU_R4.hlsl#L18>)、[RAVU_R4.hlsl:31](<../../../src/Effects/RAVU/RAVU_R4.hlsl#L31>)、[EffectProtocolCatalogC.h:74](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L74>)。
+- **源码依据**：[RAVU_R4.hlsl:18](<../../../src/Effects/RAVU/RAVU_R4.hlsl#L18>)、[RAVU_R4.hlsl:31](<../../../src/Effects/RAVU/RAVU_R4.hlsl#L31>)、[EffectProtocolCatalogC.h:74](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L74>)。
 
 ### RAVU Zoom AR R2 RGB
 
@@ -1794,7 +1794,7 @@ RAVU 任意输出尺寸 放大，用于一般视频、插画与边缘结构重�
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：Zoom 变体只支持放大；Zoom 变体只用于放大。
 - **成本**：低到中。源码声明 1 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[RAVU_Zoom_AR_R2_RGB.hlsl:18](<../../../src/Effects/RAVU/RAVU_Zoom_AR_R2_RGB.hlsl#L18>)、[RAVU_Zoom_AR_R2_RGB.hlsl:31](<../../../src/Effects/RAVU/RAVU_Zoom_AR_R2_RGB.hlsl#L31>)、[EffectProtocolCatalogC.h:74](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L74>)。
+- **源码依据**：[RAVU_Zoom_AR_R2_RGB.hlsl:18](<../../../src/Effects/RAVU/RAVU_Zoom_AR_R2_RGB.hlsl#L18>)、[RAVU_Zoom_AR_R2_RGB.hlsl:31](<../../../src/Effects/RAVU/RAVU_Zoom_AR_R2_RGB.hlsl#L31>)、[EffectProtocolCatalogC.h:74](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L74>)。
 
 ### RAVU Zoom AR R2
 
@@ -1808,7 +1808,7 @@ RAVU 任意输出尺寸 放大，用于一般视频、插画与边缘结构重�
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：Zoom 变体只支持放大；Zoom 变体只用于放大。
 - **成本**：低到中。源码声明 1 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[RAVU_Zoom_AR_R2.hlsl:18](<../../../src/Effects/RAVU/RAVU_Zoom_AR_R2.hlsl#L18>)、[RAVU_Zoom_AR_R2.hlsl:31](<../../../src/Effects/RAVU/RAVU_Zoom_AR_R2.hlsl#L31>)、[EffectProtocolCatalogC.h:74](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L74>)。
+- **源码依据**：[RAVU_Zoom_AR_R2.hlsl:18](<../../../src/Effects/RAVU/RAVU_Zoom_AR_R2.hlsl#L18>)、[RAVU_Zoom_AR_R2.hlsl:31](<../../../src/Effects/RAVU/RAVU_Zoom_AR_R2.hlsl#L31>)、[EffectProtocolCatalogC.h:74](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L74>)。
 
 ### RAVU Zoom AR R3 RGB
 
@@ -1822,7 +1822,7 @@ RAVU 任意输出尺寸 放大，用于一般视频、插画与边缘结构重�
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：Zoom 变体只支持放大；Zoom 变体只用于放大。
 - **成本**：低到中。源码声明 1 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[RAVU_Zoom_AR_R3_RGB.hlsl:18](<../../../src/Effects/RAVU/RAVU_Zoom_AR_R3_RGB.hlsl#L18>)、[RAVU_Zoom_AR_R3_RGB.hlsl:31](<../../../src/Effects/RAVU/RAVU_Zoom_AR_R3_RGB.hlsl#L31>)、[EffectProtocolCatalogC.h:74](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L74>)。
+- **源码依据**：[RAVU_Zoom_AR_R3_RGB.hlsl:18](<../../../src/Effects/RAVU/RAVU_Zoom_AR_R3_RGB.hlsl#L18>)、[RAVU_Zoom_AR_R3_RGB.hlsl:31](<../../../src/Effects/RAVU/RAVU_Zoom_AR_R3_RGB.hlsl#L31>)、[EffectProtocolCatalogC.h:74](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L74>)。
 
 ### RAVU Zoom AR R3
 
@@ -1836,7 +1836,7 @@ RAVU 任意输出尺寸 放大，用于一般视频、插画与边缘结构重�
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：Zoom 变体只支持放大；Zoom 变体只用于放大。
 - **成本**：低到中。源码声明 1 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[RAVU_Zoom_AR_R3.hlsl:18](<../../../src/Effects/RAVU/RAVU_Zoom_AR_R3.hlsl#L18>)、[RAVU_Zoom_AR_R3.hlsl:31](<../../../src/Effects/RAVU/RAVU_Zoom_AR_R3.hlsl#L31>)、[EffectProtocolCatalogC.h:74](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L74>)。
+- **源码依据**：[RAVU_Zoom_AR_R3.hlsl:18](<../../../src/Effects/RAVU/RAVU_Zoom_AR_R3.hlsl#L18>)、[RAVU_Zoom_AR_R3.hlsl:31](<../../../src/Effects/RAVU/RAVU_Zoom_AR_R3.hlsl#L31>)、[EffectProtocolCatalogC.h:74](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L74>)。
 
 ### RAVU Zoom R2 RGB
 
@@ -1850,7 +1850,7 @@ RAVU 任意输出尺寸 放大，用于一般视频、插画与边缘结构重�
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：Zoom 变体只支持放大；Zoom 变体只用于放大。
 - **成本**：低到中。源码声明 1 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[RAVU_Zoom_R2_RGB.hlsl:18](<../../../src/Effects/RAVU/RAVU_Zoom_R2_RGB.hlsl#L18>)、[RAVU_Zoom_R2_RGB.hlsl:31](<../../../src/Effects/RAVU/RAVU_Zoom_R2_RGB.hlsl#L31>)、[EffectProtocolCatalogC.h:74](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L74>)。
+- **源码依据**：[RAVU_Zoom_R2_RGB.hlsl:18](<../../../src/Effects/RAVU/RAVU_Zoom_R2_RGB.hlsl#L18>)、[RAVU_Zoom_R2_RGB.hlsl:31](<../../../src/Effects/RAVU/RAVU_Zoom_R2_RGB.hlsl#L31>)、[EffectProtocolCatalogC.h:74](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L74>)。
 
 ### RAVU Zoom R2
 
@@ -1864,7 +1864,7 @@ RAVU 任意输出尺寸 放大，用于一般视频、插画与边缘结构重�
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：Zoom 变体只支持放大；Zoom 变体只用于放大。
 - **成本**：低到中。源码声明 1 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[RAVU_Zoom_R2.hlsl:18](<../../../src/Effects/RAVU/RAVU_Zoom_R2.hlsl#L18>)、[RAVU_Zoom_R2.hlsl:31](<../../../src/Effects/RAVU/RAVU_Zoom_R2.hlsl#L31>)、[EffectProtocolCatalogC.h:74](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L74>)。
+- **源码依据**：[RAVU_Zoom_R2.hlsl:18](<../../../src/Effects/RAVU/RAVU_Zoom_R2.hlsl#L18>)、[RAVU_Zoom_R2.hlsl:31](<../../../src/Effects/RAVU/RAVU_Zoom_R2.hlsl#L31>)、[EffectProtocolCatalogC.h:74](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L74>)。
 
 ### RAVU Zoom R3 RGB
 
@@ -1878,7 +1878,7 @@ RAVU 任意输出尺寸 放大，用于一般视频、插画与边缘结构重�
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：Zoom 变体只支持放大；Zoom 变体只用于放大。
 - **成本**：低到中。源码声明 1 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[RAVU_Zoom_R3_RGB.hlsl:18](<../../../src/Effects/RAVU/RAVU_Zoom_R3_RGB.hlsl#L18>)、[RAVU_Zoom_R3_RGB.hlsl:31](<../../../src/Effects/RAVU/RAVU_Zoom_R3_RGB.hlsl#L31>)、[EffectProtocolCatalogC.h:74](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L74>)。
+- **源码依据**：[RAVU_Zoom_R3_RGB.hlsl:18](<../../../src/Effects/RAVU/RAVU_Zoom_R3_RGB.hlsl#L18>)、[RAVU_Zoom_R3_RGB.hlsl:31](<../../../src/Effects/RAVU/RAVU_Zoom_R3_RGB.hlsl#L31>)、[EffectProtocolCatalogC.h:74](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L74>)。
 
 ### RAVU Zoom R3
 
@@ -1892,7 +1892,7 @@ RAVU 任意输出尺寸 放大，用于一般视频、插画与边缘结构重�
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：Zoom 变体只支持放大；Zoom 变体只用于放大。
 - **成本**：低到中。源码声明 1 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[RAVU_Zoom_R3.hlsl:18](<../../../src/Effects/RAVU/RAVU_Zoom_R3.hlsl#L18>)、[RAVU_Zoom_R3.hlsl:31](<../../../src/Effects/RAVU/RAVU_Zoom_R3.hlsl#L31>)、[EffectProtocolCatalogC.h:74](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L74>)。
+- **源码依据**：[RAVU_Zoom_R3.hlsl:18](<../../../src/Effects/RAVU/RAVU_Zoom_R3.hlsl#L18>)、[RAVU_Zoom_R3.hlsl:31](<../../../src/Effects/RAVU/RAVU_Zoom_R3.hlsl#L31>)、[EffectProtocolCatalogC.h:74](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L74>)。
 
 ## RTXVideo（8）
 
@@ -1909,7 +1909,7 @@ RAVU 任意输出尺寸 放大，用于一般视频、插画与边缘结构重�
 - **条件与取舍**：强度过高会损失纹理；受支持的 NVIDIA RTX GPU/驱动；可加载 NVIDIA Video Effects 运行库。
 - **成本**：硬件/运行时相关。实际成本来自原生 SDK 调用、资源传输与同步；HLSL 占位 pass 数无法代表这些开销。本轮未进行 GPU 基准测试。
 - **HDR 注意**：当前 RTX Video 边界是 SDR/U8 兼容路径，HDR 高光会经过映射与量化。 EffectProtocolCatalogC 明确选择 BGRA8/U8 SDR 路径。
-- **源码依据**：[RTXVideo_Denoise_High.hlsl:2](<../../../src/Effects/RTXVideo/RTXVideo_Denoise_High.hlsl#L2>)、[RTXVideo_Denoise_High.hlsl:11](<../../../src/Effects/RTXVideo/RTXVideo_Denoise_High.hlsl#L11>)、[NativeEffectBackendFactory.cpp:239](<../../../src/Magpie.Core/NativeEffectBackendFactory.cpp#L239>)、[EffectProtocolCatalogC.h:88](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L88>)。
+- **源码依据**：[RTXVideo_Denoise_High.hlsl:2](<../../../src/Effects/RTXVideo/RTXVideo_Denoise_High.hlsl#L2>)、[RTXVideo_Denoise_High.hlsl:11](<../../../src/Effects/RTXVideo/RTXVideo_Denoise_High.hlsl#L11>)、[NativeEffectBackendFactory.cpp:239](<../../../src/GMagpie.Core/NativeEffectBackendFactory.cpp#L239>)、[EffectProtocolCatalogC.h:88](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L88>)。
 
 ### RTXVideo_Denoise · 强度：低
 
@@ -1924,7 +1924,7 @@ RAVU 任意输出尺寸 放大，用于一般视频、插画与边缘结构重�
 - **条件与取舍**：强度过高会损失纹理；受支持的 NVIDIA RTX GPU/驱动；可加载 NVIDIA Video Effects 运行库。
 - **成本**：硬件/运行时相关。实际成本来自原生 SDK 调用、资源传输与同步；HLSL 占位 pass 数无法代表这些开销。本轮未进行 GPU 基准测试。
 - **HDR 注意**：当前 RTX Video 边界是 SDR/U8 兼容路径，HDR 高光会经过映射与量化。 EffectProtocolCatalogC 明确选择 BGRA8/U8 SDR 路径。
-- **源码依据**：[RTXVideo_Denoise_Low.hlsl:2](<../../../src/Effects/RTXVideo/RTXVideo_Denoise_Low.hlsl#L2>)、[RTXVideo_Denoise_Low.hlsl:11](<../../../src/Effects/RTXVideo/RTXVideo_Denoise_Low.hlsl#L11>)、[NativeEffectBackendFactory.cpp:239](<../../../src/Magpie.Core/NativeEffectBackendFactory.cpp#L239>)、[EffectProtocolCatalogC.h:88](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L88>)。
+- **源码依据**：[RTXVideo_Denoise_Low.hlsl:2](<../../../src/Effects/RTXVideo/RTXVideo_Denoise_Low.hlsl#L2>)、[RTXVideo_Denoise_Low.hlsl:11](<../../../src/Effects/RTXVideo/RTXVideo_Denoise_Low.hlsl#L11>)、[NativeEffectBackendFactory.cpp:239](<../../../src/GMagpie.Core/NativeEffectBackendFactory.cpp#L239>)、[EffectProtocolCatalogC.h:88](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L88>)。
 
 ### RTXVideo_Denoise · 强度：中
 
@@ -1939,7 +1939,7 @@ RAVU 任意输出尺寸 放大，用于一般视频、插画与边缘结构重�
 - **条件与取舍**：强度过高会损失纹理；受支持的 NVIDIA RTX GPU/驱动；可加载 NVIDIA Video Effects 运行库。
 - **成本**：硬件/运行时相关。实际成本来自原生 SDK 调用、资源传输与同步；HLSL 占位 pass 数无法代表这些开销。本轮未进行 GPU 基准测试。
 - **HDR 注意**：当前 RTX Video 边界是 SDR/U8 兼容路径，HDR 高光会经过映射与量化。 EffectProtocolCatalogC 明确选择 BGRA8/U8 SDR 路径。
-- **源码依据**：[RTXVideo_Denoise_Medium.hlsl:2](<../../../src/Effects/RTXVideo/RTXVideo_Denoise_Medium.hlsl#L2>)、[RTXVideo_Denoise_Medium.hlsl:11](<../../../src/Effects/RTXVideo/RTXVideo_Denoise_Medium.hlsl#L11>)、[NativeEffectBackendFactory.cpp:239](<../../../src/Magpie.Core/NativeEffectBackendFactory.cpp#L239>)、[EffectProtocolCatalogC.h:88](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L88>)。
+- **源码依据**：[RTXVideo_Denoise_Medium.hlsl:2](<../../../src/Effects/RTXVideo/RTXVideo_Denoise_Medium.hlsl#L2>)、[RTXVideo_Denoise_Medium.hlsl:11](<../../../src/Effects/RTXVideo/RTXVideo_Denoise_Medium.hlsl#L11>)、[NativeEffectBackendFactory.cpp:239](<../../../src/GMagpie.Core/NativeEffectBackendFactory.cpp#L239>)、[EffectProtocolCatalogC.h:88](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L88>)。
 
 ### RTXVideo_Denoise · 强度：极高
 
@@ -1954,7 +1954,7 @@ RAVU 任意输出尺寸 放大，用于一般视频、插画与边缘结构重�
 - **条件与取舍**：强度过高会损失纹理；受支持的 NVIDIA RTX GPU/驱动；可加载 NVIDIA Video Effects 运行库。
 - **成本**：硬件/运行时相关。实际成本来自原生 SDK 调用、资源传输与同步；HLSL 占位 pass 数无法代表这些开销。本轮未进行 GPU 基准测试。
 - **HDR 注意**：当前 RTX Video 边界是 SDR/U8 兼容路径，HDR 高光会经过映射与量化。 EffectProtocolCatalogC 明确选择 BGRA8/U8 SDR 路径。
-- **源码依据**：[RTXVideo_Denoise_Ultra.hlsl:2](<../../../src/Effects/RTXVideo/RTXVideo_Denoise_Ultra.hlsl#L2>)、[RTXVideo_Denoise_Ultra.hlsl:11](<../../../src/Effects/RTXVideo/RTXVideo_Denoise_Ultra.hlsl#L11>)、[NativeEffectBackendFactory.cpp:239](<../../../src/Magpie.Core/NativeEffectBackendFactory.cpp#L239>)、[EffectProtocolCatalogC.h:88](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L88>)。
+- **源码依据**：[RTXVideo_Denoise_Ultra.hlsl:2](<../../../src/Effects/RTXVideo/RTXVideo_Denoise_Ultra.hlsl#L2>)、[RTXVideo_Denoise_Ultra.hlsl:11](<../../../src/Effects/RTXVideo/RTXVideo_Denoise_Ultra.hlsl#L11>)、[NativeEffectBackendFactory.cpp:239](<../../../src/GMagpie.Core/NativeEffectBackendFactory.cpp#L239>)、[EffectProtocolCatalogC.h:88](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L88>)。
 
 ### RTXVideo_VSR · 强度：高
 
@@ -1969,7 +1969,7 @@ RAVU 任意输出尺寸 放大，用于一般视频、插画与边缘结构重�
 - **条件与取舍**：受支持的 NVIDIA RTX GPU/驱动；可加载 NVIDIA Video Effects 运行库。
 - **成本**：硬件/运行时相关。实际成本来自原生 SDK 调用、资源传输与同步；HLSL 占位 pass 数无法代表这些开销。本轮未进行 GPU 基准测试。
 - **HDR 注意**：当前 RTX Video 边界是 SDR/U8 兼容路径，HDR 高光会经过映射与量化。 EffectProtocolCatalogC 明确选择 BGRA8/U8 SDR 路径。
-- **源码依据**：[RTXVideo_VSR_High.hlsl:2](<../../../src/Effects/RTXVideo/RTXVideo_VSR_High.hlsl#L2>)、[RTXVideo_VSR_High.hlsl:9](<../../../src/Effects/RTXVideo/RTXVideo_VSR_High.hlsl#L9>)、[NativeEffectBackendFactory.cpp:239](<../../../src/Magpie.Core/NativeEffectBackendFactory.cpp#L239>)、[EffectProtocolCatalogC.h:78](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L78>)。
+- **源码依据**：[RTXVideo_VSR_High.hlsl:2](<../../../src/Effects/RTXVideo/RTXVideo_VSR_High.hlsl#L2>)、[RTXVideo_VSR_High.hlsl:9](<../../../src/Effects/RTXVideo/RTXVideo_VSR_High.hlsl#L9>)、[NativeEffectBackendFactory.cpp:239](<../../../src/GMagpie.Core/NativeEffectBackendFactory.cpp#L239>)、[EffectProtocolCatalogC.h:78](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L78>)。
 
 ### RTXVideo_VSR · 强度：低
 
@@ -1984,7 +1984,7 @@ RAVU 任意输出尺寸 放大，用于一般视频、插画与边缘结构重�
 - **条件与取舍**：受支持的 NVIDIA RTX GPU/驱动；可加载 NVIDIA Video Effects 运行库。
 - **成本**：硬件/运行时相关。实际成本来自原生 SDK 调用、资源传输与同步；HLSL 占位 pass 数无法代表这些开销。本轮未进行 GPU 基准测试。
 - **HDR 注意**：当前 RTX Video 边界是 SDR/U8 兼容路径，HDR 高光会经过映射与量化。 EffectProtocolCatalogC 明确选择 BGRA8/U8 SDR 路径。
-- **源码依据**：[RTXVideo_VSR_Low.hlsl:2](<../../../src/Effects/RTXVideo/RTXVideo_VSR_Low.hlsl#L2>)、[RTXVideo_VSR_Low.hlsl:9](<../../../src/Effects/RTXVideo/RTXVideo_VSR_Low.hlsl#L9>)、[NativeEffectBackendFactory.cpp:239](<../../../src/Magpie.Core/NativeEffectBackendFactory.cpp#L239>)、[EffectProtocolCatalogC.h:78](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L78>)。
+- **源码依据**：[RTXVideo_VSR_Low.hlsl:2](<../../../src/Effects/RTXVideo/RTXVideo_VSR_Low.hlsl#L2>)、[RTXVideo_VSR_Low.hlsl:9](<../../../src/Effects/RTXVideo/RTXVideo_VSR_Low.hlsl#L9>)、[NativeEffectBackendFactory.cpp:239](<../../../src/GMagpie.Core/NativeEffectBackendFactory.cpp#L239>)、[EffectProtocolCatalogC.h:78](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L78>)。
 
 ### RTXVideo_VSR · 强度：中
 
@@ -1999,7 +1999,7 @@ RAVU 任意输出尺寸 放大，用于一般视频、插画与边缘结构重�
 - **条件与取舍**：受支持的 NVIDIA RTX GPU/驱动；可加载 NVIDIA Video Effects 运行库。
 - **成本**：硬件/运行时相关。实际成本来自原生 SDK 调用、资源传输与同步；HLSL 占位 pass 数无法代表这些开销。本轮未进行 GPU 基准测试。
 - **HDR 注意**：当前 RTX Video 边界是 SDR/U8 兼容路径，HDR 高光会经过映射与量化。 EffectProtocolCatalogC 明确选择 BGRA8/U8 SDR 路径。
-- **源码依据**：[RTXVideo_VSR_Medium.hlsl:2](<../../../src/Effects/RTXVideo/RTXVideo_VSR_Medium.hlsl#L2>)、[RTXVideo_VSR_Medium.hlsl:9](<../../../src/Effects/RTXVideo/RTXVideo_VSR_Medium.hlsl#L9>)、[NativeEffectBackendFactory.cpp:239](<../../../src/Magpie.Core/NativeEffectBackendFactory.cpp#L239>)、[EffectProtocolCatalogC.h:78](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L78>)。
+- **源码依据**：[RTXVideo_VSR_Medium.hlsl:2](<../../../src/Effects/RTXVideo/RTXVideo_VSR_Medium.hlsl#L2>)、[RTXVideo_VSR_Medium.hlsl:9](<../../../src/Effects/RTXVideo/RTXVideo_VSR_Medium.hlsl#L9>)、[NativeEffectBackendFactory.cpp:239](<../../../src/GMagpie.Core/NativeEffectBackendFactory.cpp#L239>)、[EffectProtocolCatalogC.h:78](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L78>)。
 
 ### RTXVideo_VSR · 强度：极高
 
@@ -2014,7 +2014,7 @@ RAVU 任意输出尺寸 放大，用于一般视频、插画与边缘结构重�
 - **条件与取舍**：受支持的 NVIDIA RTX GPU/驱动；可加载 NVIDIA Video Effects 运行库。
 - **成本**：硬件/运行时相关。实际成本来自原生 SDK 调用、资源传输与同步；HLSL 占位 pass 数无法代表这些开销。本轮未进行 GPU 基准测试。
 - **HDR 注意**：当前 RTX Video 边界是 SDR/U8 兼容路径，HDR 高光会经过映射与量化。 EffectProtocolCatalogC 明确选择 BGRA8/U8 SDR 路径。
-- **源码依据**：[RTXVideo_VSR_Ultra.hlsl:2](<../../../src/Effects/RTXVideo/RTXVideo_VSR_Ultra.hlsl#L2>)、[RTXVideo_VSR_Ultra.hlsl:9](<../../../src/Effects/RTXVideo/RTXVideo_VSR_Ultra.hlsl#L9>)、[NativeEffectBackendFactory.cpp:239](<../../../src/Magpie.Core/NativeEffectBackendFactory.cpp#L239>)、[EffectProtocolCatalogC.h:78](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L78>)。
+- **源码依据**：[RTXVideo_VSR_Ultra.hlsl:2](<../../../src/Effects/RTXVideo/RTXVideo_VSR_Ultra.hlsl#L2>)、[RTXVideo_VSR_Ultra.hlsl:9](<../../../src/Effects/RTXVideo/RTXVideo_VSR_Ultra.hlsl#L9>)、[NativeEffectBackendFactory.cpp:239](<../../../src/GMagpie.Core/NativeEffectBackendFactory.cpp#L239>)、[EffectProtocolCatalogC.h:78](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L78>)。
 
 ## SGSR（1）
 
@@ -2029,7 +2029,7 @@ RAVU 任意输出尺寸 放大，用于一般视频、插画与边缘结构重�
 - **推荐**：优先尝试。通用且链路职责清楚，便于建立画质/性能基线。 适用条件／尝试建议：按内容类型比较锐度与振铃。
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **成本**：低到中。源码声明 1 个 pass；2 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[SGSR.hlsl:4](<../../../src/Effects/SGSR.hlsl#L4>)、[SGSR.hlsl:27](<../../../src/Effects/SGSR.hlsl#L27>)、[HdrEffectBoundary.cpp:8](<../../../src/Magpie.Core/HdrEffectBoundary.cpp#L8>)。
+- **源码依据**：[SGSR.hlsl:4](<../../../src/Effects/SGSR.hlsl#L4>)、[SGSR.hlsl:27](<../../../src/Effects/SGSR.hlsl#L27>)、[HdrEffectBoundary.cpp:8](<../../../src/GMagpie.Core/HdrEffectBoundary.cpp#L8>)。
 
 ## SharpBilinear（1）
 
@@ -2044,7 +2044,7 @@ RAVU 任意输出尺寸 放大，用于一般视频、插画与边缘结构重�
 - **推荐**：特定场景推荐。有明确用途，但结果依赖素材和参数。 适用条件／尝试建议：从默认值开始并查看副作用。
 - **管线位置**：主要像素画缩放步骤。 建议放在「按需添加的 CRT 风格／显示调整」之前。 先观察像素画缩放本身的结果，保留像素边界，再决定是否添加风格处理。
 - **成本**：低到中。源码声明 1 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[SharpBilinear.hlsl:3](<../../../src/Effects/Pixel Art/SharpBilinear.hlsl#L3>)、[SharpBilinear.hlsl:11](<../../../src/Effects/Pixel Art/SharpBilinear.hlsl#L11>)、[EffectProtocolCatalogC.h:70](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L70>)。
+- **源码依据**：[SharpBilinear.hlsl:3](<../../../src/Effects/Pixel Art/SharpBilinear.hlsl#L3>)、[SharpBilinear.hlsl:11](<../../../src/Effects/Pixel Art/SharpBilinear.hlsl#L11>)、[EffectProtocolCatalogC.h:70](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L70>)。
 
 ## Sharpen（4）
 
@@ -2060,7 +2060,7 @@ RAVU 任意输出尺寸 放大，用于一般视频、插画与边缘结构重�
 - **管线位置**：链尾收尾。 建议放在「放大/超分、降噪」之后。 建议放在「CRT/显示调整」之前。 按最终尺寸补偿柔和感。
 - **条件与取舍**：过强会放大噪声并产生光晕。
 - **成本**：低到中。源码声明 1 个 pass；1 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[AdaptiveSharpen.hlsl:8](<../../../src/Effects/Sharpen/AdaptiveSharpen.hlsl#L8>)、[AdaptiveSharpen.hlsl:29](<../../../src/Effects/Sharpen/AdaptiveSharpen.hlsl#L29>)、[EffectProtocolCatalogC.h:97](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L97>)。
+- **源码依据**：[AdaptiveSharpen.hlsl:8](<../../../src/Effects/Sharpen/AdaptiveSharpen.hlsl#L8>)、[AdaptiveSharpen.hlsl:29](<../../../src/Effects/Sharpen/AdaptiveSharpen.hlsl#L29>)、[EffectProtocolCatalogC.h:97](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L97>)。
 
 ### FineSharp
 
@@ -2074,7 +2074,7 @@ RAVU 任意输出尺寸 放大，用于一般视频、插画与边缘结构重�
 - **管线位置**：链尾收尾。 建议放在「放大/超分、降噪」之后。 建议放在「CRT/显示调整」之前。 按最终尺寸补偿柔和感。
 - **条件与取舍**：过强会放大噪声并产生光晕。
 - **成本**：中到高。源码声明 5 个 pass；4 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[FineSharp.hlsl:8](<../../../src/Effects/Sharpen/FineSharp.hlsl#L8>)、[FineSharp.hlsl:55](<../../../src/Effects/Sharpen/FineSharp.hlsl#L55>)、[EffectProtocolCatalogC.h:97](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L97>)。
+- **源码依据**：[FineSharp.hlsl:8](<../../../src/Effects/Sharpen/FineSharp.hlsl#L8>)、[FineSharp.hlsl:55](<../../../src/Effects/Sharpen/FineSharp.hlsl#L55>)、[EffectProtocolCatalogC.h:97](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L97>)。
 
 ### LCAS
 
@@ -2087,7 +2087,7 @@ LCAS 缩放与局部对比增强。 输出尺寸由效果组决定，承担主�
 - **推荐**：特定场景推荐。有明确用途，但结果依赖素材和参数。 适用条件／尝试建议：从默认值开始并查看副作用。
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **成本**：低到中。源码声明 1 个 pass；1 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[LCAS.hlsl:3](<../../../src/Effects/Sharpen/LCAS.hlsl#L3>)、[LCAS.hlsl:18](<../../../src/Effects/Sharpen/LCAS.hlsl#L18>)、[EffectProtocolCatalogC.h:97](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L97>)。
+- **源码依据**：[LCAS.hlsl:3](<../../../src/Effects/Sharpen/LCAS.hlsl#L3>)、[LCAS.hlsl:18](<../../../src/Effects/Sharpen/LCAS.hlsl#L18>)、[EffectProtocolCatalogC.h:97](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L97>)。
 
 ### LumaSharpen
 
@@ -2101,7 +2101,7 @@ LCAS 缩放与局部对比增强。 输出尺寸由效果组决定，承担主�
 - **管线位置**：链尾收尾。 建议放在「放大/超分、降噪」之后。 建议放在「CRT/显示调整」之前。 按最终尺寸补偿柔和感。
 - **条件与取舍**：过强会放大噪声并产生光晕。
 - **成本**：低到中。源码声明 1 个 pass；4 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[LumaSharpen.hlsl:15](<../../../src/Effects/Sharpen/LumaSharpen.hlsl#L15>)、[LumaSharpen.hlsl:68](<../../../src/Effects/Sharpen/LumaSharpen.hlsl#L68>)、[EffectProtocolCatalogC.h:97](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L97>)。
+- **源码依据**：[LumaSharpen.hlsl:15](<../../../src/Effects/Sharpen/LumaSharpen.hlsl#L15>)、[LumaSharpen.hlsl:68](<../../../src/Effects/Sharpen/LumaSharpen.hlsl#L68>)、[EffectProtocolCatalogC.h:97](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L97>)。
 
 ## SMAA（8）
 
@@ -2117,7 +2117,7 @@ SMAA 时序近似抗锯齿，缓和几何边缘台阶。 利用捕获帧历史�
 - **管线位置**：放大后、锐化前。 建议放在「主要缩放」之后。 建议放在「锐化」之前。 在目标分辨率上平滑最终几何边缘。
 - **条件与取舍**：依赖捕获帧历史，缺少游戏内真实 jitter/MV/depth。
 - **成本**：中到高。源码声明 7 个 pass；2 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[SMAA_4x_Experimental.hlsl:6](<../../../src/Effects/SMAA/SMAA_4x_Experimental.hlsl#L6>)、[SMAA_4x_Experimental.hlsl:33](<../../../src/Effects/SMAA/SMAA_4x_Experimental.hlsl#L33>)、[EffectProtocolCatalogC.h:101](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L101>)。
+- **源码依据**：[SMAA_4x_Experimental.hlsl:6](<../../../src/Effects/SMAA/SMAA_4x_Experimental.hlsl#L6>)、[SMAA_4x_Experimental.hlsl:33](<../../../src/Effects/SMAA/SMAA_4x_Experimental.hlsl#L33>)、[EffectProtocolCatalogC.h:101](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L101>)。
 
 ### SMAA 4x NoJitter Experimental
 
@@ -2131,7 +2131,7 @@ SMAA 时序近似抗锯齿，缓和几何边缘台阶。 利用捕获帧历史�
 - **管线位置**：放大后、锐化前。 建议放在「主要缩放」之后。 建议放在「锐化」之前。 在目标分辨率上平滑最终几何边缘。
 - **条件与取舍**：依赖捕获帧历史，缺少游戏内真实 jitter/MV/depth。
 - **成本**：中到高。源码声明 6 个 pass；2 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[SMAA_4x_NoJitter_Experimental.hlsl:5](<../../../src/Effects/SMAA/SMAA_4x_NoJitter_Experimental.hlsl#L5>)、[SMAA_4x_NoJitter_Experimental.hlsl:32](<../../../src/Effects/SMAA/SMAA_4x_NoJitter_Experimental.hlsl#L32>)、[EffectProtocolCatalogC.h:101](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L101>)。
+- **源码依据**：[SMAA_4x_NoJitter_Experimental.hlsl:5](<../../../src/Effects/SMAA/SMAA_4x_NoJitter_Experimental.hlsl#L5>)、[SMAA_4x_NoJitter_Experimental.hlsl:32](<../../../src/Effects/SMAA/SMAA_4x_NoJitter_Experimental.hlsl#L32>)、[EffectProtocolCatalogC.h:101](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L101>)。
 
 ### SMAA High
 
@@ -2144,7 +2144,7 @@ SMAA 空间抗锯齿，缓和几何边缘台阶。 只看当前帧，适合不�
 - **推荐**：特定场景推荐。有明确用途，但结果依赖素材和参数。 适用条件／尝试建议：从默认值开始并查看副作用。
 - **管线位置**：放大后、锐化前。 建议放在「主要缩放」之后。 建议放在「锐化」之前。 在目标分辨率上平滑最终几何边缘。
 - **成本**：中。源码声明 3 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[SMAA_High.hlsl:1](<../../../src/Effects/SMAA/SMAA_High.hlsl#L1>)、[SMAA_High.hlsl:12](<../../../src/Effects/SMAA/SMAA_High.hlsl#L12>)、[EffectProtocolCatalogC.h:101](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L101>)。
+- **源码依据**：[SMAA_High.hlsl:1](<../../../src/Effects/SMAA/SMAA_High.hlsl#L1>)、[SMAA_High.hlsl:12](<../../../src/Effects/SMAA/SMAA_High.hlsl#L12>)、[EffectProtocolCatalogC.h:101](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L101>)。
 
 ### SMAA Low
 
@@ -2157,7 +2157,7 @@ SMAA 空间抗锯齿，缓和几何边缘台阶。 只看当前帧，适合不�
 - **推荐**：特定场景推荐。有明确用途，但结果依赖素材和参数。 适用条件／尝试建议：从默认值开始并查看副作用。
 - **管线位置**：放大后、锐化前。 建议放在「主要缩放」之后。 建议放在「锐化」之前。 在目标分辨率上平滑最终几何边缘。
 - **成本**：中。源码声明 3 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[SMAA_Low.hlsl:1](<../../../src/Effects/SMAA/SMAA_Low.hlsl#L1>)、[SMAA_Low.hlsl:12](<../../../src/Effects/SMAA/SMAA_Low.hlsl#L12>)、[EffectProtocolCatalogC.h:101](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L101>)。
+- **源码依据**：[SMAA_Low.hlsl:1](<../../../src/Effects/SMAA/SMAA_Low.hlsl#L1>)、[SMAA_Low.hlsl:12](<../../../src/Effects/SMAA/SMAA_Low.hlsl#L12>)、[EffectProtocolCatalogC.h:101](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L101>)。
 
 ### SMAA Medium
 
@@ -2170,7 +2170,7 @@ SMAA 空间抗锯齿，缓和几何边缘台阶。 只看当前帧，适合不�
 - **推荐**：特定场景推荐。有明确用途，但结果依赖素材和参数。 适用条件／尝试建议：从默认值开始并查看副作用。
 - **管线位置**：放大后、锐化前。 建议放在「主要缩放」之后。 建议放在「锐化」之前。 在目标分辨率上平滑最终几何边缘。
 - **成本**：中。源码声明 3 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[SMAA_Medium.hlsl:1](<../../../src/Effects/SMAA/SMAA_Medium.hlsl#L1>)、[SMAA_Medium.hlsl:12](<../../../src/Effects/SMAA/SMAA_Medium.hlsl#L12>)、[EffectProtocolCatalogC.h:101](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L101>)。
+- **源码依据**：[SMAA_Medium.hlsl:1](<../../../src/Effects/SMAA/SMAA_Medium.hlsl#L1>)、[SMAA_Medium.hlsl:12](<../../../src/Effects/SMAA/SMAA_Medium.hlsl#L12>)、[EffectProtocolCatalogC.h:101](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L101>)。
 
 ### SMAA T2x Experimental
 
@@ -2184,7 +2184,7 @@ SMAA 时序近似抗锯齿，缓和几何边缘台阶。 利用捕获帧历史�
 - **管线位置**：放大后、锐化前。 建议放在「主要缩放」之后。 建议放在「锐化」之前。 在目标分辨率上平滑最终几何边缘。
 - **条件与取舍**：依赖捕获帧历史，缺少游戏内真实 jitter/MV/depth。
 - **成本**：中到高。源码声明 7 个 pass；2 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[SMAA_T2x_Experimental.hlsl:5](<../../../src/Effects/SMAA/SMAA_T2x_Experimental.hlsl#L5>)、[SMAA_T2x_Experimental.hlsl:32](<../../../src/Effects/SMAA/SMAA_T2x_Experimental.hlsl#L32>)、[EffectProtocolCatalogC.h:101](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L101>)。
+- **源码依据**：[SMAA_T2x_Experimental.hlsl:5](<../../../src/Effects/SMAA/SMAA_T2x_Experimental.hlsl#L5>)、[SMAA_T2x_Experimental.hlsl:32](<../../../src/Effects/SMAA/SMAA_T2x_Experimental.hlsl#L32>)、[EffectProtocolCatalogC.h:101](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L101>)。
 
 ### SMAA T2x NoJitter Experimental
 
@@ -2198,7 +2198,7 @@ SMAA 时序近似抗锯齿，缓和几何边缘台阶。 利用捕获帧历史�
 - **管线位置**：放大后、锐化前。 建议放在「主要缩放」之后。 建议放在「锐化」之前。 在目标分辨率上平滑最终几何边缘。
 - **条件与取舍**：依赖捕获帧历史，缺少游戏内真实 jitter/MV/depth。
 - **成本**：中到高。源码声明 6 个 pass；2 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[SMAA_T2x_NoJitter_Experimental.hlsl:5](<../../../src/Effects/SMAA/SMAA_T2x_NoJitter_Experimental.hlsl#L5>)、[SMAA_T2x_NoJitter_Experimental.hlsl:32](<../../../src/Effects/SMAA/SMAA_T2x_NoJitter_Experimental.hlsl#L32>)、[EffectProtocolCatalogC.h:101](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L101>)。
+- **源码依据**：[SMAA_T2x_NoJitter_Experimental.hlsl:5](<../../../src/Effects/SMAA/SMAA_T2x_NoJitter_Experimental.hlsl#L5>)、[SMAA_T2x_NoJitter_Experimental.hlsl:32](<../../../src/Effects/SMAA/SMAA_T2x_NoJitter_Experimental.hlsl#L32>)、[EffectProtocolCatalogC.h:101](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L101>)。
 
 ### SMAA Ultra
 
@@ -2211,7 +2211,7 @@ SMAA 空间抗锯齿，缓和几何边缘台阶。 只看当前帧，适合不�
 - **推荐**：特定场景推荐。有明确用途，但结果依赖素材和参数。 适用条件／尝试建议：从默认值开始并查看副作用。
 - **管线位置**：放大后、锐化前。 建议放在「主要缩放」之后。 建议放在「锐化」之前。 在目标分辨率上平滑最终几何边缘。
 - **成本**：中。源码声明 3 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[SMAA_Ultra.hlsl:1](<../../../src/Effects/SMAA/SMAA_Ultra.hlsl#L1>)、[SMAA_Ultra.hlsl:12](<../../../src/Effects/SMAA/SMAA_Ultra.hlsl#L12>)、[EffectProtocolCatalogC.h:101](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L101>)。
+- **源码依据**：[SMAA_Ultra.hlsl:1](<../../../src/Effects/SMAA/SMAA_Ultra.hlsl#L1>)、[SMAA_Ultra.hlsl:12](<../../../src/Effects/SMAA/SMAA_Ultra.hlsl#L12>)、[EffectProtocolCatalogC.h:101](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L101>)。
 
 ## SSimDownscaler（1）
 
@@ -2226,7 +2226,7 @@ SMAA 空间抗锯齿，缓和几何边缘台阶。 只看当前帧，适合不�
 - **推荐**：特定场景推荐。有明确用途，但结果依赖素材和参数。 适用条件／尝试建议：从默认值开始并查看副作用。
 - **管线位置**：尺寸链主步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **成本**：中到高。源码声明 5 个 pass；1 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[SSimDownscaler.hlsl:6](<../../../src/Effects/SSimDownscaler.hlsl#L6>)、[SSimDownscaler.hlsl:21](<../../../src/Effects/SSimDownscaler.hlsl#L21>)、[HdrEffectBoundary.cpp:8](<../../../src/Magpie.Core/HdrEffectBoundary.cpp#L8>)。
+- **源码依据**：[SSimDownscaler.hlsl:6](<../../../src/Effects/SSimDownscaler.hlsl#L6>)、[SSimDownscaler.hlsl:21](<../../../src/Effects/SSimDownscaler.hlsl#L21>)、[HdrEffectBoundary.cpp:8](<../../../src/GMagpie.Core/HdrEffectBoundary.cpp#L8>)。
 
 ## xBRZ（6）
 
@@ -2242,7 +2242,7 @@ SMAA 空间抗锯齿，缓和几何边缘台阶。 只看当前帧，适合不�
 - **管线位置**：主要像素画缩放步骤。 建议放在「按需添加的 CRT 风格／显示调整」之前。 先观察像素画缩放本身的结果，保留像素边界，再决定是否添加风格处理。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：低到中。源码声明 1 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[xBRZ_2x.hlsl:3](<../../../src/Effects/xBRZ/xBRZ_2x.hlsl#L3>)、[xBRZ_2x.hlsl:13](<../../../src/Effects/xBRZ/xBRZ_2x.hlsl#L13>)、[EffectProtocolCatalogC.h:105](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L105>)。
+- **源码依据**：[xBRZ_2x.hlsl:3](<../../../src/Effects/xBRZ/xBRZ_2x.hlsl#L3>)、[xBRZ_2x.hlsl:13](<../../../src/Effects/xBRZ/xBRZ_2x.hlsl#L13>)、[EffectProtocolCatalogC.h:105](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L105>)。
 
 ### xBRZ 3x
 
@@ -2256,7 +2256,7 @@ SMAA 空间抗锯齿，缓和几何边缘台阶。 只看当前帧，适合不�
 - **管线位置**：主要像素画缩放步骤。 建议放在「按需添加的 CRT 风格／显示调整」之前。 先观察像素画缩放本身的结果，保留像素边界，再决定是否添加风格处理。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：低到中。源码声明 1 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[xBRZ_3x.hlsl:3](<../../../src/Effects/xBRZ/xBRZ_3x.hlsl#L3>)、[xBRZ_3x.hlsl:13](<../../../src/Effects/xBRZ/xBRZ_3x.hlsl#L13>)、[EffectProtocolCatalogC.h:105](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L105>)。
+- **源码依据**：[xBRZ_3x.hlsl:3](<../../../src/Effects/xBRZ/xBRZ_3x.hlsl#L3>)、[xBRZ_3x.hlsl:13](<../../../src/Effects/xBRZ/xBRZ_3x.hlsl#L13>)、[EffectProtocolCatalogC.h:105](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L105>)。
 
 ### xBRZ 4x
 
@@ -2270,7 +2270,7 @@ SMAA 空间抗锯齿，缓和几何边缘台阶。 只看当前帧，适合不�
 - **管线位置**：主要像素画缩放步骤。 建议放在「按需添加的 CRT 风格／显示调整」之前。 先观察像素画缩放本身的结果，保留像素边界，再决定是否添加风格处理。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：低到中。源码声明 1 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[xBRZ_4x.hlsl:3](<../../../src/Effects/xBRZ/xBRZ_4x.hlsl#L3>)、[xBRZ_4x.hlsl:13](<../../../src/Effects/xBRZ/xBRZ_4x.hlsl#L13>)、[EffectProtocolCatalogC.h:105](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L105>)。
+- **源码依据**：[xBRZ_4x.hlsl:3](<../../../src/Effects/xBRZ/xBRZ_4x.hlsl#L3>)、[xBRZ_4x.hlsl:13](<../../../src/Effects/xBRZ/xBRZ_4x.hlsl#L13>)、[EffectProtocolCatalogC.h:105](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L105>)。
 
 ### xBRZ 5x
 
@@ -2284,7 +2284,7 @@ SMAA 空间抗锯齿，缓和几何边缘台阶。 只看当前帧，适合不�
 - **管线位置**：主要像素画缩放步骤。 建议放在「按需添加的 CRT 风格／显示调整」之前。 先观察像素画缩放本身的结果，保留像素边界，再决定是否添加风格处理。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：低到中。源码声明 1 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[xBRZ_5x.hlsl:3](<../../../src/Effects/xBRZ/xBRZ_5x.hlsl#L3>)、[xBRZ_5x.hlsl:13](<../../../src/Effects/xBRZ/xBRZ_5x.hlsl#L13>)、[EffectProtocolCatalogC.h:105](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L105>)。
+- **源码依据**：[xBRZ_5x.hlsl:3](<../../../src/Effects/xBRZ/xBRZ_5x.hlsl#L3>)、[xBRZ_5x.hlsl:13](<../../../src/Effects/xBRZ/xBRZ_5x.hlsl#L13>)、[EffectProtocolCatalogC.h:105](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L105>)。
 
 ### xBRZ 6x
 
@@ -2298,7 +2298,7 @@ SMAA 空间抗锯齿，缓和几何边缘台阶。 只看当前帧，适合不�
 - **管线位置**：主要像素画缩放步骤。 建议放在「按需添加的 CRT 风格／显示调整」之前。 先观察像素画缩放本身的结果，保留像素边界，再决定是否添加风格处理。
 - **条件与取舍**：固定倍率，按源码尺寸表达式使用。
 - **成本**：低到中。源码声明 1 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[xBRZ_6x.hlsl:3](<../../../src/Effects/xBRZ/xBRZ_6x.hlsl#L3>)、[xBRZ_6x.hlsl:13](<../../../src/Effects/xBRZ/xBRZ_6x.hlsl#L13>)、[EffectProtocolCatalogC.h:105](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L105>)。
+- **源码依据**：[xBRZ_6x.hlsl:3](<../../../src/Effects/xBRZ/xBRZ_6x.hlsl#L3>)、[xBRZ_6x.hlsl:13](<../../../src/Effects/xBRZ/xBRZ_6x.hlsl#L13>)、[EffectProtocolCatalogC.h:105](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L105>)。
 
 ### xBRZ Freescale
 
@@ -2311,7 +2311,7 @@ SMAA 空间抗锯齿，缓和几何边缘台阶。 只看当前帧，适合不�
 - **推荐**：特定场景推荐。有明确用途，但结果依赖素材和参数。 适用条件／尝试建议：从默认值开始并查看副作用。
 - **管线位置**：主要像素画缩放步骤。 建议放在「按需添加的 CRT 风格／显示调整」之前。 先观察像素画缩放本身的结果，保留像素边界，再决定是否添加风格处理。
 - **成本**：中。源码声明 2 个 pass；0 个可调参数。未进行 GPU 基准测试。
-- **源码依据**：[xBRZ_Freescale.hlsl:3](<../../../src/Effects/xBRZ/xBRZ_Freescale.hlsl#L3>)、[xBRZ_Freescale.hlsl:11](<../../../src/Effects/xBRZ/xBRZ_Freescale.hlsl#L11>)、[EffectProtocolCatalogC.h:105](<../../../src/Magpie.Core/EffectProtocolCatalogC.h#L105>)。
+- **源码依据**：[xBRZ_Freescale.hlsl:3](<../../../src/Effects/xBRZ/xBRZ_Freescale.hlsl#L3>)、[xBRZ_Freescale.hlsl:11](<../../../src/Effects/xBRZ/xBRZ_Freescale.hlsl#L11>)、[EffectProtocolCatalogC.h:105](<../../../src/GMagpie.Core/EffectProtocolCatalogC.h#L105>)。
 
 ## XeSS（1）
 
@@ -2327,7 +2327,7 @@ SMAA 空间抗锯齿，缓和几何边缘台阶。 只看当前帧，适合不�
 - **管线位置**：主要缩放步骤。 建议放在「必要的降噪/修复」之后。 建议放在「抗锯齿、锐化、显示风格」之前。 让尺寸重建先完成，再做输出分辨率相关的收尾。
 - **条件与取舍**：只用于放大；外部捕获辅助量不等同游戏内集成；每轴放大倍率限于 1× 至 3×；支持对应 XeSS 功能的 GPU/驱动；可加载对应 XeSS 运行库；每轴放大倍率 1× 至 3×。
 - **成本**：硬件/运行时相关。实际成本来自原生 SDK 调用、资源传输与同步；HLSL 占位 pass 数无法代表这些开销。本轮未进行 GPU 基准测试。
-- **源码依据**：[XeSS_SR.hlsl:3](<../../../src/Effects/XeSS/XeSS_SR.hlsl#L3>)、[XeSS_SR.hlsl:35](<../../../src/Effects/XeSS/XeSS_SR.hlsl#L35>)、[NativeEffectBackendFactory.cpp:113](<../../../src/Magpie.Core/NativeEffectBackendFactory.cpp#L113>)、[XeSSUpscaler.cpp:207](<../../../src/Magpie.Core/XeSSUpscaler.cpp#L207>)。
+- **源码依据**：[XeSS_SR.hlsl:3](<../../../src/Effects/XeSS/XeSS_SR.hlsl#L3>)、[XeSS_SR.hlsl:35](<../../../src/Effects/XeSS/XeSS_SR.hlsl#L35>)、[NativeEffectBackendFactory.cpp:113](<../../../src/GMagpie.Core/NativeEffectBackendFactory.cpp#L113>)、[XeSSUpscaler.cpp:207](<../../../src/GMagpie.Core/XeSSUpscaler.cpp#L207>)。
 
 ## XeSSFG（2）
 
@@ -2344,7 +2344,7 @@ SMAA 空间抗锯齿，缓和几何边缘台阶。 只看当前帧，适合不�
 - **条件与取舍**：同一效果组只能有一个补帧效果；identity marker 的列表位置不等于原生后端执行位置；支持对应 XeSS 功能的 GPU/驱动；可加载对应 XeSS 运行库。
 - **成本**：硬件/运行时相关。实际成本来自原生 SDK 调用、资源传输与同步；HLSL 占位 pass 数无法代表这些开销。本轮未进行 GPU 基准测试。
 - **HDR 注意**：HDR 补帧使用终端 HDR10/R10 呈现协议，外部捕获链仍需显示器实测。 EffectProtocolCatalogC 声明 PQ/BT.2100 R10 PresentationTerminal。
-- **源码依据**：[XeSS_FrameGeneration_x2_ZeroMV.hlsl:5](<../../../src/Effects/XeSSFG/XeSS_FrameGeneration_x2_ZeroMV.hlsl#L5>)、[XeSS_FrameGeneration_x2_ZeroMV.hlsl:40](<../../../src/Effects/XeSSFG/XeSS_FrameGeneration_x2_ZeroMV.hlsl#L40>)、[Renderer.cpp:118](<../../../src/Magpie.Core/Renderer.cpp#L118>)、[Renderer.cpp:3171](<../../../src/Magpie.Core/Renderer.cpp#L3171>)、[EffectHelper.h:6](<../../../src/Magpie/EffectHelper.h#L6>)。
+- **源码依据**：[XeSS_FrameGeneration_x2_ZeroMV.hlsl:5](<../../../src/Effects/XeSSFG/XeSS_FrameGeneration_x2_ZeroMV.hlsl#L5>)、[XeSS_FrameGeneration_x2_ZeroMV.hlsl:40](<../../../src/Effects/XeSSFG/XeSS_FrameGeneration_x2_ZeroMV.hlsl#L40>)、[Renderer.cpp:118](<../../../src/GMagpie.Core/Renderer.cpp#L118>)、[Renderer.cpp:3171](<../../../src/GMagpie.Core/Renderer.cpp#L3171>)、[EffectHelper.h:6](<../../../src/GMagpie/EffectHelper.h#L6>)。
 
 ### XeSS_MultiFrameGeneration
 
@@ -2359,7 +2359,7 @@ SMAA 空间抗锯齿，缓和几何边缘台阶。 只看当前帧，适合不�
 - **条件与取舍**：同一效果组只能有一个补帧效果；identity marker 的列表位置不等于原生后端执行位置；支持对应 XeSS 功能的 GPU/驱动；可加载对应 XeSS 运行库。
 - **成本**：硬件/运行时相关。实际成本来自原生 SDK 调用、资源传输与同步；HLSL 占位 pass 数无法代表这些开销。本轮未进行 GPU 基准测试。
 - **HDR 注意**：HDR 补帧使用终端 HDR10/R10 呈现协议，外部捕获链仍需显示器实测。 EffectProtocolCatalogC 声明 PQ/BT.2100 R10 PresentationTerminal。
-- **源码依据**：[XeSS_MultiFrameGeneration_ZeroMV.hlsl:4](<../../../src/Effects/XeSSFG/XeSS_MultiFrameGeneration_ZeroMV.hlsl#L4>)、[XeSS_MultiFrameGeneration_ZeroMV.hlsl:36](<../../../src/Effects/XeSSFG/XeSS_MultiFrameGeneration_ZeroMV.hlsl#L36>)、[Renderer.cpp:118](<../../../src/Magpie.Core/Renderer.cpp#L118>)、[Renderer.cpp:3171](<../../../src/Magpie.Core/Renderer.cpp#L3171>)、[EffectHelper.h:6](<../../../src/Magpie/EffectHelper.h#L6>)。
+- **源码依据**：[XeSS_MultiFrameGeneration_ZeroMV.hlsl:4](<../../../src/Effects/XeSSFG/XeSS_MultiFrameGeneration_ZeroMV.hlsl#L4>)、[XeSS_MultiFrameGeneration_ZeroMV.hlsl:36](<../../../src/Effects/XeSSFG/XeSS_MultiFrameGeneration_ZeroMV.hlsl#L36>)、[Renderer.cpp:118](<../../../src/GMagpie.Core/Renderer.cpp#L118>)、[Renderer.cpp:3171](<../../../src/GMagpie.Core/Renderer.cpp#L3171>)、[EffectHelper.h:6](<../../../src/GMagpie/EffectHelper.h#L6>)。
 
 ## 关键问题与待验证项
 
@@ -2373,9 +2373,9 @@ SMAA 空间抗锯齿，缓和几何边缘台阶。 只看当前帧，适合不�
 ## 源码证据入口
 
 - [效果器源码目录](../../../src/Effects) 与 [发布工程清单](../../../src/Effects/Effects.vcxproj)：161 项实际全集、元数据、pass、参数和尺寸表达式。
-- [NativeEffectBackendFactory.cpp](../../../src/Magpie.Core/NativeEffectBackendFactory.cpp)：DLSSNR、DLSS/FSR/XeSS SR、RTX Video 与诊断效果的原生分派及失败语义。
-- [Renderer.cpp](../../../src/Magpie.Core/Renderer.cpp)：补帧 marker 的呈现端分流与 Frame Rate Filter 的全链扫描。
-- [EffectParameterRules.h](../../../src/Magpie.Core/include/EffectParameterRules.h)：补帧互斥、帧率参数和运行时规则。
+- [NativeEffectBackendFactory.cpp](../../../src/GMagpie.Core/NativeEffectBackendFactory.cpp)：DLSSNR、DLSS/FSR/XeSS SR、RTX Video 与诊断效果的原生分派及失败语义。
+- [Renderer.cpp](../../../src/GMagpie.Core/Renderer.cpp)：补帧 marker 的呈现端分流与 Frame Rate Filter 的全链扫描。
+- [EffectParameterRules.h](../../../src/GMagpie.Core/include/EffectParameterRules.h)：补帧互斥、帧率参数和运行时规则。
 - [HDR_EFFECT_PROTOCOL_AUDIT_20260907.md](../HDR_EFFECT_PROTOCOL_AUDIT_20260907.md) 与 [HDR_EFFECT_IMPLEMENTATION_CATALOG.md](../HDR_EFFECT_IMPLEMENTATION_CATALOG.md)：当前协议/adapter 证据与尚未完成的像素验证。
 
 ## 审阅边界

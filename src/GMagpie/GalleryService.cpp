@@ -91,7 +91,7 @@ static std::wstring UpscalerDisplayName(const std::string& name) {
 // не оказалась ли она под окном вывода, и возвращает окно на вершину полосы.
 // GetWindow-цепочка — дешёвая операция; окно вывода ищется FindWindowW'ом.
 static bool IsBelowOutputWindow(HWND hwnd) noexcept {
-	HWND output = FindWindowW(CommonSharedConstants::SCALING_WINDOW_CLASS_NAME, nullptr);
+	HWND output = Win32Helper::FindOwnWindow(CommonSharedConstants::SCALING_WINDOW_CLASS_NAME);
 	if (!output || output == hwnd) {
 		return false;
 	}
@@ -607,7 +607,7 @@ bool GalleryService::Start(std::wstring folder, uint32_t intervalSeconds, int sc
 			_autoTimer.IsRepeating(true);
 			_autoTimer.Interval(std::chrono::seconds(_intervalSeconds));
 			_autoTimer.Tick([this](auto const&, auto const&) {
-				if (_paused || _playlist.empty()) return;
+				if (_paused || _playlist.empty() || _deleting) return;
 				_stepDirection = 1;
 				_index = (_index + 1) % _playlist.size();
 				_ShowCurrent();
@@ -737,7 +737,7 @@ static double PhotoScalePercent(UINT width, UINT height, UINT frameWidth, UINT f
 static RECT PhotoFrameRect() noexcept {
 	RECT rect{};
 	for (const wchar_t* cls : { CommonSharedConstants::SCALING_WINDOW_CLASS_NAME, ScalingService::PHOTO_STAGE_CLASS_NAME }) {
-		if (HWND hwnd = FindWindowW(cls, nullptr); hwnd && IsWindowVisible(hwnd) && GetWindowRect(hwnd, &rect)) return rect;
+		if (HWND hwnd = Win32Helper::FindOwnWindow(cls); hwnd && IsWindowVisible(hwnd) && GetWindowRect(hwnd, &rect)) return rect;
 	}
 	Logger::Get().Info("Галерея: окно фото не найдено - строка состояния на основном мониторе");
 	return { 0, 0, GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN) };
@@ -748,7 +748,7 @@ void GalleryService::_UpdateStatusOverlay() {
 
 	// Пока фото не на экране (первая страница, перезапуск при смене апскейлера), окна вывода нет: строка встала бы
 	// по окну-сцене не туда и с неверным процентом. Ждём окно вывода и показываем строку вместе с фото.
-	HWND output = FindWindowW(CommonSharedConstants::SCALING_WINDOW_CLASS_NAME, nullptr);
+	HWND output = Win32Helper::FindOwnWindow(CommonSharedConstants::SCALING_WINDOW_CLASS_NAME);
 	if (!output || !IsWindowVisible(output)) {
 		if (!_statusRetryTimer) {
 			_statusRetryTimer = App::Get().Dispatcher().CreateTimer();
@@ -791,9 +791,11 @@ void GalleryService::_SetPaused(bool paused) {
 	}
 
 	// без тоста пауза неотличима от зависшей автопрокрутки
-	if (HWND scalingWindow = FindWindowW(CommonSharedConstants::SCALING_WINDOW_CLASS_NAME, nullptr)) {
+	if (HWND scalingWindow = Win32Helper::FindOwnWindow(CommonSharedConstants::SCALING_WINDOW_CLASS_NAME)) {
+		// якорь - правый нижний угол кадра (см. Gallery_DeletedToast ниже)
 		ToastService::Get().ShowMessageOnWindow({},
-			_ResourceString(_paused ? L"Gallery_PausedToast" : L"Gallery_AutoPlayToast"), scalingWindow);
+			_ResourceString(_paused ? L"Gallery_PausedToast" : L"Gallery_AutoPlayToast"),
+			scalingWindow, std::chrono::seconds(2), true);
 	}
 }
 
@@ -892,9 +894,10 @@ void GalleryService::_ApplyUpscaler(int next, bool silent) {
 	}
 
 	if (!silent) {
-		if (HWND scalingWindow = FindWindowW(CommonSharedConstants::SCALING_WINDOW_CLASS_NAME, nullptr)) {
+		if (HWND scalingWindow = Win32Helper::FindOwnWindow(CommonSharedConstants::SCALING_WINDOW_CLASS_NAME)) {
 			ToastService::Get().ShowMessageOnWindow({},
-				fmt::format(fmt::runtime(_ResourceString(L"Gallery_UpscalerToast")), displayName), scalingWindow);
+				fmt::format(fmt::runtime(_ResourceString(L"Gallery_UpscalerToast")), displayName),
+				scalingWindow, std::chrono::seconds(2), true);
 		}
 	}
 }
@@ -988,9 +991,12 @@ void GalleryService::_DeleteCurrentPhoto(bool toFavorites) {
 		Stop();
 	}
 
-	if (HWND scalingWindow = FindWindowW(CommonSharedConstants::SCALING_WINDOW_CLASS_NAME, nullptr)) {
+	if (HWND scalingWindow = Win32Helper::FindOwnWindow(CommonSharedConstants::SCALING_WINDOW_CLASS_NAME)) {
+		// тосты показа ставим в правый нижний угол: по центру они ложились на саму
+		// фотографию («тултип посреди картинки»), строка состояния - ниже этой полосы
 		ToastService::Get().ShowMessageOnWindow({},
-			_ResourceString(toFavorites ? L"Gallery_FavoriteToast" : L"Gallery_DeletedToast"), scalingWindow);
+			_ResourceString(toFavorites ? L"Gallery_FavoriteToast" : L"Gallery_DeletedToast"),
+			scalingWindow, std::chrono::seconds(2), true);
 	}
 }
 
@@ -1036,7 +1042,7 @@ void GalleryService::_SaveCurrentAs(HWND owner) {
 void GalleryService::_ShowContextMenu(POINT screenPoint, bool atCursor) {
 	using namespace gallery_menu;
 	if (!_running || _menuOpen) return;
-	const HWND stage = FindWindowW(ScalingService::PHOTO_STAGE_CLASS_NAME, nullptr);
+	const HWND stage = Win32Helper::FindOwnWindow(ScalingService::PHOTO_STAGE_CLASS_NAME);
 	if (!stage) return;
 
 	wil::unique_hmenu menu(CreatePopupMenu());
@@ -1212,10 +1218,11 @@ LRESULT CALLBACK GalleryService::_MouseHookProc(int nCode, WPARAM wParam, LPARAM
 				return 1;
 			}
 		} else if ((wParam == WM_RBUTTONDOWN || wParam == WM_RBUTTONUP) &&
-			(self._IsSessionForeground() || self._IsClickOnPhoto(((MSLLHOOKSTRUCT*)lParam)->pt))) {
+			self._IsClickOnPhoto(((MSLLHOOKSTRUCT*)lParam)->pt)) {
 			// Правая кнопка открывает контекстное меню. Меню модальное, а LL-хуку нельзя блокироваться
 			// (LowLevelHooksTimeout отключит хук), поэтому открываем его из очереди диспетчера.
-			// Правый клик по фото вне фокуса тоже открывает меню: раньше он молча уходил окну под фото
+			// Правый клик по фото вне фокуса тоже открывает меню: раньше он молча уходил окну под фото.
+			// Только по фото, даже в фокусе: иначе правый клик на втором мониторе открывал меню галереи
 			if (wParam == WM_RBUTTONUP) {
 				const POINT pt = ((MSLLHOOKSTRUCT*)lParam)->pt;
 				if (!self._IsSessionForeground()) self._TryFocusFromPhotoClick(pt);
@@ -1234,8 +1241,8 @@ bool GalleryService::_IsSessionForeground() const noexcept {
 	HWND fg = Win32Helper::GetRealForegroundWindow();
 	if (!fg) return false;
 
-	const HWND output = FindWindowW(CommonSharedConstants::SCALING_WINDOW_CLASS_NAME, nullptr);
-	const HWND stage = FindWindowW(ScalingService::PHOTO_STAGE_CLASS_NAME, nullptr);
+	const HWND output = Win32Helper::FindOwnWindow(CommonSharedConstants::SCALING_WINDOW_CLASS_NAME);
+	const HWND stage = Win32Helper::FindOwnWindow(ScalingService::PHOTO_STAGE_CLASS_NAME);
 	if (!output && !stage) return false;
 
 	for (int depth = 0; fg && depth < 8; ++depth) {
@@ -1250,7 +1257,7 @@ bool GalleryService::_IsSessionForeground() const noexcept {
 // поверх лежащим topmost окнам (always-on-top панели, трей) не трогаем
 bool GalleryService::_TryFocusFromPhotoClick(POINT pt) noexcept {
 	if (!_IsClickOnPhoto(pt)) return false;
-	const HWND stage = FindWindowW(ScalingService::PHOTO_STAGE_CLASS_NAME, nullptr);
+	const HWND stage = Win32Helper::FindOwnWindow(ScalingService::PHOTO_STAGE_CLASS_NAME);
 
 	// SetForegroundWindow чужого окна верхнего плана почти всегда отклоняется —
 	// временно присоединяем вход потока того окна к нашему (классический Win32-приём)
@@ -1270,8 +1277,8 @@ bool GalleryService::_TryFocusFromPhotoClick(POINT pt) noexcept {
 
 // Клик пришёлся на само фото, а не на окна нашего процесса (меню, тулбар) или topmost-окна поверх него
 bool GalleryService::_IsClickOnPhoto(POINT pt) const noexcept {
-	const HWND output = FindWindowW(CommonSharedConstants::SCALING_WINDOW_CLASS_NAME, nullptr);
-	const HWND stage = FindWindowW(ScalingService::PHOTO_STAGE_CLASS_NAME, nullptr);
+	const HWND output = Win32Helper::FindOwnWindow(CommonSharedConstants::SCALING_WINDOW_CLASS_NAME);
+	const HWND stage = Win32Helper::FindOwnWindow(ScalingService::PHOTO_STAGE_CLASS_NAME);
 	if (!output || !stage || !IsWindowVisible(output)) return false;
 
 	RECT rc;
@@ -1294,6 +1301,9 @@ bool GalleryService::_IsClickOnPhoto(POINT pt) const noexcept {
 // Переход на delta страниц с циклом через границы; направление запоминаем для
 // предзагрузки, отсчёт автолистания сбрасываем — ручной ход всегда важнее таймера
 void GalleryService::_Navigate(long long delta) {
+	// SHFileOperationW разворачивает модальный насос: хуки и таймер во время удаления
+	// не должны сдвигать _index под внешним erase (см. _DeleteCurrentPhoto)
+	if (_deleting) return;
 	const long long count = (long long)_playlist.size();
 	_stepDirection = delta < 0 ? -1 : 1;
 	long long index = ((long long)_index + delta) % count;

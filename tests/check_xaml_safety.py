@@ -11,7 +11,7 @@ LOCAL_NS = "{using:Magpie}"
 
 def check_header_action_xload() -> None:
     """PageFrame.HeaderAction is a plain WinRT property, so direct children must never use x:Load."""
-    for xaml_path in sorted((REPO / "src/Magpie").glob("*.xaml")):
+    for xaml_path in sorted((REPO / "src/GMagpie").glob("*.xaml")):
         root = ET.fromstring(xaml_path.read_text(encoding="utf-8-sig"))
         for elem in root.iter():
             if elem.tag == f"{LOCAL_NS}PageFrame.HeaderAction":
@@ -31,7 +31,7 @@ def check_unsafe_resource_lookups() -> None:
     pattern = re.compile(
         r"Resources\(\)\s*\.\s*Lookup\([^)]*(?:" + "|".join(forbidden_global_keys) + r")"
     )
-    for cpp_path in sorted((REPO / "src/Magpie").glob("*.cpp")):
+    for cpp_path in sorted((REPO / "src/GMagpie").glob("*.cpp")):
         text = cpp_path.read_text(encoding="utf-8-sig")
         match = pattern.search(text)
         assert match is None, f"{cpp_path.name}: unsafe Resources().Lookup for global/theme key: {match.group(0)}"
@@ -48,7 +48,7 @@ def check_resw_parity_and_timer_keys() -> None:
     )
     key_maps: dict[str, dict[str, str]] = {}
     for locale in locales:
-        path = REPO / f"src/Magpie/Resources.language-{locale}.resw"
+        path = REPO / f"src/GMagpie/Resources.language-{locale}.resw"
         root = ET.fromstring(path.read_text(encoding="utf-8-sig"))
         entries: dict[str, str] = {}
         for data in root.findall("data"):
@@ -83,14 +83,14 @@ def check_no_xbind_in_resources() -> None:
         for child in elem:
             walk(child, now_res, now_tpl, filename)
 
-    for xaml_path in sorted((REPO / "src/Magpie").glob("*.xaml")):
+    for xaml_path in sorted((REPO / "src/GMagpie").glob("*.xaml")):
         root = ET.fromstring(xaml_path.read_text(encoding="utf-8-sig"))
         walk(root, False, False, xaml_path.name)
 
 
 def check_xuid_property_types() -> None:
     """x:Uid resource property suffixes must match the target XAML element type."""
-    root = ET.fromstring((REPO / "src/Magpie/Resources.language-en-US.resw").read_text(encoding="utf-8-sig"))
+    root = ET.fromstring((REPO / "src/GMagpie/Resources.language-en-US.resw").read_text(encoding="utf-8-sig"))
     uid_props: dict[str, set[str]] = {}
     for data in root.findall("data"):
         name = data.get("name", "")
@@ -112,7 +112,7 @@ def check_xuid_property_types() -> None:
         "MenuFlyoutItem": {"Content", "Header"},
         "NavigationViewItem": {"Text"},
     }
-    for xaml_path in sorted((REPO / "src/Magpie").glob("*.xaml")):
+    for xaml_path in sorted((REPO / "src/GMagpie").glob("*.xaml")):
         xroot = ET.fromstring(xaml_path.read_text(encoding="utf-8-sig"))
         for elem in xroot.iter():
             uid = elem.get(f"{X_NS}Uid")
@@ -130,7 +130,7 @@ def check_no_orphan_locale_keys() -> None:
     """No locale .resw may define a key missing from en-US/zh-Hans/zh-Hant (prevents PRI263 XAML crashes)."""
     core_locales = ("en-US", "zh-Hans", "zh-Hant")
     all_maps: dict[str, set[str]] = {}
-    for path in sorted((REPO / "src/Magpie").glob("Resources.language-*.resw")):
+    for path in sorted((REPO / "src/GMagpie").glob("Resources.language-*.resw")):
         lang = path.stem.split("language-", 1)[1]
         root = ET.fromstring(path.read_text(encoding="utf-8-sig"))
         all_maps[lang] = {d.get("name", "") for d in root.findall("data")}
@@ -146,7 +146,7 @@ def check_no_orphan_locale_keys() -> None:
 
 def check_textbox_context_flyout() -> None:
     """Every XAML <TextBox> must override ContextFlyout (GH#1070 multi-XAML-Island crash)."""
-    for xaml_path in sorted((REPO / "src/Magpie").glob("*.xaml")):
+    for xaml_path in sorted((REPO / "src/GMagpie").glob("*.xaml")):
         root = ET.fromstring(xaml_path.read_text(encoding="utf-8-sig"))
         for elem in root.iter():
             tag = elem.tag.split("}")[-1]

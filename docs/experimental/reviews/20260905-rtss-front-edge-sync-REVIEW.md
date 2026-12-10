@@ -64,7 +64,7 @@ Passive Waiting 是另一个维度：选择主要使用可等待定时器还是�
 | `Renderer.cpp:1054` | DLSSFG 已有逐输出帧截止时间与 FIFO，但到期后才开始前端绘制 | 已具备部分基础；仍不同于在实际提交边界精确对齐 |
 | `XeSSFGPresenter.cpp:499,662,855` | XeLL 低延迟开启；BeginFrame 调用 xellSleep；通过代理交换链呈现 | 应由 XeLL／XeSS 接管对应的限帧与补帧节奏 |
 
-主要源码入口：[StepTimer](<../../../src/Magpie.Core/StepTimer.cpp#L38>)、[Renderer 前端](<../../../src/Magpie.Core/Renderer.cpp#L692>)、[普通 Present](<../../../src/Magpie.Core/AdaptivePresenter.cpp#L211>)、[XeSSFG](<../../../src/Magpie.Core/XeSSFGPresenter.cpp#L499>)。
+主要源码入口：[StepTimer](<../../../src/GMagpie.Core/StepTimer.cpp#L38>)、[Renderer 前端](<../../../src/GMagpie.Core/Renderer.cpp#L692>)、[普通 Present](<../../../src/GMagpie.Core/AdaptivePresenter.cpp#L211>)、[XeSSFG](<../../../src/GMagpie.Core/XeSSFGPresenter.cpp#L499>)。
 
 近期日志记录纯叠加层目标周期为 3.333 ms，意味着程序当时按约 300 Hz 调度叠加层。它不是实测提交率，但说明即使内容约 80 FPS，r9 的现有叠加层规则仍允许更频繁重绘。RTSS 在 Magpie 的 DXGI Present 外层限帧，可能进一步压低这部分工作；本次没有同步 trace，不能量化收益。
 

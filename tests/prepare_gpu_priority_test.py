@@ -5,7 +5,7 @@ import sys
 repo = Path(__file__).resolve().parents[1]
 out = Path(sys.argv[1])
 out.mkdir(parents=True, exist_ok=True)
-s = (repo / 'src/GGMagpie.Core/Renderer.cpp').read_text(encoding='utf-8-sig')
+s = (repo / 'src/GMagpie.Core/Renderer.cpp').read_text(encoding='utf-8-sig')
 def extract_method(src: str, signature: str) -> str:
     start = src.index(signature)
     brace = src.index('{', start)

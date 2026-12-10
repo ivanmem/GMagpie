@@ -109,15 +109,15 @@ FSR 自带内部光流，但接口仍需要运动向量、深度及相机信息�
 
 | 入口 | 用途 |
 | --- | --- |
-| [Renderer.cpp](</C:/Users/81443/Documents/Magpie enhance/.worktrees/0610-beta6/source/src/Magpie.Core/Renderer.cpp>) | FG 选择、辅助资源、前后端时序和呈现 |
-| [DLSSFrameGenerator.h](</C:/Users/81443/Documents/Magpie enhance/.worktrees/0610-beta6/source/src/Magpie.Core/DLSSFrameGenerator.h>) | 主动生成接口与发布回调 |
-| [XeSSFGPresenter.h](</C:/Users/81443/Documents/Magpie enhance/.worktrees/0610-beta6/source/src/Magpie.Core/XeSSFGPresenter.h>) | 代理交换链 Presenter 参考 |
-| [FSR3Upscaler.cpp](</C:/Users/81443/Documents/Magpie enhance/.worktrees/0610-beta6/source/src/Magpie.Core/FSR3Upscaler.cpp>) | AMD loader、查询和共享资源参考 |
-| [FrameGuidanceTypes.h](</C:/Users/81443/Documents/Magpie enhance/.worktrees/0610-beta6/source/src/Magpie.Core/FrameGuidanceTypes.h>) | 帧身份、格式、方向与单位 |
-| [FrameGuidanceD3D12Interop.h](</C:/Users/81443/Documents/Magpie enhance/.worktrees/0610-beta6/source/src/Magpie.Core/FrameGuidanceD3D12Interop.h>) | 辅助资源共享与同步 |
-| [ScalingOptions.h](</C:/Users/81443/Documents/Magpie enhance/.worktrees/0610-beta6/source/src/Magpie.Core/include/ScalingOptions.h>) | FG 分类与互斥 |
-| [FramePacingOptions.h](</C:/Users/81443/Documents/Magpie enhance/.worktrees/0610-beta6/source/src/Magpie.Core/include/FramePacingOptions.h>) | 帧同步后端选择 |
-| [EffectProtocolCatalogC.h](</C:/Users/81443/Documents/Magpie enhance/.worktrees/0610-beta6/source/src/Magpie.Core/EffectProtocolCatalogC.h>) | FSR3FG HDR 占位 |
+| [Renderer.cpp](</C:/Users/81443/Documents/Magpie enhance/.worktrees/0610-beta6/source/src/GMagpie.Core/Renderer.cpp>) | FG 选择、辅助资源、前后端时序和呈现 |
+| [DLSSFrameGenerator.h](</C:/Users/81443/Documents/Magpie enhance/.worktrees/0610-beta6/source/src/GMagpie.Core/DLSSFrameGenerator.h>) | 主动生成接口与发布回调 |
+| [XeSSFGPresenter.h](</C:/Users/81443/Documents/Magpie enhance/.worktrees/0610-beta6/source/src/GMagpie.Core/XeSSFGPresenter.h>) | 代理交换链 Presenter 参考 |
+| [FSR3Upscaler.cpp](</C:/Users/81443/Documents/Magpie enhance/.worktrees/0610-beta6/source/src/GMagpie.Core/FSR3Upscaler.cpp>) | AMD loader、查询和共享资源参考 |
+| [FrameGuidanceTypes.h](</C:/Users/81443/Documents/Magpie enhance/.worktrees/0610-beta6/source/src/GMagpie.Core/FrameGuidanceTypes.h>) | 帧身份、格式、方向与单位 |
+| [FrameGuidanceD3D12Interop.h](</C:/Users/81443/Documents/Magpie enhance/.worktrees/0610-beta6/source/src/GMagpie.Core/FrameGuidanceD3D12Interop.h>) | 辅助资源共享与同步 |
+| [ScalingOptions.h](</C:/Users/81443/Documents/Magpie enhance/.worktrees/0610-beta6/source/src/GMagpie.Core/include/ScalingOptions.h>) | FG 分类与互斥 |
+| [FramePacingOptions.h](</C:/Users/81443/Documents/Magpie enhance/.worktrees/0610-beta6/source/src/GMagpie.Core/include/FramePacingOptions.h>) | 帧同步后端选择 |
+| [EffectProtocolCatalogC.h](</C:/Users/81443/Documents/Magpie enhance/.worktrees/0610-beta6/source/src/GMagpie.Core/EffectProtocolCatalogC.h>) | FSR3FG HDR 占位 |
 | [SDK FG 接口](</C:/Users/81443/Documents/Magpie enhance/dependencies/FSR-SDK-v2.3.0/Kits/FidelityFX/framegeneration/include/ffx_framegeneration.h>) | 版本、PrepareV2、输出和配置开关 |
 | [SDK FSR3 provider](</C:/Users/81443/Documents/Magpie enhance/dependencies/FSR-SDK-v2.3.0/Kits/FidelityFX/framegeneration/fsr3/internal/ffx_provider_fsr3framegeneration.cpp>) | 内置光流与单输出插值实现 |
 

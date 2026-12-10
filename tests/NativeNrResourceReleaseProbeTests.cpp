@@ -134,7 +134,7 @@ static void SetEvaluateParametersUnsafe(DLSSNRFilter::Impl& impl, const DLSSNRSe
 }
 #include "NativeNrParametersWrapper.inl"
 }
-namespace GGMagpie::FrameTrace {
+namespace GMagpie::FrameTrace {
 bool NativeNrStagesEnabled() noexcept { return Observed::enabled; }
 int64_t Tick() noexcept { LARGE_INTEGER tick{}; QueryPerformanceCounter(&tick); return tick.QuadPart; }
 void Record(Event event, int64_t, int64_t, uint64_t frame, int64_t stage, int64_t pass) noexcept {

@@ -19,7 +19,7 @@
 | 效果组编辑页 | XAML Slider 双向绑定 ScalingModeParameter.Value；变更写入组配置，最后一次编辑约 1 秒后保存 | 从原始参数描述取默认值，通过现有参数变更入口更新和保存；该页面当前没有直接向运行后端提交 Live 更新 |
 | 工具栏效果参数 | ImGui SliderInt 表示离散刻度，再换算真实值；运行草稿区分 Live / Restart / 不可用 | 修改该参数草稿，Live 入更新队列，Restart 标记待重新启用；复用现有自动保存和冲突处理 |
 
-代码位置：[XAML Slider](<../../../src/Magpie/ScalingModesPage.xaml#L97>)、[参数读取](<../../../src/Magpie/EffectParametersViewModel.cpp#L128>)、[编辑保存](<../../../src/Magpie/EffectParametersViewModel.cpp#L272>)、[运行滑条及提交](<../../../src/Magpie.Core/OverlayDrawer.cpp#L1361>)。
+代码位置：[XAML Slider](<../../../src/GMagpie/ScalingModesPage.xaml#L97>)、[参数读取](<../../../src/GMagpie/EffectParametersViewModel.cpp#L128>)、[编辑保存](<../../../src/GMagpie/EffectParametersViewModel.cpp#L272>)、[运行滑条及提交](<../../../src/GMagpie.Core/OverlayDrawer.cpp#L1361>)。
 
 XAML 目前没有为该滑条注册双击重置；ImGui 参数代码也没有重置手势。它们需要分别接入，不能只修改一个页面后宣称统一支持。
 
@@ -49,7 +49,7 @@ XAML 目前没有为该滑条注册双击重置；ImGui 参数代码也没有重
 
 建议后续优先保持 0.825 不变，让步进能够表达它，例如把该效果器步进改为 0.005；或者统一支持默认值作为额外合法刻度。第二种方案影响所有滑条及归一化路径，范围明显更大。改步进属于后续待批准的程序修改，本次未实施。
 
-依据：[Jinc.hlsl](<../../../src/Effects/Jinc.hlsl#L27>)、[数值归一化](<../../../src/Magpie.Core/include/EffectParameterValue.h#L23>)、[渲染初值](<../../../src/Magpie.Core/EffectDrawer.cpp#L520>)。
+依据：[Jinc.hlsl](<../../../src/Effects/Jinc.hlsl#L27>)、[数值归一化](<../../../src/GMagpie.Core/include/EffectParameterValue.h#L23>)、[渲染初值](<../../../src/GMagpie.Core/EffectDrawer.cpp#L520>)。
 
 ### P2：运动可视化的缺省后端增益与 UI 不一致
 
@@ -57,7 +57,7 @@ XAML 目前没有为该滑条注册双击重置；ImGui 参数代码也没有重
 
 建议先统一后端缺省值与声明，再实现不重复提交。不要为了这个问题让每个无变化双击都强制改写全组。
 
-依据：[声明](<../../../src/Effects/Diagnostics/FrameGuidance_Motion.hlsl#L5>)、[后端缺省](<../../../src/Magpie.Core/NativeEffectBackendFactory.cpp#L57>)、[原生设置](<../../../src/Magpie.Core/FrameGuidanceDiagnostics.h#L12>)。
+依据：[声明](<../../../src/Effects/Diagnostics/FrameGuidance_Motion.hlsl#L5>)、[后端缺省](<../../../src/GMagpie.Core/NativeEffectBackendFactory.cpp#L57>)、[原生设置](<../../../src/GMagpie.Core/FrameGuidanceDiagnostics.h#L12>)。
 
 ## 手势接入的注意点
 

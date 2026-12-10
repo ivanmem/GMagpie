@@ -8,7 +8,7 @@ namespace GMagpie {
 struct EffectItem;
 }
 
-namespace winrt::GGMagpie::implementation {
+namespace winrt::GMagpie::implementation {
 
 struct ScalingTypeItem : ScalingTypeItemT<ScalingTypeItem> {
 	ScalingTypeItem(hstring name, hstring desc) : _name(std::move(name)), _desc(std::move(desc)) {}
@@ -71,10 +71,10 @@ struct ScalingModeEffectItem : ScalingModeEffectItemT<ScalingModeEffectItem>,
 	double ScalingPixelsY() const noexcept;
 	void ScalingPixelsY(double value);
 
-	winrt::GGMagpie::EffectParametersViewModel Parameters() const noexcept {
+	winrt::GMagpie::EffectParametersViewModel Parameters() const noexcept {
 		return _parametersViewModel
-			? winrt::GGMagpie::EffectParametersViewModel(*_parametersViewModel)
-			: winrt::GGMagpie::EffectParametersViewModel{ nullptr };
+			? winrt::GMagpie::EffectParametersViewModel(*_parametersViewModel)
+			: winrt::GMagpie::EffectParametersViewModel{ nullptr };
 	}
 
 	void Remove();
@@ -106,20 +106,20 @@ private:
 	bool _IsNvidiaVfxSameSize() const noexcept;
 	void _SaveScaleChange();
 
-	::GGMagpie::EffectItem& _Data() noexcept;
-	const ::GGMagpie::EffectItem& _Data() const noexcept;
+	::GMagpie::EffectItem& _Data() noexcept;
+	const ::GMagpie::EffectItem& _Data() const noexcept;
 
 	uint32_t _scalingModeIdx = 0;
 	uint32_t _effectIdx = 0;
 	hstring _name;
-	const ::GGMagpie::EffectInfo* _effectInfo = nullptr;
+	const ::GMagpie::EffectInfo* _effectInfo = nullptr;
 
 	bool _lastNvidiaVfxSameSize = false;
 	bool _refreshingScalingTypes = false;
 	bool _showHdrWarning = false;
 	bool _isNativeHdrEffect = false;
 	com_ptr<EffectParametersViewModel> _parametersViewModel;
-	::GGMagpie::Event<uint32_t, uint32_t>::EventRevoker _parameterChangedRevoker;
+	::GMagpie::Event<uint32_t, uint32_t>::EventRevoker _parameterChangedRevoker;
 };
 
 }

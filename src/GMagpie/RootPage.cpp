@@ -464,7 +464,7 @@ void RootPage::NavigateToScalingModes() {
 
 void RootPage::NavigateToScalingMode(uint32_t scalingModeIdx) {
 	NavigateToScalingModes();
-	if (const auto page = ContentFrame().Content().try_as<winrt::Magpie::ScalingModesPage>()) {
+	if (const auto page = ContentFrame().Content().try_as<winrt::GMagpie::ScalingModesPage>()) {
 		get_self<ScalingModesPage>(page)->RevealScalingMode(scalingModeIdx);
 	}
 }
@@ -1077,7 +1077,7 @@ void RootPage::_ProfileService_ProfileRenamed(uint32_t idx) {
 	if (idx < _profileNavigationViewModels.size()) {
 		_profileNavigationViewModels[idx]->Rebind(idx);
 	}
-	if (const auto page = ContentFrame().Content().try_as<winrt::Magpie::ProfilePage>()) {
+	if (const auto page = ContentFrame().Content().try_as<winrt::GMagpie::ProfilePage>()) {
 		const auto vm = get_self<ProfileViewModel>(page.ViewModel());
 		if (vm && vm->IsNotDefaultProfile() && vm->ProfileIndex() == idx) {
 			vm->Rebind(idx);
@@ -1101,7 +1101,7 @@ void RootPage::_ProfileService_ProfileRemoved(uint32_t idx) {
 	}
 	_RebindProfileNavigationViewModels();
 	if (!removedIsSelected) {
-		if (const auto page = ContentFrame().Content().try_as<winrt::Magpie::ProfilePage>()) {
+		if (const auto page = ContentFrame().Content().try_as<winrt::GMagpie::ProfilePage>()) {
 			const auto vm = get_self<ProfileViewModel>(page.ViewModel());
 			if (vm && vm->IsNotDefaultProfile()) {
 				const uint32_t newIdx = vm->ProfileIndex() > idx ? vm->ProfileIndex() - 1 : vm->ProfileIndex();
@@ -1152,7 +1152,7 @@ void RootPage::_ProfileService_ProfileMoved(uint32_t fromIndex, uint32_t toIndex
 			} else if (toIndex < fromIndex && oldProfileIdx >= toIndex && oldProfileIdx < fromIndex) {
 				newProfileIdx = oldProfileIdx + 1;
 			}
-			if (const auto page = ContentFrame().Content().try_as<winrt::Magpie::ProfilePage>()) {
+			if (const auto page = ContentFrame().Content().try_as<winrt::GMagpie::ProfilePage>()) {
 				const auto vm = get_self<ProfileViewModel>(page.ViewModel());
 				if (vm && vm->IsNotDefaultProfile()) {
 					vm->Rebind(newProfileIdx);

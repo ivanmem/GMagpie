@@ -16,7 +16,7 @@
 - 当前文件名为 `Magpie_001.png` 或 `Magpie_001.dds`。编号解析只接受 `Magpie_` 与扩展名之间的纯数字；带 `_input`／`_output` 的文件将被忽略，必须同步修改。
 - 当前保存路径已经有目录创建、后台 GPU 等待、会话数据快照、磁盘命名写入锁以及分阶段错误报告，可作为扩展基础。
 
-调查入口：[HomePage.xaml](../../../src/Magpie/HomePage.xaml)、[HomeViewModel.cpp](../../../src/Magpie/HomeViewModel.cpp)、[AppSettings.cpp](../../../src/Magpie/AppSettings.cpp)、[ScalingOptions.h](../../../src/Magpie.Core/include/ScalingOptions.h)、[ScalingService.cpp](../../../src/Magpie/ScalingService.cpp)、[Renderer.cpp](../../../src/Magpie.Core/Renderer.cpp)、[ScreenshotHelper.cpp](../../../src/Magpie.Core/ScreenshotHelper.cpp)、[PassThroughFrames.cpp](../../../src/Magpie.Core/PassThroughFrames.cpp)。颜色导出以产品基线同名文件为准。
+调查入口：[HomePage.xaml](../../../src/GMagpie/HomePage.xaml)、[HomeViewModel.cpp](../../../src/GMagpie/HomeViewModel.cpp)、[AppSettings.cpp](../../../src/GMagpie/AppSettings.cpp)、[ScalingOptions.h](../../../src/GMagpie.Core/include/ScalingOptions.h)、[ScalingService.cpp](../../../src/GMagpie/ScalingService.cpp)、[Renderer.cpp](../../../src/GMagpie.Core/Renderer.cpp)、[ScreenshotHelper.cpp](../../../src/GMagpie.Core/ScreenshotHelper.cpp)、[PassThroughFrames.cpp](../../../src/GMagpie.Core/PassThroughFrames.cpp)。颜色导出以产品基线同名文件为准。
 
 ## 2. 用户已确定的 UI 与行为
 

@@ -30,11 +30,11 @@
 #include <winrt/Windows.Graphics.Imaging.h>
 #include <winrt/Windows.UI.Xaml.Media.Imaging.h>
 
-using namespace ::Magpie;
+using namespace ::GMagpie;
 using namespace winrt::Windows::Graphics::Imaging;
 using namespace winrt::Windows::UI::Xaml::Media::Imaging;
 
-namespace winrt::GGMagpie::implementation {
+namespace winrt::GMagpie::implementation {
 
 namespace {
 
@@ -1472,6 +1472,10 @@ fire_and_forget HomePage::CaptureSourceButton_Click(IInspectable const&, RoutedE
 void HomePage::TimerSlider_Loaded(IInspectable const& sender, RoutedEventArgs const&) const {
 	// 修正 Slider 中 Tooltip 的主题
 	XamlHelper::UpdateThemeOfTooltips(sender.try_as<DependencyObject>(), ActualTheme());
+}
+
+void HomePage::NumberBox_Loaded(IInspectable const& sender, RoutedEventArgs const&) const {
+	ControlHelper::NumberBox_Loaded(sender);
 }
 
 void HomePage::InfoBar_SizeChanged(IInspectable const& sender, SizeChangedEventArgs const&) const {

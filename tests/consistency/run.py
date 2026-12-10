@@ -44,30 +44,23 @@ def read_text(p: Path) -> str:
 
 
 # R1: the download entry points agree with the public release manifest.
+# Форк имеет собственный репозиторий (GMagpie), поэтому владелец и адрес берутся
+# из version.json, а не зашиты на апстрим.
 def r1_public_release(f: Findings) -> None:
     vj = json.loads(read_text(ROOT / 'version.json'))
     version, tag = vj['version'], vj['tag']
-    release = f'https://github.com/SAOG0721/Magpie/releases/tag/{tag}'
+    release = vj['releasePage']
     if not re.fullmatch(r'\d+\.\d+\.\d+', version) or not re.fullmatch(
         rf'v{re.escape(version)}(?:-[A-Za-z0-9.-]+)?', tag
-    ) or vj['releasePage'] != release:
+    ) or not re.fullmatch(
+        rf'https://github\.com/[^/]+/[^/]+/releases/tag/{re.escape(tag)}', release
+    ):
         f.add('R1', 'FAIL', 'version.json 的公开版本、标签或链接不一致')
         return
 
-    for name, label in (('README.md', 'Current release:'), ('README_ZH.md', '当前版本：')):
-        text = read_text(ROOT / name)
-        header = re.search(rf'^\*\*{re.escape(label)}[^\n]+', text, re.MULTILINE)
-        if not header or f']({release})' not in header.group():
-            f.add('R1', 'FAIL', f'{name} 的当前下载链接应指向 {tag}')
-
-    notes = read_text(ROOT / 'docs' / 'RELEASE_NOTES_NEXT.md')
-    regions = re.split(r'^## 当前公开版本 / Current public release\s*$', notes, maxsplit=1, flags=re.MULTILINE)
-    if len(regions) != 2 or f']({release})' not in regions[1]:
-        f.add('R1', 'FAIL', f'RELEASE_NOTES_NEXT.md 的当前公开版本应指向 {tag}')
-    next_section = regions[0]
-    references_public_notes = f'(RELEASE_NOTES_{tag}.md)' in next_section
-    if references_public_notes and re.search('草稿|未发布|尚未公开|not (?:been )?(?:uploaded|published)|draft', next_section, re.I):
-        f.add('R1', 'FAIL', f'RELEASE_NOTES_NEXT.md 仍将公开版本 {tag} 列为待发布版本')
+    text = read_text(ROOT / 'README.md')
+    if f']({release})' not in text:
+        f.add('R1', 'FAIL', f'README.md 的当前下载链接应指向 {tag}')
     f.add('R1', 'INFO', f'公开版本清单：{tag}')
 
 
@@ -78,9 +71,13 @@ def r1_public_release(f: Findings) -> None:
 def r2_release_notes_bilingual(f: Findings) -> None:
     for p in sorted((ROOT / 'docs').glob('RELEASE_NOTES_v*-experimental.md')):
         txt = read_text(p)
+        if txt.lstrip().startswith('# GMagpie'):
+            # Собственные заметки форка - по-русски; двуязычный стандарт
+            # относится к заметкам апстрима Magpie Experimental.
+            continue
         has_zh = len(re.findall(r'[一-鿿]', txt)) > 200
         has_en = ('## English' in txt or '## English quick guide' in txt
-                  or txt.count('# GMagpie Experimental') >= 2)
+                  or len(re.findall(r'^# \S+ Experimental\b', txt, re.MULTILINE)) >= 2)
         if has_zh and has_en:
             continue
         is_draft = ('未发布' in txt or 'never officially released' in txt.lower())

@@ -34,7 +34,7 @@
 | 只改最低率仍无法正确重绘 | `Renderer.cpp:4068–4073` 阻止旧捕获再次进入 FG；FSR BeginFrame/history 拒绝重复源身份 | 增加独立的稳定输出呈现路径，保留时序输入保护 |
 | 前端已有稳定底图和 UI 独立刷新 | `Renderer.cpp:1358–1441`；`PresentationFrameRate.h:15–16` 不计 overlay | 复用现有能力，不重新设计整个渲染循环，不冒充已实现固定空闲重绘 |
 
-以上产品路径相对 `src/Magpie.Core/`（FrameRefreshSettings 位于 `include/`）。固定 SDK 为 `dependencies/FSR-SDK-v2.3.0/Kits/FidelityFX/`。详细日志和公式验证保留在诊断归档；本轮没有重跑 GPU 测试。
+以上产品路径相对 `src/GMagpie.Core/`（FrameRefreshSettings 位于 `include/`）。固定 SDK 为 `dependencies/FSR-SDK-v2.3.0/Kits/FidelityFX/`。详细日志和公式验证保留在诊断归档；本轮没有重跑 GPU 测试。
 
 ## 3. 统一配置与迁移规则
 

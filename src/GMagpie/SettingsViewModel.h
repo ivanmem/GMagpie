@@ -112,7 +112,7 @@ struct SettingsViewModel : SettingsViewModelT<SettingsViewModel>,
 private:
 	void _NotifyRtssChanged();
 
-	::Magpie::Event<>::EventRevoker _rtssStatusRevoker;
+	::GMagpie::Event<>::EventRevoker _rtssStatusRevoker;
 };
 
 }

@@ -24,10 +24,10 @@
 
 | 编号 | 优先级 | 已确认的问题 | 处理方向与依据 |
 | --- | --- | --- | --- |
-| F01 | P1 | VFX VSR 详情写“分类改变重启应用”，实际参数应用流程重启的是缩放会话 | 改为准确的生效方式；核对 `src/Magpie/EffectCatalog/zh-Hans.json:3282`、`src/Magpie.Core/NvidiaVfxImageBackend.cpp:256`、`src/Magpie.Core/ScalingRuntime.cpp:214,259`，中英文同步 |
-| F02 | P1 | VFX Upscale、VFG 的子分类为空，无法匹配“通用”或“补帧”子分类；FSR3 FG 未收录在“进阶”快捷列表 | 补齐归类和入口；核对目录及 `src/Magpie/EffectPickerModel.h:14,61`，不改变效果 ID |
-| F03 | P1 | VFG 详情声称支持 RCAS 后置，但白名单为 `RCAS\RCAS`，内置 RCAS ID 是 `FSR\FSR_RCAS` | 这是源码与说明的冲突，单列核实并确定实际支持结论；见 `src/Magpie.Core/include/NvidiaVfxExecutionPlan.h:16`。不能通过润色继续承诺当前不可用的组合；若后续实施包含源码修复，应作为独立小项验证 |
-| F04 | P1 | FSR3 FG 详情写“仅支持已列出的矩形缩放效果链”，却没有列出可用项 | 按 `src/Magpie.Core/FSR3FGPolicy.h:108` 给出实际可用组合；保留固定 2×、仅 SDR、外部光流、几何／裁剪限制及伪影说明，避免泛称所有缩放和锐化均支持 |
+| F01 | P1 | VFX VSR 详情写“分类改变重启应用”，实际参数应用流程重启的是缩放会话 | 改为准确的生效方式；核对 `src/GMagpie/EffectCatalog/zh-Hans.json:3282`、`src/GMagpie.Core/NvidiaVfxImageBackend.cpp:256`、`src/GMagpie.Core/ScalingRuntime.cpp:214,259`，中英文同步 |
+| F02 | P1 | VFX Upscale、VFG 的子分类为空，无法匹配“通用”或“补帧”子分类；FSR3 FG 未收录在“进阶”快捷列表 | 补齐归类和入口；核对目录及 `src/GMagpie/EffectPickerModel.h:14,61`，不改变效果 ID |
+| F03 | P1 | VFG 详情声称支持 RCAS 后置，但白名单为 `RCAS\RCAS`，内置 RCAS ID 是 `FSR\FSR_RCAS` | 这是源码与说明的冲突，单列核实并确定实际支持结论；见 `src/GMagpie.Core/include/NvidiaVfxExecutionPlan.h:16`。不能通过润色继续承诺当前不可用的组合；若后续实施包含源码修复，应作为独立小项验证 |
+| F04 | P1 | FSR3 FG 详情写“仅支持已列出的矩形缩放效果链”，却没有列出可用项 | 按 `src/GMagpie.Core/FSR3FGPolicy.h:108` 给出实际可用组合；保留固定 2×、仅 SDR、外部光流、几何／裁剪限制及伪影说明，避免泛称所有缩放和锐化均支持 |
 | F05 | P2 | 新说明混入开发及迁移记录：VFG 的有界队列、FSR3 FG 的时间戳回退和内部光流、TrueHDR 的旧 ID 和输入刻度 | 移到开发／迁移记录；产品详情优先解释用途、素材、组合和必要限制 |
 | F06 | P2 | Upscale 主要列倍率与参数，缺少用途及必要使用条件；VSR 摘要偏向枚举界面选项 | 补齐与 VSR 的用途差异、输入／输出及运行条件；只写当前项目支持的能力 |
 | F07 | P2 | 133 项复用同一句 HDR 提示，部分家族摘要重复用途但缺少变体区别 | 逐项判断提示是否必要、是否准确；区分自动兼容边界与显式转换节点，不批量删除全部 HDR 限制。摘要和家族说明突出变体差异，不要求所有条目刻意不同 |
@@ -100,7 +100,7 @@ Beta8 的实际说明来源由 `scripts/Read-EffectCatalogReview.ps1` 合并：
 2. `docs/experimental/reviews/20261009-nvidia-vfx-suite-effect-description-review.json`：VFX 替换及新增项。
 3. `docs/experimental/reviews/20261011-fsr3fg-effect-description-review.json`：FSR3 FG 新增项。
 
-`scripts/Generate-EffectCatalog.ps1` 生成 `src/Magpie/EffectCatalog/zh-Hans.json`、`en-US.json` 和 `hdr-components.json`；相关参数提示位于语言资源与参数本地化入口。实施时先确认最新合并关系，不覆盖日常主目录保留的旧修改，也不只改生成 JSON。
+`scripts/Generate-EffectCatalog.ps1` 生成 `src/GMagpie/EffectCatalog/zh-Hans.json`、`en-US.json` 和 `hdr-components.json`；相关参数提示位于语言资源与参数本地化入口。实施时先确认最新合并关系，不覆盖日常主目录保留的旧修改，也不只改生成 JSON。
 
 验收完成条件：
 

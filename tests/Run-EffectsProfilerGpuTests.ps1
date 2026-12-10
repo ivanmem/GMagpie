@@ -22,19 +22,19 @@ struct Logger {
 };
 }
 '@ | Set-Content -LiteralPath (Join-Path $OutputDirectory 'Logger.h') -Encoding utf8NoBOM
-$commands=Get-Content -LiteralPath (Join-Path $IntermediateDirectory 'GGMagpie.Core.tlog/CL.command.1.tlog') -Raw
-$includes=@("/I$OutputDirectory", "/I$repo/src/GGMagpie.Core")
+$commands=Get-Content -LiteralPath (Join-Path $IntermediateDirectory 'GMagpie.Core.tlog/CL.command.1.tlog') -Raw
+$includes=@("/I$OutputDirectory", "/I$repo/src/GMagpie.Core")
 foreach($match in [regex]::Matches($commands,'(?i)/(?:external:)?I(?:"(?<quoted>[^"]+)"|(?<bare>[^\s]+))')){
  $include=$match.Groups['quoted'].Value
  if(!$include){$include=$match.Groups['bare'].Value}
- if(![IO.Path]::IsPathRooted($include)){$include=Join-Path (Join-Path $repo 'src/GGMagpie.Core') $include}
+ if(![IO.Path]::IsPathRooted($include)){$include=Join-Path (Join-Path $repo 'src/GMagpie.Core') $include}
  $includes+='/I'+$include
 }
 $includes=@($includes | Select-Object -Unique)
 Push-Location $OutputDirectory
 try {
- $traceArguments = if ($EnableFrameTrace) { @('/DMP_ENABLE_FRAME_TRACE', "$repo/src/GGMagpie.Core/FrameTrace.cpp") } else { @() }
- & cl.exe /nologo /std:c++20 /EHsc /utf-8 /MT /O2 /W4 /WX /DNOMINMAX /DUNICODE /D_UNICODE /DFMT_HEADER_ONLY @includes @traceArguments "$repo/tests/EffectsProfilerGpuTests.cpp" "$repo/src/GGMagpie.Core/EffectsProfiler.cpp" "$repo/src/Shared/SmallVector.cpp" /Fe:EffectsProfilerGpuTests.exe d3d11.lib dxgi.lib runtimeobject.lib oleaut32.lib
+ $traceArguments = if ($EnableFrameTrace) { @('/DMP_ENABLE_FRAME_TRACE', "$repo/src/GMagpie.Core/FrameTrace.cpp") } else { @() }
+ & cl.exe /nologo /std:c++20 /EHsc /utf-8 /MT /O2 /W4 /WX /DNOMINMAX /DUNICODE /D_UNICODE /DFMT_HEADER_ONLY @includes @traceArguments "$repo/tests/EffectsProfilerGpuTests.cpp" "$repo/src/GMagpie.Core/EffectsProfiler.cpp" "$repo/src/Shared/SmallVector.cpp" /Fe:EffectsProfilerGpuTests.exe d3d11.lib dxgi.lib runtimeobject.lib oleaut32.lib
  if($LASTEXITCODE){throw 'GPU profiler test compile failed'}
  & '.\EffectsProfilerGpuTests.exe'
  if($LASTEXITCODE){throw 'GPU profiler tests failed'}

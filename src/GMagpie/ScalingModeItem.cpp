@@ -349,7 +349,7 @@ bool ScalingModeItem::HasNameConflict() const noexcept {
 }
 
 void ScalingModeItem::RefreshHdrStatus() {
-	RefreshHdrStatus(::Magpie::IsAnyHdrMonitorActive());
+	RefreshHdrStatus(::GMagpie::IsAnyHdrMonitorActive());
 }
 
 void ScalingModeItem::RefreshHdrStatus(bool windowsHdrActive) {
@@ -446,7 +446,7 @@ void ScalingModeItem::WrapSdrEffectsWithHdrCompatibility() {
 		opts.push_back(static_cast<EffectOption>(effect));
 	}
 
-	const bool windowsHdrActive = ::Magpie::IsAnyHdrMonitorActive();
+	const bool windowsHdrActive = ::GMagpie::IsAnyHdrMonitorActive();
 	const HdrComponentPlan plan = BuildHdrComponentPlan(opts, data.legacyHdrCaptureIntent);
 	if (plan.enabled && plan.error != HdrComponentError::None) {
 		return;

@@ -77,17 +77,17 @@ private:
 	void _RaiseGalleryResumeChanged();
 	void _NotifyGalleryStartFailure();
 
-	::GGMagpie::Event<size_t, size_t>::EventRevoker _galleryProgressRevoker;
+	::GMagpie::Event<size_t, size_t>::EventRevoker _galleryProgressRevoker;
 
 	void _ScalingService_TimerTick(double);
 	void _ScalingService_IsScalingChanged(bool);
 	void _ToggleTimer(bool windowedMode) const noexcept;
 
-	::GGMagpie::Event<bool, bool>::EventRevoker _isTimerOnRevoker;
-	::GGMagpie::Event<>::EventRevoker _issueChangedRevoker;
-	::GGMagpie::Event<double>::EventRevoker _timerTickRevoker;
-	::GGMagpie::Event<bool>::EventRevoker _isScalingChangedRevoker;
-	::GGMagpie::Event<bool>::EventRevoker _isShowOnHomePageChangedRevoker;
+	::GMagpie::Event<bool, bool>::EventRevoker _isTimerOnRevoker;
+	::GMagpie::Event<>::EventRevoker _issueChangedRevoker;
+	::GMagpie::Event<double>::EventRevoker _timerTickRevoker;
+	::GMagpie::Event<bool>::EventRevoker _isScalingChangedRevoker;
+	::GMagpie::Event<bool>::EventRevoker _isShowOnHomePageChangedRevoker;
 
 	bool _showUpdateCard = false;
 

@@ -22,7 +22,8 @@ public:
 		std::wstring_view title,
 		std::wstring_view message,
 		HWND hwndTarget,
-		std::chrono::milliseconds displayDuration = std::chrono::seconds(2)) const noexcept;
+		std::chrono::milliseconds displayDuration = std::chrono::seconds(2),
+		bool bottomRightAnchor = false) const noexcept;
 
 	void ShowMessageInApp(
 		std::wstring_view title,

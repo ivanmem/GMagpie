@@ -83,15 +83,15 @@
 
 | 文件 | 关注点 |
 | --- | --- |
-| `src/Magpie/App.cpp` 及运行库加载模块 | 自动加载时机、进程生命周期、实际加载状态 |
-| `src/Magpie.Core/NgxD3D12Core.cpp` | 共享 Core 初始化、能力查询和多消费者生命周期 |
-| `src/Magpie.Core/DLSSFrameGenerator.cpp` | 社区能力、2–4× 边界、生成结果、重建与诊断 |
-| `src/Magpie.Core/Renderer.cpp`、`Renderer.h`、`ScalingWindow.cpp` | 帧身份、队列、呈现、HDR、失败恢复 |
+| `src/GMagpie/App.cpp` 及运行库加载模块 | 自动加载时机、进程生命周期、实际加载状态 |
+| `src/GMagpie.Core/NgxD3D12Core.cpp` | 共享 Core 初始化、能力查询和多消费者生命周期 |
+| `src/GMagpie.Core/DLSSFrameGenerator.cpp` | 社区能力、2–4× 边界、生成结果、重建与诊断 |
+| `src/GMagpie.Core/Renderer.cpp`、`Renderer.h`、`ScalingWindow.cpp` | 帧身份、队列、呈现、HDR、失败恢复 |
 | `src/Effects/DLSSFG/DLSS_FrameGeneration.hlsl` | 原效果 ID 和最高 4× 参数契约 |
-| `src/Magpie/ScalingModeItem.cpp`、`ScalingModesService.cpp` | 效果添加、单 FG 约束、旧配置迁移 |
-| `src/Magpie.Core/include/ScalingOptions.h` | FG 分类与链冲突检查 |
-| `src/Magpie/EffectCatalog/`、`scripts/Generate-EffectCatalog.ps1` | 用户说明与目录生成 |
-| `src/Magpie/Magpie.vcxproj`、`scripts/Build-Release.ps1` | 运行库复制、配套配置与发布清单 |
+| `src/GMagpie/ScalingModeItem.cpp`、`ScalingModesService.cpp` | 效果添加、单 FG 约束、旧配置迁移 |
+| `src/GMagpie.Core/include/ScalingOptions.h` | FG 分类与链冲突检查 |
+| `src/GMagpie/EffectCatalog/`、`scripts/Generate-EffectCatalog.ps1` | 用户说明与目录生成 |
+| `src/GMagpie/Magpie.vcxproj`、`scripts/Build-Release.ps1` | 运行库复制、配套配置与发布清单 |
 | `src/Updater/main.cpp` | 替换失败传播、完整性与升级恢复 |
 
 ## 8 参考资料

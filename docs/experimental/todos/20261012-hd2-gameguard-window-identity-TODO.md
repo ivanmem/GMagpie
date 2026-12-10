@@ -91,7 +91,7 @@
 
 ## 7. 本轮源码交付补充
 
-- 公共入口位于 `src/Magpie.Core/include/WindowIdentity.h`，正常路径不打开线程句柄；失败后使用最小查询权限和 RAII，并复核 HWND/TID/窗口类。
+- 公共入口位于 `src/GMagpie.Core/include/WindowIdentity.h`，正常路径不打开线程句柄；失败后使用最小查询权限和 RAII，并复核 HWND/TID/窗口类。
 - 不缓存跨调用身份；capture/root 相同时复用本次校验。NVIDIA 测试确认同一 source/root 的后备查询每次只打开一个线程句柄，普通路径 API 次数不增加；这不是游戏性能验收。
 - 六个选定测试程序通过（身份单元、进程/token/弹窗/RTSS 集成、owner policy、owner、26 个 lifecycle 探针、NVIDIA 前台）；九个 Core 编译单元通过 `/Zs /W4 /WX` 语法检查。App 的修改函数经过生产源码提取测试，未进行完整 App 构建。
 - 首次线程后备成功记录 HWND/PID/TID，失败记录内部阶段和 Win32 错误；热路径不刷日志。权限提示文案未改，真实 IL 比较仍保留。

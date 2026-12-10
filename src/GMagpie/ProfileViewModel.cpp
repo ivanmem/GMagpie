@@ -30,7 +30,7 @@ using namespace Windows::Graphics::Imaging;
 using namespace Windows::UI::Xaml::Controls;
 using namespace Windows::UI::Xaml::Media::Imaging;
 
-namespace winrt::GGMagpie::implementation {
+namespace winrt::GMagpie::implementation {
 
 ProfileViewModel::ProfileViewModel(int profileIdx, bool initializePageData)
 	: _isDefaultProfile(profileIdx < 0) {
@@ -407,7 +407,7 @@ IVector<IInspectable> ProfileViewModel::ScalingModes() const noexcept {
 	
 	std::vector<IInspectable> scalingModes;
 	scalingModes.push_back(box_value(resourceLoader.GetString(L"Profile_General_ScalingMode_None")));
-	for (const ::GGMagpie::ScalingMode& sm : AppSettings::Get().ScalingModes()) {
+	for (const ::GMagpie::ScalingMode& sm : AppSettings::Get().ScalingModes()) {
 		scalingModes.push_back(box_value(sm.name));
 	}
 
@@ -686,7 +686,7 @@ void ProfileViewModel::_BuildMonitorOptions() {
 		_monitorNames.emplace_back(monitor.friendlyName);
 	}
 
-	if (_data->multiMonitorUsage == ::GGMagpie::MultiMonitorUsage::Specific &&
+	if (_data->multiMonitorUsage == ::GMagpie::MultiMonitorUsage::Specific &&
 		!_data->preferredMonitorId.empty()) {
 		const bool configuredMonitorFound = std::any_of(
 			_monitorIds.begin(), _monitorIds.end(), [this](const std::wstring& id) {
@@ -711,7 +711,7 @@ void ProfileViewModel::_BuildMonitorOptions() {
 }
 
 int ProfileViewModel::MonitorSelection() const noexcept {
-	if (_data->multiMonitorUsage != ::GGMagpie::MultiMonitorUsage::Specific) {
+	if (_data->multiMonitorUsage != ::GMagpie::MultiMonitorUsage::Specific) {
 		return (int)_data->multiMonitorUsage;
 	}
 
@@ -720,11 +720,11 @@ int ProfileViewModel::MonitorSelection() const noexcept {
 			_monitorIds[i].c_str(), (int)_monitorIds[i].size(),
 			_data->preferredMonitorId.c_str(),
 			(int)_data->preferredMonitorId.size(), TRUE) == CSTR_EQUAL) {
-			return (int)i + (int)::GGMagpie::MultiMonitorUsage::Specific;
+			return (int)i + (int)::GMagpie::MultiMonitorUsage::Specific;
 		}
 	}
 
-	return (int)::GGMagpie::MultiMonitorUsage::Closest;
+	return (int)::GMagpie::MultiMonitorUsage::Closest;
 }
 
 void ProfileViewModel::MonitorSelection(int value) {
@@ -732,18 +732,18 @@ void ProfileViewModel::MonitorSelection(int value) {
 		return;
 	}
 
-	const int specificBase = (int)::GGMagpie::MultiMonitorUsage::Specific;
-	::GGMagpie::MultiMonitorUsage usage;
+	const int specificBase = (int)::GMagpie::MultiMonitorUsage::Specific;
+	::GMagpie::MultiMonitorUsage usage;
 	std::wstring monitorId;
 	std::wstring monitorName;
 	if (value < specificBase) {
-		usage = (::GGMagpie::MultiMonitorUsage)value;
+		usage = (::GMagpie::MultiMonitorUsage)value;
 	} else {
 		const size_t monitorIndex = (size_t)(value - specificBase);
 		if (monitorIndex >= _monitorIds.size()) {
 			return;
 		}
-		usage = ::GGMagpie::MultiMonitorUsage::Specific;
+		usage = ::GMagpie::MultiMonitorUsage::Specific;
 		monitorId = _monitorIds[monitorIndex];
 		monitorName = _monitorNames[monitorIndex];
 	}
@@ -770,7 +770,7 @@ void ProfileViewModel::InitialWindowedScaleFactor(int value) {
 		return;
 	}
 
-	::GGMagpie::InitialWindowedScaleFactor factor = InitialWindowedScaleFactorFromSelectedIndex(value);
+	::GMagpie::InitialWindowedScaleFactor factor = InitialWindowedScaleFactorFromSelectedIndex(value);
 	if (_data->initialWindowedScaleFactor == factor) {
 		return;
 	}
@@ -1490,7 +1490,7 @@ void ProfileViewModel::CursorScaling(int value) {
 		return;
 	}
 
-	::GGMagpie::CursorScaling cursorScaling = (::GGMagpie::CursorScaling)value;
+	::GMagpie::CursorScaling cursorScaling = (::GMagpie::CursorScaling)value;
 	if (_data->cursorScaling == cursorScaling) {
 		return;
 	}
@@ -1530,7 +1530,7 @@ void ProfileViewModel::CursorInterpolationMode(int value) {
 		return;
 	}
 
-	::GGMagpie::CursorInterpolationMode cursorInterpolationMode = (::GGMagpie::CursorInterpolationMode)value;
+	::GMagpie::CursorInterpolationMode cursorInterpolationMode = (::GMagpie::CursorInterpolationMode)value;
 	if (_data->cursorInterpolationMode == cursorInterpolationMode) {
 		return;
 	}
@@ -1604,7 +1604,7 @@ void ProfileViewModel::DestAlignment(int value) {
 		return;
 	}
 
-	::GGMagpie::DestAlignment alignment = (::GGMagpie::DestAlignment)value;
+	::GMagpie::DestAlignment alignment = (::GMagpie::DestAlignment)value;
 	if (_data->destAlignment == alignment) {
 		return;
 	}

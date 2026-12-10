@@ -111,7 +111,7 @@
 - [NVIDIA NGX 预设声明](https://github.com/NVIDIA/DLSS/blob/main/include/nvsdk_ngx_defs.h)及本地 `dependencies/DLSS-main/include/nvsdk_ngx_defs.h`：请求枚举与旧项状态。
 - [NVIDIA Streamline SR 预设声明](https://github.com/NVIDIA-RTX/Streamline/blob/main/include/sl_dlss.h)：A–D 移除、E/F 弃用、J/K/L/M 定义；仅作为预设语义依据，本次不引入 Streamline。
 
-关键源码入口：`src/Shared/DlssgSm86Package.h`、`src/Magpie.Core/DlssgSm86Runtime.cpp`、`DLSSSRUpscaler.{h,cpp}`、`DLSSFrameGenerator.{h,cpp}`、`NativeEffectBackendFactory.cpp`、`Renderer.cpp`、`DLSSNRMultiPass.h`、`DLSSNRTemporal.{h,cpp}`、`include/DLSSNRTemporalState.h`、`include/DLSSNRParameters.h`、`include/EffectParameterRules.h`。
+关键源码入口：`src/Shared/DlssgSm86Package.h`、`src/GMagpie.Core/DlssgSm86Runtime.cpp`、`DLSSSRUpscaler.{h,cpp}`、`DLSSFrameGenerator.{h,cpp}`、`NativeEffectBackendFactory.cpp`、`Renderer.cpp`、`DLSSNRMultiPass.h`、`DLSSNRTemporal.{h,cpp}`、`include/DLSSNRTemporalState.h`、`include/DLSSNRParameters.h`、`include/EffectParameterRules.h`。
 
 尚待技术验证而非用户再次决策：FG 直接 NGX 预设请求与上游覆盖的优先级、SR 当前 DLL 对各字母的实际响应、实际模型可观测性、NR 实时调参对通用 revision 的影响，以及各代 GPU 的实际运行。FG B 所需的 HUD/UI 输入不在本次扩展范围内。
 

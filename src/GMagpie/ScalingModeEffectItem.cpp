@@ -138,10 +138,10 @@ hstring ScalingModeEffectItem::ParameterSummary() const {
 				parts.push_back(RATIO_LABELS[mode]);
 			}
 		} else if (!_IsNvidiaVfxSameSize()) {
-			if (data.scalingType == ::Magpie::ScalingType::Normal &&
+			if (data.scalingType == ::GMagpie::ScalingType::Normal &&
 				(std::abs(data.scale.first - 1.0f) > 1e-3f || std::abs(data.scale.second - 1.0f) > 1e-3f)) {
 				parts.push_back(fmt::format(L"{:.3g}×{:.3g}", data.scale.first, data.scale.second));
-			} else if (data.scalingType == ::Magpie::ScalingType::Absolute) {
+			} else if (data.scalingType == ::GMagpie::ScalingType::Absolute) {
 				parts.push_back(fmt::format(L"{:.0f}×{:.0f}", data.scale.first, data.scale.second));
 			}
 		}

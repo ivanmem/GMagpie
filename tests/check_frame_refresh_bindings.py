@@ -98,12 +98,12 @@ for file in (repo / "src/GMagpie").glob("Resources.language-*.resw"):
             assert resources[uid + "_Input.[using:Windows.UI.Xaml.Automation]AutomationProperties.Name" if not uid.endswith("_Input") else uid + ".[using:Windows.UI.Xaml.Automation]AutomationProperties.Name"], (lang, uid)
         else:
             assert resources.get(uid + ".Content") or resources.get(uid + ".Text") or resources.get(uid + ".Header"), (lang, uid)
-renderer = read("src/GGMagpie.Core/Renderer.cpp")
+renderer = read("src/GMagpie.Core/Renderer.cpp")
 assert re.search(r"const bool paced = frontEdgePacing &&\s+\(\(!stableBaseOnly && IsContentUpdate\(updateReason\)\)\s*\|\|\s*\(stableBaseOnly && idleRedraw && vrrCaptureRefresh\)\);", renderer)
 assert re.search(r"else if \(!stableBaseOnly && !frontEdgePacing\) \{\s+_frontEdgeClock\.Reset\(\);", renderer)
 assert re.search(r"if \(submitted && \(contentFrame \|\| \(stableBaseOnly && idleRedraw && _UsesVrrCaptureRefresh\(\)\)\) &&\s+ActiveFrameSyncBackend\(\) == FrameSyncBackend::FrontEdge", renderer)
 assert re.search(r"!stableBaseOnly && _frontendPresentedBaseValid && overlayPending &&\s+_FrontendRender\(false, sharedTextureSlot, nullptr, true\);", renderer)
-window = read("src/GGMagpie.Core/ScalingWindow.cpp")
+window = read("src/GMagpie.Core/ScalingWindow.cpp")
 service = read("src/GMagpie/ScalingService.cpp")
 assert "ApplyFrameRefreshSettings(_options, frameRefresh, _options.isSimpleFrameRefresh)" in window
 assert "ApplyFrameRefreshSettings(options, profile.frameRefresh, false)" in service
@@ -112,7 +112,7 @@ assert "_LoadProfile(defaultProfileObj, _defaultProfile, true, legacyDefaults);"
 assert "_LoadProfile(profileObj, rule, false, legacyDefaults)" in settings
 assert "MergeFrameRefreshSettings(mergedFrameRefresh, request.previousFrameRefresh, request.frameRefresh)" in service
 assert "FindProfileByIdentity" in service and "scalingRunId" in service
-overlay = read("src/GGMagpie.Core/OverlayDrawer.cpp")
+overlay = read("src/GMagpie.Core/OverlayDrawer.cpp")
 assert "FrameRefresh_Mode" not in overlay, "Toolbar must not expose the global mode selector"
 assert "FrameRefresh_Cursor/Header" not in overlay and "FrameRefresh_Idle/Header" not in overlay
 assert 'L"FrameRefresh_Source/Content", L"FrameRefresh_Custom/Content"' in overlay

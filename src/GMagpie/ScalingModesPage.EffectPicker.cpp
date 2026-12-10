@@ -14,12 +14,12 @@
 #include <winrt/Windows.UI.Xaml.Automation.h>
 #include <winrt/Windows.UI.Input.h>
 #include <winrt/Windows.UI.h>
-using namespace ::Magpie;
+using namespace ::GMagpie;
 using namespace winrt;
 using namespace Windows::UI::Xaml::Controls::Primitives;
 using namespace Windows::UI::Xaml::Input;
 using Windows::UI::Xaml::Automation::AutomationProperties;
-namespace winrt::GGMagpie::implementation {
+namespace winrt::GMagpie::implementation {
 namespace {
 template <typename T>
 T TryLookupAppResource(const FrameworkElement& element, std::wstring_view key) {
@@ -1027,4 +1027,4 @@ void ScalingModesPage::_AddPickedEffect(std::wstring_view id) {
 	get_self<ScalingModeItem>(mode)->AddEffect(stableId);
 }
 
-} // namespace winrt::GGMagpie::implementation
+} // namespace winrt::GMagpie::implementation
