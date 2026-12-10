@@ -436,3 +436,31 @@ foreground-окно — сначала ALT + `SetForegroundWindow` на окно
   - BOM в Renderer.cpp убран; отступы _DrawPhotoSceneScaled выровнены.
   - spec.md приведён к реализованному (меню Num6, Compare показывает оригинал страницы, прогресс
     после остановки, усечение цепи) - по tasks.md это поздние решения пользователя.
+### 2026-12-11: три дефекта после ребейза (прямой путь фронта и WARP)
+
+- **Аспект фото и красный процент.** Новый апстрим добавил «прямой» путь представления
+  кадров (Non-FG dual-slot: `directNonFgCandidate`), который минует `_UpdateFrontendBase`.
+  Именно там жили единственная копия геометрии в `_frontendDestRect` и уведомление строки
+  состояния о готовности апскейла. Итог: фото рисовалось 1:1 на весь экран (растянутым) и
+  процент навсегда оставался красным, хотя `_destRect` в логе был правильный
+  (1367x2160 при источнике 4917x7771). Исправлено: в прямом пути сразу после принятия
+  кадра `_frontendDestRect = _destRect` и `_NotifyPhotoUpscaleStateShown()`; инварианты
+  валидатора `direct-path-keeps-geometry`, `upscale-state-notified-on-both-paths`.
+- **Правая кнопка не открывала меню.** `_IsClickOnPhoto` отбрасывала любое «своё» окно,
+  кроме PhotoStage, но окно вывода не всегда click-through (`CursorManager` динамически
+  снимает `WS_EX_TRANSPARENT`) - замер `WindowFromPoint` в центре фото вернул
+  `Window_Magpie_...` нашего же процесса. Исправлено: свои окна показа считаются фото,
+  отсекается только чужая topmost-панель; инвариант `click-on-own-output-is-photo`.
+- **VSR+Deblur «вылетал», потом не запускался «Продолжить».** Цепь деблура
+  (`VSR(deblur) → Nearest → VSR`) корректна: одиночный прогон с автолистанием прошёл
+  147 страниц, обе VSR-стадии рисуют, ошибок нет. Настоящая причина отказа - создание
+  D3D-устройства: при занятой видеопамяти `D3D11CreateDevice` вернул E_OUTOFMEMORY,
+  `DeviceResources` тихо ушёл на WARP (Microsoft Basic Render Driver), а там
+  `NvCVImage_InitFromD3D11Texture` падает с `invalid device ordinal (-1101)` - в логе
+  прямо видно `GPU: Microsoft Basic Render Driver`. Кэш VSR-моделей живёт на весь
+  процесс и держит видеопамять между сессиями. Исправлено: `RTXVideoDenoiser::
+  ReleaseCachedModels()` вызывается в `~Renderer` фото-сессии (общая точка остановки и
+  перезапуска цепи). Модели живой цепи в кэше не лежат, так что освобождение безопасно.
+- Ловушки окружения: conan - из miniconda; vcvars ломается при PATH с `...\cloudflared\`;
+  тестам нужен шим `python.cmd -> py -3`; `git add -A` затащил `.idea` (вычищен
+  filter-branch'ем). Конфиг галереи после проб восстановлен из бэкапа.

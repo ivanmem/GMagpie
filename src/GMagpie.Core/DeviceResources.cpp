@@ -3,6 +3,7 @@
 #include "DlssgSm86Runtime.h"
 #include "DirectXHelper.h"
 #include "Logger.h"
+#include "RTXVideoDenoiser.h"
 #include "ScalingOptions.h"
 #include "ScalingWindow.h"
 #include "StrHelper.h"
@@ -222,19 +223,31 @@ bool DeviceResources::_TryCreateD3DDevice(const winrt::com_ptr<IDXGIAdapter1>& a
 	winrt::com_ptr<ID3D11Device> d3dDevice;
 	winrt::com_ptr<ID3D11DeviceContext> d3dDC;
 	D3D_FEATURE_LEVEL featureLevel;
-	HRESULT hr = D3D11CreateDevice(
-		adapter.get(),
-		D3D_DRIVER_TYPE_UNKNOWN,
-		nullptr,
-		createDeviceFlags,
-		featureLevels,
-		nFeatureLevels,
-		D3D11_SDK_VERSION,
-		d3dDevice.put(),
-		&featureLevel,
-		d3dDC.put()
-	);
-
+	const auto createDevice = [&]() noexcept {
+		return D3D11CreateDevice(
+			adapter.get(),
+			D3D_DRIVER_TYPE_UNKNOWN,
+			nullptr,
+			createDeviceFlags,
+			featureLevels,
+			nFeatureLevels,
+			D3D11_SDK_VERSION,
+			d3dDevice.put(),
+			&featureLevel,
+			d3dDC.put()
+		);
+	};
+	HRESULT hr = createDevice();
+	if (hr == E_OUTOFMEMORY) {
+		// Видеопамять могла держать кэшированная модель RTX Video прошлой сессии.
+		// Освобождаем и пробуем ещё раз на том же адаптере: иначе ниже молча
+		// выбирается WARP, где нативные эффекты не работают и показ умирает.
+		Logger::Get().Warn("D3D11CreateDevice: E_OUTOFMEMORY - освобождаю кэш моделей RTX Video и повторяю");
+		RTXVideoDenoiser::ReleaseCachedModels();
+		d3dDevice = nullptr;
+		d3dDC = nullptr;
+		hr = createDevice();
+	}
 	if (FAILED(hr)) {
 		Logger::Get().ComError("D3D11CreateDevice 失败", hr);
 		return false;

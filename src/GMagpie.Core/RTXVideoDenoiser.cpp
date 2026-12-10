@@ -186,6 +186,19 @@ static ModelCache& Models() noexcept {
 	return cache;
 }
 
+void RTXVideoDenoiser::ReleaseCachedModels() noexcept {
+	ModelCache& cache = Models();
+	std::vector<std::unique_ptr<RTXVideoDenoiser::Impl>> released;
+	{
+		std::scoped_lock lock(cache.mutex);
+		for (auto& slot : cache.models) {
+			released.push_back(std::move(slot.second));
+		}
+		cache.models.clear();
+	}
+	// Разрушение моделей (NvVFX, D3D и CUDA-буферы) - вне блокировки кэша
+}
+
 // shortcut: держим не больше 6 моделей (сотни МБ видеопамяти каждая), старые вытесняются; хватает на
 // чередование размеров одного альбома
 static constexpr size_t MODEL_CACHE_LIMIT = 6;

@@ -43,6 +43,12 @@ public:
 	static void Preload(uint32_t inputWidth, uint32_t inputHeight,
 		uint32_t outputWidth, uint32_t outputHeight, uint32_t qualityLevel) noexcept;
 
+	// Освободить кэш моделей (зовётся после остановки фото-сессии). Модели держат
+	// сотни МБ видеопамяти каждая; без этого следующая сессия может не суметь
+	// создать D3D-устройство (E_OUTOFMEMORY) и тихо уехать на WARP, где нативные
+	// эффекты RTX Video не работают.
+	static void ReleaseCachedModels() noexcept;
+
 private:
 	// В фото-сессии модель не уничтожается, а возвращается в кэш - следующая страница того же размера
 	// получит её без повторной загрузки

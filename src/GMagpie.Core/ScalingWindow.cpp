@@ -7,6 +7,7 @@
 #include "ExclModeHelper.h"
 #include "Logger.h"
 #include "Renderer.h"
+#include "RTXVideoDenoiser.h"
 #include "NgxRuntimeGuard.h"
 #include "ScalingWindowOwner.h"
 #include "StrHelper.h"
@@ -2315,6 +2316,13 @@ void ScalingWindow::_FinishDestroy() noexcept {
 	}
 
 	_renderer.reset();
+	// Только теперь модели остановленной фото-сессии вернулись в общий кэш: он держит
+	// видеопамять, а следующая сессия (смена апскейлера, «Продолжить») создаёт новое
+	// D3D-устройство и может получить E_OUTOFMEMORY с тихим уходом на WARP, где RTX
+	// Video не работает. Освобождаем кэш между сессиями, не трогая модели живой цепи.
+	if (_options.photoSession) {
+		RTXVideoDenoiser::ReleaseCachedModels();
+	}
 	NvidiaForegroundCompatibility::FinishRetire();
 	Logger::Get().Info("Renderer 已析构");
 	if (!_ngxFaultedAtRetirementStart && NgxRuntimeGuard::IsFaulted()) {
