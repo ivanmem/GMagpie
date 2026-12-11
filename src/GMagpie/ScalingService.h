@@ -145,7 +145,7 @@ public:
 	void SavePhotoUpscaled(std::filesystem::path savePath, std::wstring sourcePath);
 	void SetPhotoMenuOpen(bool value);
 	// Перезапустить текущую фото-сессию на месте с новым списком эффектов (смена апскейлера по Num6)
-	bool RestartPhotoEffects(std::vector<EffectOption>&& effects);
+	bool RestartPhotoEffects(std::vector<EffectOption>&& effects, bool softRestart);
 
 	Event<bool, bool> IsTimerOnChanged;
 	Event<double> TimerTick;

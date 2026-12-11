@@ -7,7 +7,6 @@
 #include "ExclModeHelper.h"
 #include "Logger.h"
 #include "Renderer.h"
-#include "RTXVideoDenoiser.h"
 #include "NgxRuntimeGuard.h"
 #include "ScalingWindowOwner.h"
 #include "StrHelper.h"
@@ -1183,6 +1182,7 @@ void ScalingWindow::RequestPhotoPrefetch(std::wstring path) noexcept {
 bool ScalingWindow::Render() noexcept {
 	FrameTrace::Scope traceTick(FrameTrace::Event::FrontendTick);
 	_frontendRenderPending = false;
+	_ProcessLatePhotoChainOutcome();
 	if (!_PrepareFrontendRender()) {
 		return false;
 	}
@@ -1440,7 +1440,8 @@ SessionPerformanceSettings ScalingWindow::ApplyLivePerformanceChanges(
 
 void ScalingWindow::RestartWithEffectParameters(
 	std::vector<EffectOption>&& effects,
-	FrameRefreshSettings frameRefresh
+	FrameRefreshSettings frameRefresh,
+	bool softRestart
 ) noexcept {
 	SessionPerformanceSettings perf{
 		frameRefresh,
@@ -1456,12 +1457,13 @@ void ScalingWindow::RestartWithEffectParameters(
 		perf = snap.desiredPerformance;
 		perf.frameRefresh = frameRefresh;
 	}
-	RestartWithEffectParameters(std::move(effects), perf);
+	RestartWithEffectParameters(std::move(effects), perf, softRestart);
 }
 
 void ScalingWindow::RestartWithEffectParameters(
 	std::vector<EffectOption>&& effects,
-	const SessionPerformanceSettings& performance
+	const SessionPerformanceSettings& performance,
+	bool softRestart
 ) noexcept {
 	for (const auto& effect : effects) {
 		if (!IsDLSSNRPerformanceOptionValid(effect)) {
@@ -1480,6 +1482,19 @@ void ScalingWindow::RestartWithEffectParameters(
 		_pendingManualParameterRestart.emplace(std::move(effects), performance);
 		return;
 	}
+
+	if (softRestart && _CanSoftRestart(effects, performance)) {
+		_SoftRestartWithEffectParameters(std::move(effects), performance);
+		return;
+	}
+	_RestartWithEffectParametersFull(std::move(effects), performance);
+}
+
+void ScalingWindow::_RestartWithEffectParametersFull(
+	std::vector<EffectOption>&& effects,
+	const SessionPerformanceSettings& performance
+) noexcept {
+	const HWND hwndSource = _srcTracker.Handle();
 
 	// Preserve the complete current session options while performing one full
 	// teardown/startup. WM_DESTROY must not clear _options in between.
@@ -1511,6 +1526,94 @@ void ScalingWindow::RestartWithEffectParameters(
 	if (Handle() && _renderer) _renderer->RestoreOverlayState(overlayState);
 }
 
+bool ScalingWindow::_CanSoftRestart(const std::vector<EffectOption>& effects,
+	const SessionPerformanceSettings& performance) const noexcept {
+	if (!_options.photoSession || !_renderer || !Handle()) return false;
+	if (_isDestroying || _retirement.Pending()) return false;
+	if (_renderer->HasFrameGeneration()) return false;
+	// Презентер не пересоздаётся: performance обязан совпадать с применённым.
+	if (!_options.parameterSession ||
+		!(_options.parameterSession->AppliedPerformance() == performance)) {
+		return false;
+	}
+	// Живой HDR-план не должен измениться: _runtimeHdrComponents - то, чем реально
+	// пользуется рендерер, и он может отличаться от _options.hdrComponents.
+	return _renderer->RuntimeHdrPlanMatches(effects, _options.legacyHdrCaptureIntent);
+}
+
+void ScalingWindow::_SoftRestartWithEffectParameters(std::vector<EffectOption>&& effects,
+	const SessionPerformanceSettings& performance) noexcept {
+	_lastSoftRestartPerformance = performance;
+	_lastSoftRestartEffects = effects;
+	if (_pendingSoftRestart || _renderer->IsPhotoChainRebuildPending()) {
+		// Последняя заявка побеждает; применится после текущей перестройки.
+		_pendingSoftRestart = PendingSoftRestart{ std::move(effects), performance };
+		return;
+	}
+	Logger::Get().Info("Фото: смена апскейлера запрошена");
+	const auto result = _renderer->RebuildPhotoChain(effects);
+	switch (result) {
+	case Renderer::PhotoChainRebuildResult::Completed:
+		Logger::Get().Info("Фото: смена апскейлера: цепь готова");
+		Logger::Get().Flush();
+		_options.effects = std::move(effects);
+		if (_options.parameterSession) _options.parameterSession->Desired(_options.effects);
+		if (_pendingSoftRestart) {
+			auto next = std::move(*_pendingSoftRestart);
+			_pendingSoftRestart.reset();
+			_SoftRestartWithEffectParameters(std::move(next.effects), next.performance);
+		}
+		return;
+	case Renderer::PhotoChainRebuildResult::TimedOut:
+		// Бэкенд ещё занят: поздний исход обработает _ProcessLatePhotoChainOutcome.
+		Logger::Get().Info("Мягкая смена апскейлера: ожидание истекло, исход будет обработан позже");
+		return;
+	case Renderer::PhotoChainRebuildResult::Busy:
+		_pendingSoftRestart = PendingSoftRestart{ std::move(effects), performance };
+		return;
+	case Renderer::PhotoChainRebuildResult::Failed:
+	case Renderer::PhotoChainRebuildResult::TextureOpenFailed:
+		break;
+	}
+	Logger::Get().Info("Soft restart failed, falling back to full restart");
+	std::vector<EffectOption> fallbackEffects = std::move(effects);
+	SessionPerformanceSettings fallbackPerformance = performance;
+	if (_pendingSoftRestart) {
+		fallbackEffects = std::move(_pendingSoftRestart->effects);
+		fallbackPerformance = _pendingSoftRestart->performance;
+		_pendingSoftRestart.reset();
+	}
+	_RestartWithEffectParametersFull(std::move(fallbackEffects), fallbackPerformance);
+}
+
+void ScalingWindow::_ProcessLatePhotoChainOutcome() noexcept {
+	if (!_renderer) return;
+	const auto late = _renderer->ProcessLatePhotoChainOutcome();
+	if (late == Renderer::PhotoChainLateResult::None) return;
+	if (late == Renderer::PhotoChainLateResult::Completed) {
+		Logger::Get().Info("Фото: смена апскейлера: цепь готова (поздний исход)");
+		Logger::Get().Flush();
+		if (_lastSoftRestartEffects) {
+			_options.effects = *_lastSoftRestartEffects;
+			if (_options.parameterSession) _options.parameterSession->Desired(_options.effects);
+		}
+		if (_pendingSoftRestart) _pendingSoftRestartApply = true;
+		return;
+	}
+	// Поздний провал: аварийный полный перезапуск (окно может мерцать).
+	std::vector<EffectOption> effects = _lastSoftRestartEffects.value_or(_options.effects);
+	SessionPerformanceSettings performance =
+		_lastSoftRestartPerformance.value_or(SessionPerformanceSettings{});
+	if (_pendingSoftRestart) {
+		effects = std::move(_pendingSoftRestart->effects);
+		performance = _pendingSoftRestart->performance;
+		_pendingSoftRestart.reset();
+	}
+	Logger::Get().Info("Фото: смена апскейлера: поздний провал, полный перезапуск");
+	Logger::Get().Flush();
+	_pendingManualParameterRestart.emplace(std::move(effects), performance);
+}
+
 void ScalingWindow::CleanAfterSrcRepositioned() noexcept {
 	// Options are still read by the retained backend until retirement joins it.
 	if (_retirement.Pending() && _renderer) return;
@@ -1518,6 +1621,10 @@ void ScalingWindow::CleanAfterSrcRepositioned() noexcept {
 	_CancelParameterRestart();
 	_repositionOverlayState.reset();
 	_pendingManualParameterRestart.reset();
+	_pendingSoftRestart.reset();
+	_pendingSoftRestartApply = false;
+	_lastSoftRestartPerformance.reset();
+	_lastSoftRestartEffects.reset();
 	_pendingWindowedMode.reset();
 	_startupProgressActive = false;
 	if (_options.save) {
@@ -1599,6 +1706,15 @@ void ScalingWindow::UpdateWaitingEffectParameter(
 void ScalingWindow::ProcessPendingParameterRestart() noexcept {
 	using Clock = EffectParameterRestartQueue::Clock;
 	if (HasHeldParameterInput()) return;
+	if (_pendingSoftRestartApply) {
+		_pendingSoftRestartApply = false;
+		if (_pendingSoftRestart && Handle() && _renderer && !_renderer->IsPhotoChainRebuildPending()) {
+			auto next = std::move(*_pendingSoftRestart);
+			_pendingSoftRestart.reset();
+			_SoftRestartWithEffectParameters(std::move(next.effects), next.performance);
+			return;
+		}
+	}
 	if (_pendingWindowedMode && Handle()) {
 		const bool windowed = *_pendingWindowedMode;
 		_pendingWindowedMode.reset();
@@ -2316,13 +2432,6 @@ void ScalingWindow::_FinishDestroy() noexcept {
 	}
 
 	_renderer.reset();
-	// Только теперь модели остановленной фото-сессии вернулись в общий кэш: он держит
-	// видеопамять, а следующая сессия (смена апскейлера, «Продолжить») создаёт новое
-	// D3D-устройство и может получить E_OUTOFMEMORY с тихим уходом на WARP, где RTX
-	// Video не работает. Освобождаем кэш между сессиями, не трогая модели живой цепи.
-	if (_options.photoSession) {
-		RTXVideoDenoiser::ReleaseCachedModels();
-	}
 	NvidiaForegroundCompatibility::FinishRetire();
 	Logger::Get().Info("Renderer 已析构");
 	if (!_ngxFaultedAtRetirementStart && NgxRuntimeGuard::IsFaulted()) {

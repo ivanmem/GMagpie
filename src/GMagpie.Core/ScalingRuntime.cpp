@@ -388,14 +388,15 @@ bool ScalingRuntime::RestartWithEffectParameters(
 	HWND hwndScaling,
 	uint32_t scalingRunId,
 	std::vector<EffectOption>&& effects,
-	FrameRefreshSettings frameRefresh
+	FrameRefreshSettings frameRefresh,
+	bool softRestart
 ) {
 	if (_quitting.load(std::memory_order_acquire)) return false;
 	const uint64_t generation = _commandGeneration.load(std::memory_order_acquire);
 	const uint64_t serial = ++_restartSerial;
 	return _Dispatcher().TryEnqueue([
 		this, hwndSource, hwndScaling, scalingRunId, generation, serial,
-		effects = std::move(effects), frameRefresh
+		effects = std::move(effects), frameRefresh, softRestart
 	]() mutable {
 		// Первая заявка пересоздаёт окно и меняет RunId — остальные из очереди гибли бы на проверках ниже.
 		// Поэтому исполняется только самая свежая: её состояние и должно оказаться на экране.
@@ -409,7 +410,7 @@ bool ScalingRuntime::RestartWithEffectParameters(
 			window.SrcTracker().Handle() != hwndSource) {
 			return;
 		}
-		window.RestartWithEffectParameters(std::move(effects), frameRefresh);
+		window.RestartWithEffectParameters(std::move(effects), frameRefresh, softRestart);
 	});
 }
 
@@ -418,13 +419,14 @@ bool ScalingRuntime::RestartWithEffectParameters(
 	HWND hwndScaling,
 	uint32_t scalingRunId,
 	std::vector<EffectOption>&& effects,
-	SessionPerformanceSettings performance
+	SessionPerformanceSettings performance,
+	bool softRestart
 ) {
 	if (_quitting.load(std::memory_order_acquire)) return false;
 	const uint64_t generation = _commandGeneration.load(std::memory_order_acquire);
 	return _Dispatcher().TryEnqueue([
 		this, hwndSource, hwndScaling, scalingRunId, generation,
-		effects = std::move(effects), performance = std::move(performance)
+		effects = std::move(effects), performance = std::move(performance), softRestart
 	]() mutable {
 		if (_quitting.load(std::memory_order_acquire) ||
 			_commandGeneration.load(std::memory_order_acquire) != generation ||
@@ -435,7 +437,7 @@ bool ScalingRuntime::RestartWithEffectParameters(
 			window.SrcTracker().Handle() != hwndSource) {
 			return;
 		}
-		window.RestartWithEffectParameters(std::move(effects), performance);
+		window.RestartWithEffectParameters(std::move(effects), performance, softRestart);
 	});
 }
 

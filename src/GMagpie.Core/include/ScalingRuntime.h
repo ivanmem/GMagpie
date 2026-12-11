@@ -64,14 +64,16 @@ public:
 		HWND hwndScaling,
 		uint32_t scalingRunId,
 		std::vector<EffectOption>&& effects,
-		FrameRefreshSettings frameRefresh
+		FrameRefreshSettings frameRefresh,
+		bool softRestart = false
 	);
 	bool RestartWithEffectParameters(
 		HWND hwndSource,
 		HWND hwndScaling,
 		uint32_t scalingRunId,
 		std::vector<EffectOption>&& effects,
-		SessionPerformanceSettings performance
+		SessionPerformanceSettings performance,
+		bool softRestart = false
 	);
 
 	ScalingState State() const noexcept {

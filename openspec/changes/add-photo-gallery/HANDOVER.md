@@ -464,3 +464,110 @@ foreground-окно — сначала ALT + `SetForegroundWindow` на окно
 - Ловушки окружения: conan - из miniconda; vcvars ломается при PATH с `...\cloudflared\`;
   тестам нужен шим `python.cmd -> py -3`; `git add -A` затащил `.idea` (вычищен
   filter-branch'ем). Конфиг галереи после проб восстановлен из бэкапа.
+### 2026-12-11, состояние перед сжатием контекста
+
+- Ребейз на Magpie Experimental 0.7.1 завершён, ревью и документация сделаны. Релиз
+  `GMagpie v0.2.0` ОПУБЛИКОВАН (тег v0.2.0-experimental на 5e1f88d8, проект GitHub
+  ivanmem/GMagpie), но он СТАРШЕ последних фиксов: после него есть коммит 36f8249d
+  (кэш RTX Video + retry D3D-устройства) и незакоммиченная правка (убрано безусловное
+  освобождение кэша в `ScalingWindow::_FinishDestroy` - оно давало 2 с чёрного при
+  смене режима). Тег/релиз после этого не переносились.
+- Текущая задача: **бесшовная смена апскейлера** (пользователь: «картинка не должна
+  исчезать при смене режимов»). План: `openspec/changes/add-photo-gallery/PLAN-seamless-switch.md`.
+  Диагноз подтверждён логом: `RestartWithEffectParameters` делает полный
+  `DestroyWindow` + новый старт; замеренный провал 2,1 с, из них 1,85 с - перезагрузка
+  VSR-модели (устранена). Цель - переиспользовать окно/показывать последний кадр.
+- Окружение: conan из `%USERPROFILE%\miniconda3\Scripts`; vcvars64 ломается
+  при PATH с `...\cloudflared\` (для cl-тестов PATH=System32;Windows;Wbem + шим
+  `python.cmd -> py -3`); сборка:
+  `MSBuild GMagpie.slnx /p:Configuration=Release /p:Platform=x64 /p:EnableRTXVideoDenoise=true`.
+  Экземпляры GMagpie не держать запущенными; чужие экземпляры (release-пакет) не убивать.
+### 2026-12-11: бесшовная смена апскейлера - план и аудит
+
+- План: `openspec/changes/add-photo-gallery/PLAN-seamless-switch.md`. Выбран вариант B как
+  НОВЫЙ режим жизненного цикла «мягкий перезапуск» (не DestroyWindow, только для
+  параметрического перезапуска фото-сессии): teardown Renderer/CursorManager/owner
+  coordination/touch holes без уничтожения окна; `_StartImpl` при живом Handle()
+  пропускает CreateWindowEx. Главный технический риск - гаснет ли окно при уничтожении
+  flip-model swapchain (проверяется зондом `tests/probe_photo_gallery_switchgap.ps1`;
+  если гаснет - презентер должен пережить пересоздание Renderer).
+- Варианты A (снимок в «оригинал») и C (два окна) отвергнуты: A не сокращает провал до
+  первого present и ломает Compare/процент; C невозможен из-за singleton ScalingWindow и
+  FindWindow-guard в _StartImpl.
+- Аудит плана: круг 1 - ОТКЛОНЁН (основание: B опирался на несуществующий путь
+  перезапуска, C невозможен, A не устраняет провал, не хватало рисков/измеримых
+  критериев/разделов AGENTS.md). План переписан, круг 2 запущен в той же сессии аудитора
+  (`ses_d9e0cde90ffemOmZLVP8Q1b10a`), вердикт ещё не получен. Код до «принято» не пишется.
+- Известный P1 (рассинхрон _cyclePos при частых нажатиях) в объём НЕ входит и не ухудшается.
+### 2026-12-11: аудит плана бесшовной смены - круг 2 (отклонён), следующий шаг
+
+- Круг 2 ОТКЛОНЁН. Новые находки: (1) мягкий старт не обходит guard'ы `Start`
+  (`assert(!Handle())`, `_retirement.Pending()`) и self-`FindWindow` в `_StartImpl`;
+  (2) «уничтожить Renderer, но сохранить презентер» противоречиво - PresenterBase держит
+  `DeviceResources*`, а swapchain принадлежит AdaptivePresenter, и всё это внутри
+  Renderer; нужно явно разделить «сохранить/пересоздать»; (3) изоляции по
+  `_options.photoSession` мало - нужен отдельный флаг `softRestart` из
+  `GalleryService::_ApplyUpscaler`; (4) критерий «один кадр 60 Гц» не измерим зондом с
+  шагом 100 мс - критерий заменён на «ноль пустых сэмплов», зонд доработать (судит
+  каждую смену); (5) часть инвариантов без проверок, zoom/pan в коде нет, не описан путь
+  ошибки; (6) неточность про строку 630 (это `_StartMonitorCapture`).
+- План доработан по всем шести: `PLAN-seamless-switch.md` (обход guard'ов назван явно,
+  разделение teardown «сохранить фронтенд-устройство+презентер / пересоздать бэкенд и
+  цепь», флаг `softRestart`, измеримый критерий и доработка зонда в deliverables,
+  путь ошибки с откатом на полный перезапуск, точные ветки окон).
+- Следующий шаг: круг 3 аудита в ТОЙ ЖЕ сессии аудитора `ses_d9e0cde90ffemOmZLVP8Q1b10a`
+  (отчёт круга 2 в этом файле выше). Код до вердикта «принято» не писать.
+### 2026-12-11: аудит плана - круг 3 отклонён, решение переписано, круг 4 запущен
+
+- Круг 3 ОТКЛОНЁН. Находки: (1) фото-сессию можно перевести в оконный режим, assert в Release не работает; (2) противоречие «презентер сохраняется» vs «минимальный вариант его пересоздаёт», неизвестное объявлено инвариантом; (3) inline-teardown не описывает поток/join/CanFinishShutdown и остальную работу _FinishDestroy; (4) FindWindow vs FindOwnWindow; (5) путь ошибки не state machine; (6) критерий зонда не доказывает требование, противоречие в финальной строке, зонд не в deliverables; (7) Compare/удаление без конкретных проверок.
+- Решение переписано: **пересборка цепи эффектов внутри живой сессии**. Окно, презентер, swapchain, фронтенд-устройство, CursorManager, touch holes, owner coordination не уничтожаются вообще. Новые операции: `ScalingWindow::SoftRestartWithEffectParameters` (вход только по явному флагу softRestart из GalleryService::_ApplyUpscaler, предусловия, без Start/_StartImpl/Destroy/_FinishDestroy) и `Renderer::RestartEffectChain` (NGX/DLSSNR end, стоп бэкенда протоколом CanFinishShutdown, освобождение цепи, новая цепь кодом инициализации, повторное рукопожатие кольца, старт потока; фронтенд не представляет новые кадры до готовности - последний presented buffer остаётся). Compare сбрасывается явно SetPassThroughActive(false). Путь ошибки: мягкий -> полный Destroy+Start -> Stop; holder'а нет.
+- Оконный режим больше не важен (окно не трогается), FindWindow не участвует.
+- Круг 4 запущен в той же сессии аудитора ses_d9e0cde90ffemOmZLVP8Q1b10a; вердикт ещё не получен. Код до «принято» не писать.
+### 2026-12-11: аудит плана - круг 4 отклонён, опора на существующий in-place путь, круг 5 запущен
+
+- Круг 4 ОТКЛОНЁН. Главное: (1) `_sessionLifetime->RequestStop()` необратим - перезапуск бэкенда этим протоколом «отравил» бы сессию; (2) перезапуск бэкенд-потока не поддержан (`_InitBackend` пересоздаёт устройство/источник, `_backendQuitPosted` не сбрасывается); (3) в Renderer УЖЕ есть in-place пересборка цепи фото: `_photoRebindPending` -> `_ResizeEffects` -> `_ResizePhotoEffects` (Renderer.cpp:6715-6730, 4900-4903, 5141-5238), resize-путь `Renderer::OnResize()` (3645-3729); (4) утверждение о последнем кадре в fallback неверно (DestroyWindow его убирает); (5) метрика зонда (красные пиксели) не отличает оригинал от апскейла; (6) performance может отличаться от применённого; (7) неполный список файлов (ScalingRuntime.cpp/.h, ScalingService.h).
+- Решение переписано на существующий путь: `Renderer::RebuildPhotoChain(effects)` повторяет `OnResize()` без `_presenter->OnResize()`; `_photoChainFullRebuild` заставляет `_ResizePhotoEffects` собрать полный новый список; бэкенд-поток, `_backendResources`, `_frameSource`, `_sessionLifetime` не пересоздаются; ошибка backend-задачи не вызывает RequestStop, чтобы остался fallback на полный перезапуск (с честным допущением мерцания в аварийном случае). Добавлено предусловие равенства performance, лог-маркеры для зонда, файлы ScalingRuntime/ScalingService.h.
+- Круг 5 запущен в той же сессии аудитора ses_d9e0cde90ffemOmZLVP8Q1b10a; вердикт ещё не получен. Код до «принято» не писать.
+### 2026-12-11: аудит плана - круг 5 отклонён, уточнения, круг 6 запущен
+
+- Круг 5 ОТКЛОНЁН. Находки: (1) `_WaitForBackendTextures` при ошибке сам ставит `_deferBackendRetirement=true` и `RequestStop` (Renderer.cpp:424-425), а `stopResize` в OnResize - ещё `RequestStop` (:3648): fallback заблокирован; (2) шаг (а) писал бэкенд-поля с dispatcher-потока - гонка; (3) `parameterSession->Applied` не обновлялся; (4) VSR-предзагрузка считалась по старым descs; (5) `keep = size` отключал защиту «фото не меньше экрана - апскейлер не создаём»; (6) HDR-план не пересчитывался; (7) маркер оригинала был на обратном пути (`_NotifyPhotoUpscaleStateShown`), а не `_IsPhotoOriginalShown`/`_photoOriginalOnScreenPage`; (8) Compare - Alt+Shift+C, а не C.
+- План уточнён: все записи фото-полей внутри лямбды бэкенда; `_BuildEffects` фото-блок с флагом полной перестройки сохраняет расчёт стадий и защиту; descs/предзагрузка после сборки; `Applied(...)`; софт-вариант ожидания без RequestStop/defer; таймаут не вызывает Destroy (сессия с последним кадром), fallback только при свободном бэкенде; предусловие неизменности hdrComponents; маркер - существующая строка Renderer.cpp:5368; Compare - реальная комбинация из настроек.
+- Круг 6 запущен в той же сессии аудитора ses_d9e0cde90ffemOmZLVP8Q1b10a; вердикт ещё не получен. Код до «принято» не писать.
+### 2026-12-11: аудит плана - круг 6 отклонён, уточнения, круг 7 запущен
+
+- Круг 6 ОТКЛОНЁН. Находки: (1) `_ResizePhotoEffects` мог вернуть старую цепь по shortcut :5164 или урезать новую по старым descs до сборки; (2) таймаут оставлял старую перестройку в работе - manual-reset event мог быть зачтён следующей попытке; (3) отказ `_OpenFrontendSharedTextures` не описан в state machine; (4) порядок рекурсии `_BuildEffects` ломал полный `_photoEffectDescsAll` и VSR-план; (5) строка :5368 логируется при взятии оригинала, а не при показе.
+- План уточнён: ранняя ветка `_photoChainFullRebuild` ДО shortcut/keep; сброс `_photoChainSource/Serial` в лямбде; `_photoChainRebuildPending` (одна задача за раз, scope_exit, без ResetEvent при занятом флаге); таймаут без Destroy; отказ открытия текстур -> полный перезапуск; descs остаются полными, флаг снимается до рекурсии; маркер показа оригинала ставится в ветке `_IsPhotoOriginalShown` (`_CopySceneToTarget`, :1605-1629).
+- Круг 7 запущен в той же сессии аудитора ses_d9e0cde90ffemOmZLVP8Q1b10a; вердикт ещё не получен. Код до «принято» не писать.
+### 2026-12-11: аудит плана - круг 7 отклонён, уточнения, круг 8 запущен
+
+- Круг 7 ОТКЛОНЁН: (1) `_photoChainRebuildPending` мог остаться выставленным навсегда при отказе `ResetEvent`/`TryEnqueue`; (2) поздний провал задачи после таймаута никто не обрабатывает (на экране мог появиться оригинал); (3) сброс `_photoChainFullRebuild` описан только для ветки `keep < size`, source/serial - после рекурсии (недостижимо); (4) флаг отбрасывает НОВЕЙШУЮ заявку, а UI её уже показывает (окно рассинхрона ~1,85 с).
+- План уточнён: заявка при занятом флаге сохраняется в `_pendingSoftRestart` (последняя побеждает и применяется после текущей); dispatcher-side scope_exit со `handedOff` снимает флаг при отказе enqueue; лямбда пишет `_photoChainLateOutcome` и постит `WM_FRONTEND_RENDER` - поздний успех открывает текстуры, поздний провал даёт полный перезапуск/`Stop`; `_photoChainSource/Serial` обновляются до ветки keep, флаг сбрасывается безусловно.
+- Круг 8 запущен в той же сессии аудитора ses_d9e0cde90ffemOmZLVP8Q1b10a; вердикт ещё не получен. Код до «принято» не писать.
+### 2026-12-11: план бесшовной смены ПРИНЯТ аудитором (круг 11)
+
+- Вердикт: «Вердикт: принято (accepted)» от аудитора ses_d9e0cde90ffemOmZLVP8Q1b10a (11 кругов, PLAN-seamless-switch.md).
+- Итоговый дизайн: мягкая перестройка цепи фото-сессии через существующий in-place путь `_ResizePhotoEffects`; окно, презентер, swapchain, бэкенд-поток и `_sessionLifetime` не трогаются; `_RebuildPhotoChainFull` с полным `_photoEffectOptionsAll`, расчётом стадий и защитой «фото не меньше экрана»; сериализованный исход `_photoChainLateOutcome`; `_pendingSoftRestart` в ScalingWindow; fallback на полный перезапуск только в аварийных случаях.
+- Следующий шаг: реализация по плану. После неё - аудит решения продолжением той же сессии аудитора (по AGENTS.md).
+### 2026-12-11: реализация мягкой смены апскейлера - аудит решения запущен
+
+- Реализовано в рабочем дереве по принятому плану: `Renderer::RebuildPhotoChain` (сериализованная перестройка через существующий `_ResizePhotoEffects`, ветка `_photoChainFullRebuild` до shortcut/keep, `_RebuildPhotoChainFull` с дренажом NGX, полным списком, расчётом стадий, `Applied`, пересчётом VSR-плана); `_WaitForBackendTexturesSoft` без RequestStop/_deferBackendRetirement, исход `_photoChainLateOutcome` (сериал+исход) с одноразовым `exchange`; `ScalingWindow::_SoftRestartWithEffectParameters`, `_pendingSoftRestart`, поздний исход через `_pendingManualParameterRestart`/`_pendingSoftRestartApply`; флаг softRestart из `GalleryService::_ApplyUpscaler` через ScalingService/ScalingRuntime; Compare сбрасывается явно; precondition на performance и живой HDR-план.
+- Проверки: сборка Release x64 exit 0; валидатор exit 0 и self-test 62 регрессии; CPU-тесты галереи exit 0; consistency FAIL=0 (WARN=82, INFO=1505). Зонд `tests/probe_photo_gallery_switchgap.ps1` доработан (покомандные серии, Compare, Delete, маркеры), но НЕ запускался - нужен интерактивный рабочий стол. Живой прогон - за пользователем.
+- Аудит решения запущен в той же сессии аудитора ses_d9e0cde90ffemOmZLVP8Q1b10a.
+### 2026-12-11: аудит решения - круг 12 отклонён, исправления, круг 13 запущен
+
+- Круг 12 ОТКЛОНЁН: (1) `parameterSession->Applied` получал УСЕЧЁННУЮ цепь (ломало следующую репозицию источника - ScalingModeEmpty); (2) маркеры зонда не фильтровались по времени запуска; (3) Compare-шаг зонда не читал реальную комбинацию и молча пропускался; (4) `RuntimeHdrPlanMatches` сравнивал не все поля HDR-стадии; (5) поздний успех не делал сбросов синхронного успеха; (6) выход бэкенд-потока классифицировался как таймаут; (7) зонд/живой прогон не выполнены.
+- Исправлено: `Applied(_photoEffectOptionsAll)` (полный список); сравнение всех полей HdrComponentStage; поздний успех с `_ResetDLSSFGSlotEvents`/`_presentationClock.Reset`/`_synchronousFramePresentationEnabled`; `_WaitForBackendTexturesSoft` различает выход потока (Failed -> fallback, флаг снимается) и таймаут; маркеры зонда по `$launchTime`; Compare-шаг только по явному `-CompareShortcut` (lite-экземпляр не регистрирует глобальные шорткаты), при запросе без маркера - FAIL; валидатор обновлён.
+- Проверки после исправлений: сборка exit 0; валидатор exit 0, self-test 62 регрессии; CPU-тесты exit 0; consistency FAIL=0. Зонд не запускался (нужен рабочий стол), живой прогон - за пользователем.
+- Круг 13 запущен в той же сессии аудитора ses_d9e0cde90ffemOmZLVP8Q1b10a; вердикт ещё не получен.
+### 2026-12-11: аудит решения круг 14 отклонён; зонды прогнаны; круг 15 запущен
+
+- Круг 14 ОТКЛОНЁН: (1) окно маркеров могло пройти вхолостую - `$markerWindows` не проверялся, отсутствие маркеров не считалось FAIL; (2) зонд/живой прогон не выполнены.
+- Исправлено: маркеры смены и «оригинал на экране» теперь с `Logger::Flush()`; зонд требует минимум 2 реальных окна, каждое закрыто; навигация меню подбирается числом Down (2/3/4); диагностические логи выбора пункта меню и `_ApplyUpscaler`.
+- Пользователь разрешил тестировать. Результаты: `probe_photo_gallery_switchgap.ps1` PASS (2 окна смены, 0 пустых кадров, Delete во время смены удалил ровно 1 файл); `probe_photo_gallery_flash.ps1` PASS; `probe_magpie_gallery_coexistence.ps1` PASS.
+- `probe_photo_gallery_black.ps1` FAIL: холодный старт, VSR-модель грузится 1921 мс до первого фронтенд-кадра (1965 мс между «оригинал готов» и первым present при пороге 700 мс). Стартовый путь `Renderer::Initialize`/`_WaitForBackendTextures` этим диффом не менялся - ранее существующий отдельный дефект холодного старта, не регрессия смены апскейлера.
+- Круг 15 запущен в той же сессии аудитора ses_d9e0cde90ffemOmZLVP8Q1b10a; вердикт ещё не получен.
+### 2026-12-11: аудит решения ПРИНЯТ (круг 15)
+
+- Вердикт: «Вердикт: принято (accepted)» от аудитора ses_d9e0cde90ffemOmZLVP8Q1b10a.
+- Критерии: probe_photo_gallery_switchgap.ps1 PASS (2 окна смены, 0 пустых кадров, Delete во время смены - ровно 1 файл), probe_photo_gallery_flash.ps1 PASS, probe_magpie_gallery_coexistence.ps1 PASS. probe_photo_gallery_black.ps1 остаётся красным по ранее существующей причине холодного старта (VSR-модель ~1,9 с до первого кадра; шапка зонда :7-10), это отдельная задача инициализации.
+- Осталось: живой визуальный прогон пользователя. Изменения в рабочем дереве не закоммичены.

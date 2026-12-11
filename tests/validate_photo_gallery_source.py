@@ -210,12 +210,60 @@ def run_checks():
 
     cycle_body = body(gallery, "void GalleryService::_ApplyUpscaler(int next, bool silent)")
     check("restart-keeps-page",
-          "RestartPhotoEffects(std::move(effects))" in cycle_body
+          "RestartPhotoEffects(std::move(effects)" in cycle_body
           and "RequestPhoto(_playlist[_index])" in cycle_body
-          and cycle_body.index("RestartPhotoEffects(std::move(effects))")
+          and cycle_body.index("RestartPhotoEffects(std::move(effects)")
               < cycle_body.index("RequestPhoto(_playlist[_index])"),
           "picking an upscaler rebuilds the session, which loads the album's first photo; "
           "the gallery must re-request the current page immediately after the restart")
+    # --- мягкая смена апскейлера: перестройка цепи без пересоздания окна ---
+    soft_restart = body(text("GMagpie.Core/ScalingWindow.cpp"),
+                        "void ScalingWindow::_SoftRestartWithEffectParameters(")
+    rebuild = body(renderer, "Renderer::PhotoChainRebuildResult Renderer::RebuildPhotoChain(")
+    check("soft-restart-rebuilds-in-place",
+          "RebuildPhotoChain(" in soft_restart
+          and "Destroy()" not in soft_restart and "Start(" not in soft_restart
+          and "_StartImpl" not in soft_restart and "DestroyWindow" not in soft_restart
+          and "_ResizeEffects()" in rebuild
+          and "SetPassThroughActive(false)" in rebuild
+          and "DestroyWindow" not in rebuild and "_presenter" not in rebuild,
+          "the upscaler switch must rebuild the effect chain on the live session: no window, "
+          "presenter or swapchain teardown, and Compare resets exactly as before")
+    soft_wait = body(renderer, "bool Renderer::_WaitForBackendTexturesSoft(")
+    check("soft-restart-no-session-stop",
+          "RequestStop" not in rebuild and "RequestStop" not in soft_wait
+          and "_deferBackendRetirement" not in soft_wait,
+          "a failed soft switch must leave the session alive: RequestStop is irreversible and "
+          "_deferBackendRetirement blocks the retirement that an emergency full restart needs")
+    publish = rebuild[rebuild.index("const auto publish = wil::scope_exit"):]
+    publish = publish[:publish.index("if (IsStopping()) return;")]
+    check("soft-restart-outcome-order",
+          publish.index("_photoChainRebuildPending.store(false") < publish.index("_photoChainLateOutcome.store")
+          and publish.index("_photoChainLateOutcome.store") < publish.index("SetEvent("),
+          "the pending flag must be cleared before the outcome and the event: the frontend "
+          "applies a queued request only once the flag is gone, and a late SetEvent is "
+          "filtered by the outcome serial")
+    resize_photo = body(renderer, "ID3D11Texture2D* Renderer::_ResizePhotoEffects(")
+    full_rebuild_branch = resize_photo.find("if (_photoChainFullRebuild)")
+    check("soft-restart-before-shortcut",
+          full_rebuild_branch >= 0
+          and full_rebuild_branch < resize_photo.find("CalcPhotoEffectStages(")
+          and full_rebuild_branch < resize_photo.find("_photoChainSource.cx"),
+          "the full-rebuild branch must run before the chain-reuse shortcut and before keep is "
+          "computed from the OLD descriptions, or the switch silently keeps the old chain")
+    full_rebuild = body(renderer, "ID3D11Texture2D* Renderer::_RebuildPhotoChainFull(")
+    check("soft-restart-applied-and-plan",
+          "Applied(_photoEffectOptionsAll)" in full_rebuild
+          and full_rebuild.index("_UpdatePhotoVsrPlan()") > full_rebuild.index("_BuildEffects()"),
+          "after a successful rebuild the applied snapshot must follow the FULL chain (a "
+          "trimmed snapshot is merged back into options on the next source reposition and "
+          "empties the session) and the VSR prefetch plan must be recomputed from the FRESH "
+          "descriptions")
+    check("soft-restart-flag-reset-before-trim",
+          renderer.index("std::exchange(_photoChainFullRebuild, false)")
+              < renderer.index("if (keep < _runtimeEffectOptions.size()) {"),
+          "the full-rebuild flag must be cleared unconditionally before the trim branch: the "
+          "recursive build must not re-enter the photo block and overwrite the full descriptions")
     check("cycle-dedup-profile-effect",
           "std::erase(_upscalerCycle, _originalFirst[0].name)" in
               body(gallery, "bool GalleryService::_EnsureUpscalerSnapshot()"),
@@ -644,6 +692,16 @@ REGRESSIONS = {
         [("\t\t\tprofile.scalingMode = static_cast<int>(*fallback);", "")]),
     "restart-keeps-page": ("GMagpie/GalleryService.cpp",
         [("\t\tScalingService::Get().RequestPhoto(_playlist[_index]);", "")]),
+    "soft-restart-rebuilds-in-place": ("GMagpie.Core/Renderer.cpp",
+        [("ID3D11Texture2D* outputTexture = _ResizeEffects();",
+          "ID3D11Texture2D* outputTexture = nullptr;")]),
+    "soft-restart-no-session-stop": ("GMagpie.Core/Renderer.cpp",
+        [("\t_backendHandshakeFailure.Record(\"Wait for photo chain rebuild\", ERROR_TIMEOUT);",
+          "\t_sessionLifetime->RequestStop();\n\t_backendHandshakeFailure.Record(\"Wait for photo chain rebuild\", ERROR_TIMEOUT);")]),
+    "soft-restart-before-shortcut": ("GMagpie.Core/Renderer.cpp",
+        [("\tif (_photoChainFullRebuild) return _RebuildPhotoChainFull();\n", "")]),
+    "soft-restart-applied-and-plan": ("GMagpie.Core/Renderer.cpp",
+        [("\t\tsession->Applied(_photoEffectOptionsAll);", "")]),
     "wheel-data-source": ("GMagpie/GalleryService.cpp",
         [("HIWORD(((MSLLHOOKSTRUCT*)lParam)->mouseData)", "GET_WHEEL_DELTA_WPARAM(wParam)")]),
     "wheel-need-focus": ("GMagpie/GalleryService.cpp",

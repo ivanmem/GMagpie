@@ -110,6 +110,20 @@ public:
 	bool WaitForFrontendWork(std::chrono::nanoseconds maximumWait) noexcept;
 	bool OnResize() noexcept;
 
+	// Мягкая смена цепи фото-сессии: перестраивает эффект-цепь на живой сессии,
+	// не уничтожая окно, презентер и swapchain.
+	enum class PhotoChainRebuildResult { Completed, Busy, Failed, TimedOut, TextureOpenFailed };
+	PhotoChainRebuildResult RebuildPhotoChain(const std::vector<EffectOption>& effects) noexcept;
+	enum class PhotoChainLateResult { None, Completed, Failed, TextureOpenFailed };
+	// Фронт: обработать исход перестройки, ожидание которой истекло по таймауту
+	PhotoChainLateResult ProcessLatePhotoChainOutcome() noexcept;
+	bool IsPhotoChainRebuildPending() const noexcept {
+		return _photoChainRebuildPending.load(std::memory_order_acquire);
+	}
+	// Мягкая смена допустима, только если живой HDR-план не изменится.
+	bool RuntimeHdrPlanMatches(const std::vector<EffectOption>& effects,
+		std::optional<bool> captureIntent) const noexcept;
+
 	void OnEndResize() noexcept;
 
 	void OnMove() noexcept;
@@ -443,6 +457,20 @@ private:
 	// финальный выход нормализуется к размеру кадра (см. пояснение в _ShouldAppendBicubic).
 	// Размер фотографии может меняться на каждой странице, поэтому здесь всегда полная перестройка, без инкрементального изменения размера.
 	ID3D11Texture2D* _ResizePhotoEffects() noexcept;
+
+	// Полная перестройка по новому _photoEffectOptionsAll (смена апскейлера):
+	// общая часть с _ResizePhotoEffects, но без shortcut и без расчёта стадий по старым descs.
+	ID3D11Texture2D* _RebuildPhotoChainFull() noexcept;
+	bool _WaitForBackendTexturesSoft(DWORD timeout, uint32_t serial, bool& failed, bool& backendExited) noexcept;
+	bool _ConsumePhotoChainOutcome(uint32_t serial, bool& failed) noexcept;
+	// Только поток backend: строить цепь по полному новому списку, а не переиспользовать старую.
+	bool _photoChainFullRebuild = false;
+	// Одна перестройка фото-цепи за раз; сериал различает запоздавшие исходы.
+	std::atomic<bool> _photoChainRebuildPending{ false };
+	std::atomic<uint32_t> _photoChainSerial{ 0 };
+	std::atomic<uint32_t> _photoChainLateOutcome{ 0 };  // сериал << 1 | failed; 0 - нет исхода
+	// Только фронт: сериал запроса, ожидание которого истекло по таймауту.
+	uint32_t _photoChainAwaitingSerial = 0;
 
 	// Полный список эффектов конфигурации сессии и их описания. Фото-сессия берёт из него префикс под текущий размер фото;
 	// отсечённый хвост не теряется — на фотографии побольше он возвращается.

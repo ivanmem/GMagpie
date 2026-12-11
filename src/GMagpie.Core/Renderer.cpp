@@ -431,6 +431,216 @@ void Renderer::_NotifyBackendTexturesReady(bool succeeded) noexcept {
 	SetEvent(_backendTexturesReadyEvent.get());
 }
 
+// Мягкое ожидание перестройки фото-цепи: НЕ вызывает RequestStop и не выставляет
+// _deferBackendRetirement, иначе аварийный fallback на полный перезапуск стал бы невозможен.
+// Событие принимается только по своему сериалу - запоздавший SetEvent прошлой задачи
+// не должен разбудить эту.
+bool Renderer::_WaitForBackendTexturesSoft(DWORD timeout, uint32_t serial, bool& failed,
+	bool& backendExited) noexcept {
+	backendExited = false;
+	const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(timeout);
+	const HANDLE handles[]{ _backendTexturesReadyEvent.get(), _backendThread.native_handle() };
+	for (;;) {
+		const auto now = std::chrono::steady_clock::now();
+		if (now >= deadline) break;
+		const auto remainingMs = std::chrono::duration_cast<std::chrono::milliseconds>(deadline - now).count();
+		const DWORD waitResult = WaitForMultipleObjects(static_cast<DWORD>(std::size(handles)), handles,
+			FALSE, static_cast<DWORD>(std::max<int64_t>(remainingMs, 1)));
+		if (waitResult == WAIT_OBJECT_0 + 1) {
+			Logger::Get().Error("Photo chain rebuild: backend thread exited while waiting");
+			backendExited = true;
+			return false;
+		}
+		if (waitResult != WAIT_OBJECT_0) break;
+		uint32_t outcome = _photoChainLateOutcome.load(std::memory_order_acquire);
+		if ((outcome >> 1) == serial) {
+			failed = (outcome & 1u) != 0;
+			return true;
+		}
+		// Запоздавшее событие: сбрасываем и проверяем ещё раз, не пришёл ли наш исход
+		// между чтением и сбросом.
+		ResetEvent(_backendTexturesReadyEvent.get());
+		outcome = _photoChainLateOutcome.load(std::memory_order_acquire);
+		if ((outcome >> 1) == serial) {
+			failed = (outcome & 1u) != 0;
+			return true;
+		}
+	}
+	_backendHandshakeFailure.Record("Wait for photo chain rebuild", ERROR_TIMEOUT);
+	Logger::Get().ComError("Wait for photo chain rebuild", HRESULT_FROM_WIN32(ERROR_TIMEOUT));
+	return false;
+}
+
+bool Renderer::_ConsumePhotoChainOutcome(uint32_t serial, bool& failed) noexcept {
+	uint32_t outcome = _photoChainLateOutcome.load(std::memory_order_acquire);
+	if ((outcome >> 1) != serial) return false;
+	if (!_photoChainLateOutcome.compare_exchange_strong(outcome, 0, std::memory_order_acq_rel)) {
+		// Успел прийти более новый исход - не затираем его.
+		return false;
+	}
+	failed = (outcome & 1u) != 0;
+	return true;
+}
+
+Renderer::PhotoChainRebuildResult Renderer::RebuildPhotoChain(
+	const std::vector<EffectOption>& effects
+) noexcept {
+	if (effects.empty() || IsStopping()) return PhotoChainRebuildResult::Failed;
+	bool expected = false;
+	if (!_photoChainRebuildPending.compare_exchange_strong(expected, true, std::memory_order_acq_rel)) {
+		return PhotoChainRebuildResult::Busy;
+	}
+	bool handedOff = false;
+	const auto flagGuard = wil::scope_exit([&] {
+		// Если задача не передана лямбде, флаг обязан сняться здесь, иначе смены
+		// апскейлера больше никогда не начнутся.
+		if (!handedOff) _photoChainRebuildPending.store(false, std::memory_order_release);
+	});
+	const uint32_t serial = ++_photoChainSerial;
+	// Новая перестройка перекрывает незавершённый поздний исход прошлой: он больше не нужен.
+	_photoChainAwaitingSerial = 0;
+	_photoChainLateOutcome.store(0, std::memory_order_release);
+
+	// Compare сейчас сбрасывается полным перезапуском сессии; Renderer остаётся живым,
+	// поэтому сброс делаем явно - поведение для пользователя не меняется.
+	if (_passThroughRequested || _isPassThroughActive) {
+		Logger::Get().Info("Фото: Compare сброшен при смене апскейлера");
+		SetPassThroughActive(false);
+	}
+
+	// Перед остановкой показа: следующий present не должен начаться на полпути.
+	_cursorDrawer.OnPresent(false);
+	_cursorDrawer.ResetVisual();
+	if (_pendingFrontendFrame) {
+		_frontendResources.GetD3DDC()->ClearState();
+		_frontendResources.GetD3DDC()->Flush();
+		_overlayDrawer.OnPresentFailed();
+	}
+	_pendingFrontendFrame.reset();
+	_frontendPacingDeadline.reset();
+	_frontEdgeClock.Reset();
+	_outputRefreshClock.Reset();
+	_overlayPresentationClock.Reset();
+	_lastFreshContentSubmission = {};
+	_vrrCaptureRefreshRetry = {};
+	_synchronousFramePresentationEnabled.store(false, std::memory_order_release);
+
+	if (!ResetEvent(_backendTexturesReadyEvent.get())) {
+		Logger::Get().Win32Error("Reset backend texture readiness event failed");
+		return PhotoChainRebuildResult::Failed;
+	}
+	if (!_backendThreadDispatcher.TryEnqueue([this, effects, serial]() mutable {
+		bool completed = false;
+		const auto publish = wil::scope_exit([&] {
+			// Порядок важен: снять флаг, затем записать исход, затем разбудить фронт.
+			_photoChainRebuildPending.store(false, std::memory_order_release);
+			_backendTexturesReady.store(completed, std::memory_order_release);
+			_photoChainLateOutcome.store((serial << 1) | (completed ? 0u : 1u), std::memory_order_release);
+			SetEvent(_backendTexturesReadyEvent.get());
+			if (ScalingWindow::Get().Handle()) {
+				PostMessage(ScalingWindow::Get().Handle(), CommonSharedConstants::WM_FRONTEND_RENDER, 0, 0);
+			}
+		});
+		if (IsStopping()) return;
+		_pendingFrameSyncOutput = nullptr;
+		_pendingFrameSyncHasPhysicalCapture = false;
+		_backendContentInFlight.store(false, std::memory_order_release);
+		_pendingFrameGenerationInput = nullptr;
+		_reflex.CompleteCapture();
+		_fgInputClock.Reset();
+		_frameSyncAcknowledgedKey.store(0, std::memory_order_release);
+		_photoEffectOptionsAll = effects;
+		_photoChainFullRebuild = true;
+		_runtimeEffectOptions = _photoEffectOptionsAll;
+		ID3D11Texture2D* outputTexture = _ResizeEffects();
+		if (!outputTexture) return;
+		if (IsStopping()) return;
+		if (!_CreateSharedTexture(outputTexture)) {
+			Logger::Get().Win32Error("_CreateSharedTexture failed");
+			return;
+		}
+		if (IsStopping()) return;
+		FrameTrace::Mark(FrameTrace::Event::RenderReason, 3); // Resize.
+		_BackendRender(outputTexture, FrameUpdateReason::RenderRefresh);
+		completed = !IsStopping() && !_colorPipelineFailed;
+	})) {
+		Logger::Get().Error("Backend rejected photo chain rebuild request");
+		return PhotoChainRebuildResult::Failed;
+	}
+	handedOff = true;
+
+	bool failed = false;
+	bool backendExited = false;
+	if (!_WaitForBackendTexturesSoft(30000, serial, failed, backendExited)) {
+		if (backendExited) {
+			// Бэкенд мёртв: позднего исхода не будет, флаг надо снять, иначе смены
+			// апскейлера больше никогда не начнутся. Fallback - полный перезапуск.
+			_photoChainRebuildPending.store(false, std::memory_order_release);
+			return PhotoChainRebuildResult::Failed;
+		}
+		// Бэкенд может быть ещё занят: Destroy() здесь рисковал бы повиснуть на join.
+		// Исход обработает фронтенд по _photoChainLateOutcome.
+		_photoChainAwaitingSerial = serial;
+		return PhotoChainRebuildResult::TimedOut;
+	}
+	_ConsumePhotoChainOutcome(serial, failed);
+	if (failed || !_backendTexturesReady.load(std::memory_order_acquire)) {
+		return PhotoChainRebuildResult::Failed;
+	}
+	if (!_OpenFrontendSharedTextures()) return PhotoChainRebuildResult::TextureOpenFailed;
+	_ResetDLSSFGSlotEvents();
+	_presentationClock.Reset();
+	_synchronousFramePresentationEnabled.store(true, std::memory_order_release);
+	_UpdateDestRect();
+	_frontendDestRect = _destRect;
+	return PhotoChainRebuildResult::Completed;
+}
+
+bool Renderer::RuntimeHdrPlanMatches(
+	const std::vector<EffectOption>& effects,
+	std::optional<bool> captureIntent
+) const noexcept {
+	const HdrComponentPlan plan = BuildHdrComponentPlan(effects, captureIntent);
+	const HdrComponentPlan& live = _runtimeHdrComponents;
+	// _BuildEffects индексирует stages по номеру эффекта: при ошибке план может быть
+	// короче списка, тогда мягкий путь не годится.
+	if (plan.enabled && plan.stages.size() != effects.size()) return false;
+	if (plan.enabled != live.enabled || plan.captureHdr != live.captureHdr ||
+		plan.outputHdr != live.outputHdr || plan.error != live.error ||
+		plan.errorIndex != live.errorIndex || plan.stages.size() != live.stages.size()) {
+		return false;
+	}
+	for (size_t i = 0; i < plan.stages.size(); ++i) {
+		const HdrComponentStage& a = plan.stages[i];
+		const HdrComponentStage& b = live.stages[i];
+		if (a.kind != b.kind || a.inputHdr != b.inputHdr || a.outputHdr != b.outputHdr ||
+			a.pairIndex != b.pairIndex || a.mode != b.mode || a.whiteNits != b.whiteNits ||
+			a.peakNits != b.peakNits || a.exposure != b.exposure || a.shoulder != b.shoulder) {
+			return false;
+		}
+	}
+	return true;
+}
+
+Renderer::PhotoChainLateResult Renderer::ProcessLatePhotoChainOutcome() noexcept {
+	if (_photoChainAwaitingSerial == 0) return PhotoChainLateResult::None;
+	bool failed = false;
+	if (!_ConsumePhotoChainOutcome(_photoChainAwaitingSerial, failed)) {
+		// Исхода ещё нет или он уже обработан - ждать нечего.
+		return PhotoChainLateResult::None;
+	}
+	_photoChainAwaitingSerial = 0;
+	if (failed) return PhotoChainLateResult::Failed;
+	if (!_OpenFrontendSharedTextures()) return PhotoChainLateResult::TextureOpenFailed;
+	// Те же сбросы, что в синхронной успешной ветке: два пути успеха не должны расходиться.
+	_ResetDLSSFGSlotEvents();
+	_presentationClock.Reset();
+	_synchronousFramePresentationEnabled.store(true, std::memory_order_release);
+	_UpdateDestRect();
+	_frontendDestRect = _destRect;
+	return PhotoChainLateResult::Completed;
+}
+
 static DXGI_ADAPTER_DESC1 LogAdapter(IDXGIAdapter4* adapter) noexcept {
 	DXGI_ADAPTER_DESC1 desc;
 	if (FAILED(adapter->GetDesc1(&desc))) {
@@ -4202,16 +4412,17 @@ ID3D11Texture2D* Renderer::_BuildEffects() noexcept {
 		return nullptr;
 	}
 
-	// Фото-сессия, первая сборка: полный список нужен только чтобы запомнить его и предсказать стадии.
-	// Фото не меньше экрана апскейлер не нужен - и не создаём его (VSR на уменьшении отказывает и ронял старт).
-	if (options.photoSession && _photoEffectOptionsAll.empty()) {
+	// Фото-сессия, первая сборка или полная перестройка при смене апскейлера: полный список нужен,
+	// чтобы запомнить его и предсказать стадии. Фото не меньше экрана апскейлер не нужен - и не создаём
+	// его (VSR на уменьшении отказывает и ронял старт).
+	if (options.photoSession && (_photoEffectOptionsAll.empty() || _photoChainFullRebuild)) {
 		ID3D11Texture2D* pipelineTexture = _frameSource->GetPipelineTexture();
 		if (!pipelineTexture) {
 			// Декод не удался: снимок опций не делаем, чтобы пересчёт стадий повторился
 			// на следующем кадре, когда текстура появится
 			Logger::Get().Error("Фото: нет текстуры кадра - стадии цепи не рассчитаны");
 		} else {
-			_photoEffectOptionsAll = _runtimeEffectOptions;
+			if (_photoEffectOptionsAll.empty()) _photoEffectOptionsAll = _runtimeEffectOptions;
 			_photoEffectDescsAll = _effectDescs;
 			D3D11_TEXTURE2D_DESC srcDesc{};
 			pipelineTexture->GetDesc(&srcDesc);
@@ -4220,8 +4431,12 @@ ID3D11Texture2D* Renderer::_BuildEffects() noexcept {
 				Win32Helper::GetSizeOfRect(ScalingWindow::Get().RendererRect()));
 			_photoChainSource = srcSize;
 			_photoChainTextureSerial = _frameSource->PipelineTextureSerial();
+			// Сбрасываем безусловно: ветка keep < size уходит в рекурсию, и фото-блок там не должен
+			// выполниться повторно (иначе _photoEffectDescsAll перезапишется усечённым списком).
+			const bool fullRebuild = std::exchange(_photoChainFullRebuild, false);
 			if (keep < _runtimeEffectOptions.size()) {
-				Logger::Get().Info(fmt::format("Фото-сессия: первая страница {}x{} - этапов {} из {}",
+				Logger::Get().Info(fmt::format("Фото-сессия: {} {}x{} - этапов {} из {}",
+					fullRebuild ? "перестройка" : "первая страница",
 					srcDesc.Width, srcDesc.Height, keep, _runtimeEffectOptions.size()));
 				_runtimeEffectOptions.resize(keep);
 				return _BuildEffects();
@@ -5139,6 +5354,7 @@ size_t CalcPhotoEffectStages(const std::vector<EffectOption>& effects,
 // перестрой на каждой странице тормозит листание и повторной компиляцией/аллокациями ведёт процесс к исчерпанию ресурсов (на практике декод
 // начинал отвечать ошибками WINCODEC).
 ID3D11Texture2D* Renderer::_ResizePhotoEffects() noexcept {
+	if (_photoChainFullRebuild) return _RebuildPhotoChainFull();
 	if (_photoEffectOptionsAll.empty()) {
 		_photoEffectOptionsAll = _runtimeEffectOptions;
 	}
@@ -5234,6 +5450,43 @@ ID3D11Texture2D* Renderer::_ResizePhotoEffects() noexcept {
 			frame.right - frame.left, frame.bottom - frame.top));
 	}
 
+	return result;
+}
+
+// Смена апскейлера в галерее: строим цепь заново по полному новому списку, не трогая окно,
+// презентер, swapchain и фронтенд-устройство. _photoEffectOptionsAll уже заменён запросом,
+// _runtimeEffectOptions равен ему - _BuildEffects скомпилирует полный список и сам решит,
+// сколько стадий реально нужно (защита «фото не меньше экрана» остаётся в фото-блоке).
+ID3D11Texture2D* Renderer::_RebuildPhotoChainFull() noexcept {
+	// Тот же путь, что у Nvidia VFX: сначала осушить и освободить нативные эффекты, потом полная перестройка
+	if (!_DrainNgxConsumers()) return nullptr;
+	if (!_ReleaseNgxConsumers()) return nullptr;
+	_effectDrawers.clear();
+	_effectFrameStates.clear();
+	_effectOutputFrames.clear();
+	_effectCudaOutputNeedsD3D11Export.clear();
+
+	ID3D11Texture2D* result = _BuildEffects();
+	if (!result) {
+		Logger::Get().Error("Не удалось перестроить цепь эффектов фото-сессии");
+		return nullptr;
+	}
+	_overlayDrawer.UpdateAfterActiveEffectsChanged();
+	if (_effectsProfiler.IsProfiling()) {
+		uint32_t passes = 0;
+		for (auto* desc : _activeEffectDescs) passes += uint32_t(desc->passes.size());
+		_effectsProfiler.SetPassCount(_backendResources.GetD3DDevice(), passes,
+			_hasFrameGeneration || std::ranges::any_of(_nativeEffectBackends, [](const auto& backend) { return bool(backend); }));
+	}
+	// Применённая цепь - ПОЛНЫЙ список, как в _InitBackend (там Applied выставляется до
+	// _BuildEffects и до усечения): _FinishDestroy при следующей репозиции источника
+	// сливает Applied обратно в _options.effects, и усечённый список дал бы ScalingModeEmpty.
+	if (const auto& session = ScalingWindow::Get().Options().parameterSession) {
+		session->Applied(_photoEffectOptionsAll);
+	}
+	// План фоновой подготовки VSR пересчитывается по полным descs новой цепи.
+	_photoPrefetchListenerSet = false;
+	_UpdatePhotoVsrPlan();
 	return result;
 }
 
@@ -5411,6 +5664,9 @@ void Renderer::_WaitPhotoOriginalDrawn() noexcept {
 		const D3D11_QUERY_DESC desc{ D3D11_QUERY_EVENT, 0 };
 		if (FAILED(device->CreateQuery(&desc, _photoOriginalQuery.put()))) {
 			_photoOriginalOnScreenPage.store(_frontendPhotoOriginalPage, std::memory_order_release);
+			Logger::Get().Info(fmt::format("Фото: оригинал страницы {} на экране (без query)",
+				_frontendPhotoOriginalPage));
+			Logger::Get().Flush();
 			return;
 		}
 	}
@@ -5423,6 +5679,8 @@ void Renderer::_WaitPhotoOriginalDrawn() noexcept {
 		Sleep(1);
 	}
 	_photoOriginalOnScreenPage.store(_frontendPhotoOriginalPage, std::memory_order_release);
+	Logger::Get().Info(fmt::format("Фото: оригинал страницы {} на экране", _frontendPhotoOriginalPage));
+	Logger::Get().Flush();
 }
 
 bool Renderer::_IsPhotoOriginalShown() const noexcept {

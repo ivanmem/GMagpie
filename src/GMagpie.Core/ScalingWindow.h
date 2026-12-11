@@ -161,11 +161,13 @@ public:
 	SessionPerformanceSettings ApplyLivePerformanceChanges(const SessionPerformanceSettings& desired) noexcept;
 	void RestartWithEffectParameters(
 		std::vector<EffectOption>&& effects,
-		FrameRefreshSettings frameRefresh
+		FrameRefreshSettings frameRefresh,
+		bool softRestart = false
 	) noexcept;
 	void RestartWithEffectParameters(
 		std::vector<EffectOption>&& effects,
-		const SessionPerformanceSettings& performance
+		const SessionPerformanceSettings& performance,
+		bool softRestart = false
 	) noexcept;
 
 	void CleanAfterSrcRepositioned() noexcept;
@@ -319,6 +321,25 @@ private:
 	std::optional<OverlaySessionState> _repositionOverlayState;
 	std::optional<bool> _pendingWindowedMode;
 	std::optional<std::pair<std::vector<EffectOption>, SessionPerformanceSettings>> _pendingManualParameterRestart;
+	// Заявка на мягкую смену апскейлера, пришедшая, пока предыдущая перестройка ещё идёт
+	// (последняя побеждает). Живёт на фронтенде, сбрасывается после применения/в CleanAfterSrcRepositioned.
+	struct PendingSoftRestart {
+		std::vector<EffectOption> effects;
+		SessionPerformanceSettings performance;
+	};
+	std::optional<PendingSoftRestart> _pendingSoftRestart;
+	// Performance последней мягкой попытки: нужен для аварийного fallback после позднего исхода
+	std::optional<SessionPerformanceSettings> _lastSoftRestartPerformance;
+	std::optional<std::vector<EffectOption>> _lastSoftRestartEffects;
+	// Поздний успех: применить отложенную заявку в цикле, а не внутри Render
+	bool _pendingSoftRestartApply = false;
+	bool _CanSoftRestart(const std::vector<EffectOption>& effects,
+		const SessionPerformanceSettings& performance) const noexcept;
+	void _SoftRestartWithEffectParameters(std::vector<EffectOption>&& effects,
+		const SessionPerformanceSettings& performance) noexcept;
+	void _RestartWithEffectParametersFull(std::vector<EffectOption>&& effects,
+		const SessionPerformanceSettings& performance) noexcept;
+	void _ProcessLatePhotoChainOutcome() noexcept;
 	GpuPriorityMode _liveRequestedGpuPriority = GpuPriorityMode::High;
 	std::unique_ptr<class Renderer> _renderer;
 	std::unique_ptr<class CursorManager> _cursorManager;

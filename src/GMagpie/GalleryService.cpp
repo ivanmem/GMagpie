@@ -839,6 +839,7 @@ bool GalleryService::_EnsureUpscalerSnapshot() {
 }
 
 void GalleryService::_ApplyUpscaler(int next, bool silent) {
+	Logger::Get().Info(fmt::format("Галерея: выбор апскейлера next={} текущий={}", next, _cyclePos));
 	if (!_EnsureUpscalerSnapshot() || next == _cyclePos ||
 		next < -1 || next >= static_cast<int>(_upscalerCycle.size())) {
 		return;
@@ -880,7 +881,7 @@ void GalleryService::_ApplyUpscaler(int next, bool silent) {
 		displayName = UpscalerDisplayName(_upscalerCycle[next]);
 	}
 
-	if (!ScalingService::Get().RestartPhotoEffects(std::move(effects))) {
+	if (!ScalingService::Get().RestartPhotoEffects(std::move(effects), /*softRestart=*/true)) {
 		Logger::Get().Error("Галерея: перегрузка цепи эффектов не удалась");
 		return;
 	}
@@ -1084,6 +1085,7 @@ void GalleryService::_ShowContextMenu(POINT screenPoint, bool atCursor) {
 		screenPoint.x, screenPoint.y, stage, nullptr));
 	PostMessageW(stage, WM_NULL, 0, 0);
 	_menuOpen = false;
+	Logger::Get().Info(fmt::format("Галерея: меню закрыто, command={}", command));
 
 	if (!_running) return;  // показ могли остановить, пока меню было открыто
 	if (command >= ID_UPSCALER_BASE && command < ID_PAUSE) {

@@ -1161,7 +1161,7 @@ std::vector<EffectOption> ScalingService::PhotoEffectsSnapshot() const {
 	return _photoWorkingEffects;
 }
 
-bool ScalingService::RestartPhotoEffects(std::vector<EffectOption>&& effects) {
+bool ScalingService::RestartPhotoEffects(std::vector<EffectOption>&& effects, bool softRestart) {
 	if (!_photoSessionActive || !_scalingRuntime || !IsScaling() || effects.empty() || !_photoStage) {
 		return false;
 	}
@@ -1169,7 +1169,7 @@ bool ScalingService::RestartPhotoEffects(std::vector<EffectOption>&& effects) {
 	if (!hwndScaling) return false;
 	_photoWorkingEffects = effects;
 	return _scalingRuntime->RestartWithEffectParameters(_photoStage.get(), hwndScaling,
-		_scalingRuntime->RunId(), std::move(effects), _photoFrameRefresh);
+		_scalingRuntime->RunId(), std::move(effects), _photoFrameRefresh, softRestart);
 }
 
 void ScalingService::_SaveToolbarDock(std::weak_ptr<const uint8_t> profileIdentity,
