@@ -571,3 +571,8 @@ foreground-окно — сначала ALT + `SetForegroundWindow` на окно
 - Вердикт: «Вердикт: принято (accepted)» от аудитора ses_d9e0cde90ffemOmZLVP8Q1b10a.
 - Критерии: probe_photo_gallery_switchgap.ps1 PASS (2 окна смены, 0 пустых кадров, Delete во время смены - ровно 1 файл), probe_photo_gallery_flash.ps1 PASS, probe_magpie_gallery_coexistence.ps1 PASS. probe_photo_gallery_black.ps1 остаётся красным по ранее существующей причине холодного старта (VSR-модель ~1,9 с до первого кадра; шапка зонда :7-10), это отдельная задача инициализации.
 - Осталось: живой визуальный прогон пользователя. Изменения в рабочем дереве не закоммичены.
+### 2026-12-11: релиз GMagpie v0.2.0 пересобран и опубликован
+
+- Коммит 600fc254 (был 5e1f88d8), тег v0.2.0-experimental перемещён и запушен; main запушен.
+- Сборка: scripts/Build-Release.ps1 -PrepareRelease -Version 0.2.0 (MSBuild из Community первым в PATH - BuildTools не имеет AppxPackage targets).
+- Asset GMagpie-Experimental-x64.zip: 62452541 байт, sha256 c949335a578b19c97416ba8ec0b5cc6a38461781a500ccf339faf8b23694209c; GitHub Release "GMagpie v0.2.0" обновлён (notes из docs/RELEASE_NOTES_v0.2.0-experimental.md), остаётся Latest.
