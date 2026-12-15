@@ -26,6 +26,7 @@
 #include "ControlSizeTrigger.h"
 #include "EffectsService.h"
 #include "ErrorService.h"
+#include "GalleryApiServer.h"
 #include "GalleryService.h"
 #include "IsEqualStateTrigger.h"
 #include "IsNullStateTrigger.h"
@@ -199,7 +200,8 @@ static void _TryStartGalleryFromCommandLine() {
 	}
 
 	std::wstring folder;
-	uint32_t interval = 0;
+	double interval = 0.0;
+	bool hasInterval = false;
 	int modeIdx = -1;
 	bool hasGallery = false;
 	for (int i = 1; i < argc; ++i) {
@@ -208,8 +210,10 @@ static void _TryStartGalleryFromCommandLine() {
 			folder = argv[++i];
 			hasGallery = true;
 		} else if (arg == L"--interval" && i + 1 < argc) {
-			const int value = _wtoi(argv[++i]);
-			interval = value > 0 ? static_cast<uint32_t>(value) : 0;
+			// Тот же разбор, что у окна галереи: точка и запятая, мусор - 0.
+			// Наличие флага помним отдельно: явный --interval 0 главнее сохранённого
+			interval = ParseGalleryInterval(argv[++i]).value_or(0.0);
+			hasInterval = true;
 		} else if (arg == L"--mode" && i + 1 < argc) {
 			const std::wstring_view name(argv[++i]);
 			auto& modes = ScalingModesService::Get();
@@ -238,11 +242,16 @@ static void _TryStartGalleryFromCommandLine() {
 			return;
 		}
 		folder = std::filesystem::path(openFile).parent_path().wstring();
+		// Одиночное открытие файла намеренно без автолистания - и с явным --interval
+		interval = 0;
 	} else if (!hasGallery) {
 		return;
 	} else if (!std::filesystem::is_directory(folder, pathEc)) {
 		Logger::Get().Error(fmt::format("Галерея: папка не найдена ({})", StrHelper::UTF16ToUTF8(folder)));
 		return;
+	} else if (!hasInterval) {
+		// Запуск альбома без --interval: интервал, сохранённый последним изменением
+		interval = AppSettings::Get().GalleryInterval();
 	}
 
 	// Запуск после полного завершения Initialize через очередь диспетчера
@@ -361,6 +370,12 @@ bool App::Initialize(const wchar_t* arguments) {
 	// низкоуровневый крюк перехватывал бы чужие сочетания) и не проверяет обновления
 	if (!_galleryLiteMode) {
 		ShortcutService::Get().Initialize();
+		// Локальный API апскейла: только при включённой настройке;
+		// неудавшийся старт откатывает настройку, чтобы тоггл не врал
+		if (settings.GalleryApiServer() &&
+			!GalleryApiServer::Get().SetEnabled(true, settings.GalleryApiPort(), settings.GalleryApiToken())) {
+			settings.GalleryApiServer(false);
+		}
 	}
 	ScalingService::Get().Initialize();
 	RegionPickerService::Get().Initialize();
@@ -520,6 +535,10 @@ INumberFormatter2 App::IntegerFormatter() {
 }
 
 void App::_Uninitialize() {
+	if (GalleryService::Get().IsApiSession()) {
+		GalleryService::Get().AbortApiUpscale();
+	}
+	GalleryApiServer::Get().SetEnabled(false, 0, "", true);
 	NotifyIconService::Get().Uninitialize();
 	UpdateService::Get().Uninitialize();
 	RegionPickerService::Get().Uninitialize();
@@ -541,7 +560,7 @@ void App::_Uninitialize() {
 }
 
 bool App::_CheckSingleInstance() noexcept {
-	static constexpr const wchar_t* ELEVATED_MUTEX_NAME = L"{E494C456-F587-4DAF-B68F-366278D31C45}";
+	static constexpr const wchar_t* ELEVATED_MUTEX_NAME = L"{ee3e3646-3834-4faa-929c-1e50406cf8b8}";
 
 	if (_galleryLiteMode) {
 		// Экземпляр слайдшоу — отдельная группа единственного экземпляра: он не

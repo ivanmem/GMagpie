@@ -45,6 +45,8 @@ namespace GMagpie {
 		Boolean IsShowTouchSupportInfoBar { get; };
 
 		Boolean IsInlineParams;
+		Boolean IsGalleryApiServer;
+		Double GalleryApiPort;
 		Boolean IsDeveloperMode;
 		void LocateMagpieLogs();
 		void LocateTouchHelperLogs();

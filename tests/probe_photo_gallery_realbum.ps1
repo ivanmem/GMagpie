@@ -143,7 +143,7 @@ $launched = Start-Process $exe -ArgumentList '--gallery', "`"$AlbumPath`"" -Pass
 $targetPid = [uint32]$launched.Id
 [void][E]::SetProcessDPIAware()
 $out = [IntPtr]::Zero
-for ($i = 0; $i -lt 60; $i++) { Start-Sleep -Milliseconds 500; $out = [E]::FindForPid('Window_Magpie_967EB565-6F73-4E94-AE53-00CC42592A22', $targetPid); if ($out -ne [IntPtr]::Zero) { break } }
+for ($i = 0; $i -lt 60; $i++) { Start-Sleep -Milliseconds 500; $out = [E]::FindForPid('Window_GMagpie_967EB565-6F73-4E94-AE53-00CC42592A22', $targetPid); if ($out -ne [IntPtr]::Zero) { break } }
 if ($out -eq [IntPtr]::Zero) {
     Write-Output 'НЕТ СЕССИИ'
     Get-Process GMagpie -ErrorAction SilentlyContinue | Where-Object { try { $_.Path -like "$repo\bin\*" } catch { $false } } | Stop-Process -Force

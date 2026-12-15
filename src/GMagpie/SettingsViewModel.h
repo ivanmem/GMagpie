@@ -74,6 +74,10 @@ struct SettingsViewModel : SettingsViewModelT<SettingsViewModel>,
 
 	bool IsInlineParams() const noexcept;
 	void IsInlineParams(bool value);
+	bool IsGalleryApiServer() const noexcept;
+	void IsGalleryApiServer(bool value);
+	double GalleryApiPort() const noexcept;
+	void GalleryApiPort(double value);
 
 	bool IsDeveloperMode() const noexcept;
 	void IsDeveloperMode(bool value);

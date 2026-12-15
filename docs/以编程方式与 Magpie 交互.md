@@ -1,13 +1,15 @@
 GMagpie 提供了和其他程序交互的机制。通过它们，你的应用可以和 GMagpie 配合使用。
 
+> 注：上游 Magpie 对该接口使用其原有的名称。GMagpie 特意使用 GMagpie 前缀的名称，以便两个程序可以同时运行；观察者应使用下面的名称与 GMagpie 交互。
+
 [MagpieWatcher](https://github.com/Blinue/MagpieWatcher) 演示了如何使用这些机制。
 
 ## 如何在缩放状态改变时得到通知
 
-你应该监听 `MagpieScalingChanged` 消息。
+你应该监听 `GMagpieScalingChanged` 消息。
 
 ```c++
-UINT WM_MAGPIE_SCALINGCHANGED = RegisterWindowMessage(L"MagpieScalingChanged");
+UINT WM_GMAGPIE_SCALINGCHANGED = RegisterWindowMessage(L"GMagpieScalingChanged");
 ```
 
 ### 参数
@@ -23,26 +25,26 @@ UINT WM_MAGPIE_SCALINGCHANGED = RegisterWindowMessage(L"MagpieScalingChanged");
 
 ### 注意事项
 
-如果你的进程完整性级别 (Integration level) 比 GMagpie 更高，由于用户界面特权隔离 (UIPI)，你将无法收到 GMagpie 广播的消息。这种情况下请调用 [ChangeWindowMessageFilterEx](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-changewindowmessagefilterex) 以允许接收 `MagpieScalingChanged` 消息。
+如果你的进程完整性级别 (Integration level) 比 GMagpie 更高，由于用户界面特权隔离 (UIPI)，你将无法收到 GMagpie 广播的消息。这种情况下请调用 [ChangeWindowMessageFilterEx](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-changewindowmessagefilterex) 以允许接收 `GMagpieScalingChanged` 消息。
 
 ```c++
-ChangeWindowMessageFilterEx(hYourWindow, WM_MAGPIE_SCALINGCHANGED, MSGFLT_ADD, nullptr);
+ChangeWindowMessageFilterEx(hYourWindow, WM_GMAGPIE_SCALINGCHANGED, MSGFLT_ADD, nullptr);
 ```
 
 ## 如何获取缩放窗口句柄
 
-你可以监听 `MagpieScalingChanged` 消息来获取缩放窗口句柄，也可以查找类名为`Window_Magpie_967EB565-6F73-4E94-AE53-00CC42592A22`的窗口以在缩放中途获取该句柄。GMagpie 将确保此类名不会改变，且不会同时存在多个缩放窗口。
+你可以监听 `GMagpieScalingChanged` 消息来获取缩放窗口句柄，也可以查找类名为`Window_GMagpie_967EB565-6F73-4E94-AE53-00CC42592A22`的窗口以在缩放中途获取该句柄。GMagpie 将确保此类名不会改变，且不会同时存在多个缩放窗口。
 
 ```c++
-HWND hwndScaling = FindWindow(L"Window_Magpie_967EB565-6F73-4E94-AE53-00CC42592A22", nullptr);
+HWND hwndScaling = FindWindow(L"Window_GMagpie_967EB565-6F73-4E94-AE53-00CC42592A22", nullptr);
 ```
 
 ## 如何将你的窗口置于缩放窗口上方
 
-你应该监听 `MagpieScalingChanged` 消息，根据事件调整自己的 Z 轴顺序。下面是一个简单的示例，更复杂的用例参见 [MagpieWatcher](https://github.com/Blinue/MagpieWatcher)。
+你应该监听 `GMagpieScalingChanged` 消息，根据事件调整自己的 Z 轴顺序。下面是一个简单的示例，更复杂的用例参见 [MagpieWatcher](https://github.com/Blinue/MagpieWatcher)。
 
 ```c++
-if (message == WM_MAGPIE_SCALINGCHANGED) {
+if (message == WM_GMAGPIE_SCALINGCHANGED) {
     if (wParam == 0) {
         // 取消置顶
         SetWindowPos(hWnd, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE);

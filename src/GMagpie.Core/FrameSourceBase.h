@@ -1,5 +1,6 @@
 #pragma once
 #include "HdrCaptureProcessor.h"
+#include "PhotoPageId.h"
 #include "ScalingOptions.h"
 #include <atomic>
 #include <optional>
@@ -123,7 +124,7 @@ public:
 	// Номер страницы по пути файла: один и тот же у источника и у быстрого показа оригинала на фронте.
 	// Не ноль - ноль значит «страницы нет».
 	static uint64_t PhotoPageIdOf(std::wstring_view path) noexcept {
-		return std::hash<std::wstring_view>{}(path) | 1;
+		return GMagpie::PhotoPageIdOf(path);
 	}
 
 	// Только фото-сессия: вызывается с потока предзагрузки, когда следующая страница декодирована (её размер) -

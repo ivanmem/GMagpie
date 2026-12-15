@@ -157,7 +157,7 @@ $dpproc = Start-Process $dex -ArgumentList '--out', "`"$csv`"", '--seconds', '15
 
 $out = [IntPtr]::Zero
 for ($k = 0; $k -lt 90; $k++) {
-    $out = [D]::FindForPid('Window_Magpie_967EB565-6F73-4E94-AE53-00CC42592A22', $targetPid)
+    $out = [D]::FindForPid('Window_GMagpie_967EB565-6F73-4E94-AE53-00CC42592A22', $targetPid)
     if ($out -ne [IntPtr]::Zero -and [D]::IsWindowVisible($out)) { break }
     Start-Sleep -Milliseconds 500
 }

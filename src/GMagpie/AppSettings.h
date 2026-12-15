@@ -68,6 +68,17 @@ struct _AppSettingsData {
 	uint32_t _galleryLastIndex = 0;
 	uint32_t _galleryLastTotal = 0;
 	std::filesystem::path _galleryFavoriteFolder;
+	// Интервал автолистания в секундах (0 - выключено)
+	double _galleryInterval = 0.0;
+	// Диагностика: периодическая проверка кучи и crash-лог (по умолчанию выключена)
+	bool _galleryHeapChecks = false;
+	// Локальный HTTP API апскейла (127.0.0.1): по умолчанию выключен, включает пользователь
+	bool _galleryApiServer = false;
+	uint32_t _galleryApiPort = 48123;
+	// Токен API из конфига (пусто - без токена, только проверка Origin)
+	std::string _galleryApiToken;
+	// Id последнего выбранного в галерее апскейлера (пусто - не выбрали)
+	std::string _galleryUpscaler;
 
 	OverlayOptions _overlayOptions;
 	std::wstring _lastMonitorCaptureSourceId;
@@ -358,6 +369,22 @@ public:
 	// Куда «В избранное» (Insert) перемещает фото. Пусто - по умолчанию: папка favorite рядом с папкой фото (..\favorite)
 	const std::filesystem::path& GalleryFavoriteFolder() const noexcept { return _galleryFavoriteFolder; }
 	void GalleryFavoriteFolder(std::filesystem::path value) noexcept;
+
+	// Интервал автолистания: сохраняется между запусками; 0 - выключено
+	double GalleryInterval() const noexcept { return _galleryInterval; }
+	void GalleryInterval(double value) noexcept;
+	// Диагностические проверки кучи в галерее (по умолчанию выключены)
+	bool GalleryHeapChecks() const noexcept { return _galleryHeapChecks; }
+	void GalleryHeapChecks(bool value) noexcept;
+	// Локальный HTTP API апскейла: сервер слушается только при включённой настройке
+	bool GalleryApiServer() const noexcept { return _galleryApiServer; }
+	void GalleryApiServer(bool value) noexcept;
+	uint32_t GalleryApiPort() const noexcept { return _galleryApiPort; }
+	void GalleryApiPort(uint32_t value) noexcept;
+	const std::string& GalleryApiToken() const noexcept { return _galleryApiToken; }
+	// Выбранный в галерее апскейлер: id эффекта; пусто - выбор не делался
+	const std::string& GalleryUpscaler() const noexcept { return _galleryUpscaler; }
+	void GalleryUpscaler(std::string value) noexcept;
 
 	OverlayOptions& OverlayOptions() noexcept {
 		return _overlayOptions;

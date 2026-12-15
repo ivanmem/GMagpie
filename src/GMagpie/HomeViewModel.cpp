@@ -39,6 +39,17 @@ HomeViewModel::HomeViewModel() {
 		// Начало и конец показа меняют и состояние карточки, не только счётчик
 		_RaiseGalleryResumeChanged();
 	});
+	// Поздний провал: Start уже вернул true (шёл обход), но показ не начался -
+	// показываем ту же причину, что и при синхронном отказе
+	_galleryStartFailureRevoker = GalleryService::Get().StartFailure(auto_revoke,
+		[this](GalleryStartFailure) {
+			_NotifyGalleryStartFailure();
+			_RaiseGalleryResumeChanged();
+		});
+	// Интервал сохраняется между запусками; окно галереи меняет его и сообщает сюда
+	_galleryIntervalRevoker = GalleryService::Get().IntervalChanged(auto_revoke, [this](double) {
+		RaisePropertyChanged(L"GalleryInterval");
+	});
 	ScalingService& ScalingService = ScalingService::Get();
 
 	_isScalingChangedRevoker = ScalingService.IsScalingChanged(
@@ -475,12 +486,20 @@ void HomeViewModel::RemindMeLater() {
 }
 
 double HomeViewModel::GalleryInterval() const noexcept {
-	return _galleryInterval;
+	// Конфиг правят руками: значение вне диапазона не должно дойти до NumberBox и Start
+	return NormalizeGalleryInterval(AppSettings::Get().GalleryInterval());
 }
 
 void HomeViewModel::GalleryInterval(double value) noexcept {
-	// NumberBox отдаёт NaN для пустого или невалидного текста, а static_cast<uint32_t>(NaN) - UB
-	_galleryInterval = std::isfinite(value) ? std::clamp(value, 0.0, 3600.0) : 0.0;
+	// NumberBox отдаёт NaN для пустого или невалидного текста; единое правило
+	// нормализации то же, что у галереи и CLI
+	AppSettings::Get().GalleryInterval(NormalizeGalleryInterval(value));
+	try {
+		RaisePropertyChanged(L"GalleryInterval");
+	} catch (...) {
+		// Сеттер привязки noexcept: исключение подписчика не роняет процесс, но и не пропадает молча
+		Logger::Get().Error("HomeViewModel: подписчик PropertyChanged(GalleryInterval) бросил исключение");
+	}
 }
 
 bool HomeViewModel::GalleryShellMenu() const noexcept {
@@ -536,7 +555,7 @@ fire_and_forget HomeViewModel::PickGalleryFolder() noexcept {
 	}
 
 	GalleryService::Get().Stop();
-	if (!GalleryService::Get().Start(folder->native(), static_cast<uint32_t>(_galleryInterval), -1)) {
+	if (!GalleryService::Get().Start(folder->native(), GalleryInterval(), -1)) {
 		_NotifyGalleryStartFailure();
 		co_return;
 	}
@@ -604,7 +623,7 @@ void HomeViewModel::ResumeGallery() {
 		return;
 	}
 
-	if (GalleryService::Get().StartLast(static_cast<uint32_t>(_galleryInterval))) {
+	if (GalleryService::Get().StartLast(GalleryInterval())) {
 		_galleryFolder = AppSettings::Get().GalleryLastFolder().native();
 	} else {
 		_NotifyGalleryStartFailure();
@@ -671,6 +690,7 @@ void HomeViewModel::_RaiseGalleryResumeChanged() {
 // действий. Прочие отказы показывает собственная отчётность приложения, дублировать
 // их тостом не нужно
 void HomeViewModel::_NotifyGalleryStartFailure() {
+	if (GalleryService::Get().IsApiSession()) return;
 	const auto reason = GalleryService::Get().LastStartFailure();
 	if (reason != GalleryStartFailure::NoImages && reason != GalleryStartFailure::SessionBusy) {
 		return;

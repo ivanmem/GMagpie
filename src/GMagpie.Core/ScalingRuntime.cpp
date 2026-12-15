@@ -241,15 +241,80 @@ void ScalingRuntime::SetPhotoMenuOpen(bool value) {
 	});
 }
 
-void ScalingRuntime::SavePhotoUpscaled(std::filesystem::path savePath, std::wstring sourcePath) {
+void ScalingRuntime::SetPhotoHoldOriginal(bool value) {
 	if (State() == ScalingState::Idle || State() == ScalingState::Stopping) return;
 	const uint64_t generation = _commandGeneration.load(std::memory_order_acquire);
-	_Dispatcher().TryEnqueue([this, generation, savePath = std::move(savePath),
-		sourcePath = std::move(sourcePath)]() mutable {
+	_Dispatcher().TryEnqueue([this, generation, value] {
 		if (_commandGeneration.load(std::memory_order_acquire) != generation) return;
 		auto& window = ScalingWindow::Get();
 		if (!window) return;
-		window.SavePhotoUpscaled(std::move(savePath), std::move(sourcePath));
+		if (auto* renderer = window.TryGetRenderer()) renderer->SetPhotoHoldOriginal(value);
+	});
+}
+
+bool ScalingRuntime::IsPhotoPassThroughActive() {
+	// Читаем зеркало в синглтоне окна, а не поле рендерера из чужого потока
+	return ScalingWindow::Get().IsPhotoPassThroughActive();
+}
+
+void ScalingRuntime::SavePhotoUpscaled(std::filesystem::path savePath, std::wstring sourcePath, bool quiet) {
+	if (State() == ScalingState::Idle || State() == ScalingState::Stopping) return;
+	const uint64_t generation = _commandGeneration.load(std::memory_order_acquire);
+	_Dispatcher().TryEnqueue([this, generation, savePath = std::move(savePath),
+		sourcePath = std::move(sourcePath), quiet]() mutable {
+		if (_commandGeneration.load(std::memory_order_acquire) != generation) return;
+		auto& window = ScalingWindow::Get();
+		if (!window) return;
+		window.SavePhotoUpscaled(std::move(savePath), std::move(sourcePath), quiet);
+	});
+}
+
+void ScalingRuntime::CopyPhotoUpscaled(std::wstring sourcePath) {
+	if (State() == ScalingState::Idle || State() == ScalingState::Stopping) return;
+	const uint64_t generation = _commandGeneration.load(std::memory_order_acquire);
+	_Dispatcher().TryEnqueue([this, generation, sourcePath = std::move(sourcePath)]() mutable {
+		if (_commandGeneration.load(std::memory_order_acquire) != generation) return;
+		auto& window = ScalingWindow::Get();
+		if (!window) return;
+		window.CopyPhotoUpscaledToClipboard(std::move(sourcePath));
+	});
+}
+
+void ScalingRuntime::CopyPhotoOriginal(std::wstring sourcePath) {
+	if (State() == ScalingState::Idle || State() == ScalingState::Stopping) return;
+	const uint64_t generation = _commandGeneration.load(std::memory_order_acquire);
+	_Dispatcher().TryEnqueue([this, generation, sourcePath = std::move(sourcePath)]() mutable {
+		if (_commandGeneration.load(std::memory_order_acquire) != generation) return;
+		auto& window = ScalingWindow::Get();
+		if (!window) return;
+		window.CopyPhotoOriginalToClipboard(std::move(sourcePath));
+	});
+}
+
+bool ScalingRuntime::QueryPhotoApiReadiness(uint64_t page, std::shared_ptr<std::promise<int>> promise) {
+	// Задача на scaling-потоке: там живёт _frontendFrameMetadata рендерера
+	return _Dispatcher().TryEnqueue([promise, page] {
+		int readiness = 0;
+		auto& window = ScalingWindow::Get();
+		if (window) {
+			if (auto* renderer = window.TryGetRenderer()) {
+				readiness = renderer->PhotoApiReadiness(page);
+			}
+		}
+		promise->set_value(readiness);
+	});
+}
+
+bool ScalingRuntime::IsWindowRetiring() const {
+	return ScalingWindow::Get().IsRetiring();
+}
+
+bool ScalingRuntime::QueryScalingIdle(std::shared_ptr<std::promise<int>> promise) {
+	// Задача на scaling-потоке: там живут State и _retirement окна
+	return _Dispatcher().TryEnqueue([this, promise] {
+		auto& window = ScalingWindow::Get();
+		const bool idle = State() == ScalingState::Idle && (!window || !window.IsRetiring());
+		promise->set_value(idle ? 1 : 0);
 	});
 }
 

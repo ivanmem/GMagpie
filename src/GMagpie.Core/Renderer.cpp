@@ -10,9 +10,11 @@
 #include "FrameTrace.h"
 #include "VRRPerformance.h"
 #include "FramePacingOptions.h"
+#include "PhotoBudget.h"
 #include "FramePacingWait.h"
 #include "CommonSharedConstants.h"
 #include "CursorManager.h"
+#include "ClipboardHelper.h"
 #include "DesktopDuplicationFrameSource.h"
 #include "DeviceResources.h"
 #include "D3D12QueueHelper.h"
@@ -1072,7 +1074,8 @@ ScalingError Renderer::Initialize(HWND hwndAttach, OverlayOptions& overlayOption
 		_destRect.right - _destRect.left, _destRect.bottom - _destRect.top));
 
 	const auto& scaling = ScalingWindow::Get();
-	if (!scaling.IsMonitorCapture()) {
+	// Фото: обычный системный курсор, свой не нужен (он виден только в области изображения)
+	if (!scaling.IsMonitorCapture() && !scaling.Options().photoSession) {
 		if (!_cursorDrawer.Initialize(_frontendResources)) {
 			Logger::Get().Error("Initialize CursorDrawer failed");
 			return ScalingError::OverlayInitFailed;
@@ -1236,7 +1239,9 @@ winrt::fire_and_forget Renderer::TakeScreenshot(
 	uint32_t effectIdx,
 	uint32_t passIdx,
 	uint32_t outputIdx,
-	std::filesystem::path savePath
+	std::filesystem::path savePath,
+	bool copyToClipboardOnly,
+	bool quiet
 ) noexcept {
 	assert(effectIdx < _activeEffectDescs.size() || effectIdx == std::numeric_limits<uint32_t>::max());
 
@@ -1246,7 +1251,7 @@ winrt::fire_and_forget Renderer::TakeScreenshot(
 	const auto report = options.reportErrorDetails;
 	const HWND target = ScalingWindow::Get().SrcTracker().Handle();
 	try {
-		co_await _TakeScreenshotImpl(std::move(savePath), effectIdx, passIdx, outputIdx);
+		co_await _TakeScreenshotImpl(std::move(savePath), effectIdx, passIdx, outputIdx, copyToClipboardOnly, quiet);
 	} catch (const winrt::hresult_error& error) {
 		if (report) report(target, ScalingError::ScreenshotReadbackFailed,
 			"Screenshot task / dispatcher or GPU operation", static_cast<uint32_t>(error.code().value));
@@ -1398,10 +1403,12 @@ void Renderer::_ResetDLSSFGSlotEvents() noexcept {
 }
 
 // Строка состояния галереи красит процент по тому, что сейчас на экране: оригинал или результат апскейла.
-// state - CommonSharedConstants::PhotoUpscaleState
-static void NotifyPhotoUpscaleState(uintptr_t state) noexcept {
+// state - CommonSharedConstants::PhotoUpscaleState, page - номер страницы (PhotoPageIdOf):
+// без него позднее сообщение прошлой страницы выдавало бы себя за готовность новой.
+static void NotifyPhotoUpscaleState(uintptr_t state, uint64_t page) noexcept {
 	if (HWND status = Win32Helper::FindOwnWindow(CommonSharedConstants::GALLERY_STATUS_WINDOW_CLASS_NAME)) {
-		PostMessageW(status, CommonSharedConstants::WM_GALLERY_UPSCALE_STATE, state, 0);
+		PostMessageW(status, CommonSharedConstants::WM_GALLERY_UPSCALE_STATE, state,
+			static_cast<LPARAM>(page));
 	}
 }
 
@@ -1412,7 +1419,7 @@ void Renderer::_NotifyPhotoUpscaleStateShown() noexcept {
 		_frontendFrameMetadata.photoPage != _frontendPhotoOriginalPage) {
 		return;
 	}
-	NotifyPhotoUpscaleState(_frontendFrameMetadata.photoUpscaleState);
+	NotifyPhotoUpscaleState(_frontendFrameMetadata.photoUpscaleState, _frontendFrameMetadata.photoPage);
 }
 
 Renderer::FrontendBaseResult Renderer::_UpdateFrontendBase(uint32_t sharedTextureSlot, bool waitForGpu) noexcept {
@@ -1783,7 +1790,8 @@ void Renderer::_CopySceneToTarget(ID3D11Texture2D* scene, ID3D11Texture2D* targe
 		// Старт фото-сессии: базы (кадра бэкенда) ещё нет, рисовать можно только
 		// оригинал; без этой ветки scene->GetDesc() упал бы на nullptr (0xc0000005)
 		const bool photoOnly = ScalingWindow::Get().Options().photoSession &&
-			_IsPhotoOriginalShown() && _frontendPhotoOriginalSrv;
+			_IsPhotoOriginalShown() && _frontendPhotoOriginalSrv &&
+			(!_photoHoldOriginal.load(std::memory_order_acquire) || _isPassThroughActive);
 		if (photoOnly) {
 			// Рисуем в ту же вписанную рамку, что и обычная оригинальная ветка ниже:
 			// full-target здесь растянул бы фото без сохранения пропорций (инвариант
@@ -1811,8 +1819,10 @@ void Renderer::_CopySceneToTarget(ID3D11Texture2D* scene, ID3D11Texture2D* targe
 	scene->GetDesc(&sceneDesc);
 	if (ScalingWindow::Get().Options().photoSession) {
 		// Апскейла показываемой страницы ещё нет (или включён Compare) - рисуем её оригинал по его рамке;
-		// кадр бэкенда при этом может быть от пролистанной страницы и на экран не идёт
-		const bool original = _IsPhotoOriginalShown();
+		// кадр бэкенда при этом может быть от пролистанной страницы и на экран не идёт.
+		// При удержании автоперехода оригинал не рисуем (Compare - исключение).
+		const bool holdOriginal = _photoHoldOriginal.load(std::memory_order_acquire) && !_isPassThroughActive;
+		const bool original = _IsPhotoOriginalShown() && !holdOriginal;
 		if (original && _isPassThroughActive && _frameSource) {
 			// Compare на анимации: оригинал тоже двигается - берём последний кадр источника
 			D3D11_TEXTURE2D_DESC originalDesc{};
@@ -1999,7 +2009,8 @@ bool Renderer::_FrontendRender(
 	assert(!idleRedraw || stableBaseOnly);
 	if (droppedFrame) *droppedFrame = false;
 	if (_pendingFrontendFrame) return _SubmitFrontendFrame();
-	const bool hasCursorDrawer = !ScalingWindow::Get().IsMonitorCapture();
+	const bool hasCursorDrawer = !ScalingWindow::Get().IsMonitorCapture() &&
+		!ScalingWindow::Get().Options().photoSession;
 	const bool windowOverlay = true;
 	_frontendPacingDeadline.reset();
 	if (sharedTextureSlot >= _sharedTextureSlotCount) {
@@ -2578,7 +2589,8 @@ void Renderer::_ReportPresenterFailure() noexcept {
 bool Renderer::_SubmitFrontendFrame() noexcept {
 	assert(_pendingFrontendFrame);
 	const auto frame = *_pendingFrontendFrame;
-	const bool hasCursorDrawer = !ScalingWindow::Get().IsMonitorCapture();
+	const bool hasCursorDrawer = !ScalingWindow::Get().IsMonitorCapture() &&
+		!ScalingWindow::Get().Options().photoSession;
 	const bool windowOverlay = true;
 	const uint32_t contentSlot = _FrontendContentSlot();
 	const bool sharedContentPending = _frontendBaseNeedsPresent ||
@@ -2878,7 +2890,8 @@ bool Renderer::_FrontendOverlayRender(bool contentChanged, bool fromContent) noe
 	const auto& window = ScalingWindow::Get();
 	const uint64_t overlayActionRevision = _overlayActionRevision;
 	const uint32_t diagnosticReasons = _FrontendDiagnosticReasons();
-	const bool hasCursorDrawer = !window.IsMonitorCapture();
+	const bool hasCursorDrawer = !window.IsMonitorCapture() &&
+		!window.Options().photoSession;
 	const bool hdrOutput = window.Options().IsHdrCompatibilityEnabled();
 	float preHdrWhiteScale = 0.0f;
 	if (hdrOutput) {
@@ -3252,6 +3265,7 @@ bool Renderer::HasCriticalOverlayInput() const noexcept {
 void Renderer::_ActivatePassThrough() noexcept {
 	if (!_passThroughRequested || _isPassThroughActive) return;
 	_isPassThroughActive = true;
+	ScalingWindow::Get().SetPhotoPassThroughActive(true);
 	++_overlayActionRevision;
 	_overlayDrawer.OnPassThroughActivated();
 	Logger::Get().Info(fmt::format(
@@ -3542,7 +3556,8 @@ std::optional<std::chrono::nanoseconds> Renderer::TimeUntilOverlayRedraw() const
 		return std::nullopt;
 	}
 	const auto now = std::chrono::steady_clock::now();
-	const bool hasCursorDrawer = !ScalingWindow::Get().IsMonitorCapture();
+	const bool hasCursorDrawer = !ScalingWindow::Get().IsMonitorCapture() &&
+		!ScalingWindow::Get().Options().photoSession;
 	const auto cursorRemaining = hasCursorDrawer
 		? _cursorDrawer.TimeUntilRedraw(now)
 		: std::nullopt;
@@ -4089,6 +4104,7 @@ bool Renderer::SetPassThroughActive(bool value) noexcept {
 		}
 		_passThroughRequested = true;
 		_isPassThroughActive = false;
+		ScalingWindow::Get().SetPhotoPassThroughActive(false);
 		_passThroughRefreshPending.store(true, std::memory_order_release);
 		_passThroughBackendDirty.store(true, std::memory_order_release);
 		_passThroughDemand.store(true, std::memory_order_release);
@@ -4108,6 +4124,7 @@ bool Renderer::SetPassThroughActive(bool value) noexcept {
 	_passThroughFrames.InvalidateFrontend();
 	_passThroughRequested = false;
 	_isPassThroughActive = false;
+	ScalingWindow::Get().SetPhotoPassThroughActive(false);
 	++_overlayActionRevision;
 	Logger::Get().Info(fmt::format(
 		"Pass through disabled: referenceCapture={} independentOverlay={} (processing remains active)",
@@ -4339,6 +4356,8 @@ static std::optional<EffectDesc> CompileEffect(
 	}
 }
 
+static SIZE PhotoEffectiveFrameSize(const RECT& rendererRect) noexcept;
+
 ID3D11Texture2D* Renderer::_BuildEffects() noexcept {
 	_backendInitError = ScalingError::ScalingFailedGeneral;
 	_backendInitContext.clear();
@@ -4427,8 +4446,10 @@ ID3D11Texture2D* Renderer::_BuildEffects() noexcept {
 			D3D11_TEXTURE2D_DESC srcDesc{};
 			pipelineTexture->GetDesc(&srcDesc);
 			const SIZE srcSize{ LONG(srcDesc.Width), LONG(srcDesc.Height) };
-			const size_t keep = CalcPhotoEffectStages(_photoEffectOptionsAll, _photoEffectDescsAll, srcSize,
-				Win32Helper::GetSizeOfRect(ScalingWindow::Get().RendererRect()));
+			const size_t keep = _BudgetLimitedStages(
+				CalcPhotoEffectStages(_photoEffectOptionsAll, _photoEffectDescsAll, srcSize,
+					PhotoEffectiveFrameSize(ScalingWindow::Get().RendererRect())),
+				srcDesc.Width, srcDesc.Height);
 			_photoChainSource = srcSize;
 			_photoChainTextureSerial = _frameSource->PipelineTextureSerial();
 			// Сбрасываем безусловно: ветка keep < size уходит в рекурсию, и фото-блок там не должен
@@ -5304,6 +5325,17 @@ ID3D11Texture2D* Renderer::_ResizeEffects() noexcept {
 	return inOutTexture;
 }
 
+// Эффективный кадр для расчёта стадий фото-сессии: у API-сессии целевой ящик
+// вместо экрана (ограничен экранным fit — модель не строится выше экрана).
+static SIZE PhotoEffectiveFrameSize(const RECT& rendererRect) noexcept {
+	const SIZE frame{ rendererRect.right - rendererRect.left, rendererRect.bottom - rendererRect.top };
+	const auto& photo = ScalingWindow::Get().Options().photoSession;
+	if (photo && photo->apiSession && photo->apiBox.cx > 0 && photo->apiBox.cy > 0) {
+		return { std::min(frame.cx, photo->apiBox.cx), std::min(frame.cy, photo->apiBox.cy) };
+	}
+	return frame;
+}
+
 // Сколько начальных этапов цепии эффектов нужно этой фотографии. Цель — размер
 // «вписать в экран»: сверх него пиксели не видны, а каждый лишний этап стоит кадра
 // и может упереться в предел текстуры. 0 — апскейл не нужен (фото уже не меньше
@@ -5349,6 +5381,38 @@ size_t CalcPhotoEffectStages(const std::vector<EffectOption>& effects,
 	return effects.size();
 }
 
+// Сколько стадий апскейла реально строить с учётом свободной видеопамяти.
+// 0 - не апскейлить: показываем оригинал, состояние «не нужен».
+size_t Renderer::_BudgetLimitedStages(size_t keep, UINT width, UINT height) noexcept {
+	if (!ScalingWindow::Get().Options().photoSession) return keep;
+	const RECT frame = ScalingWindow::Get().RendererRect();
+	const SIZE effective = PhotoEffectiveFrameSize(frame);
+	// Одно значение на решение и на лог: между двумя вызовами бюджет мог измениться
+	const uint64_t available = _backendResources.AvailableVideoMemory();
+	const bool software = _backendResources.IsSoftwareAdapter();
+	const PhotoUpscaleDecision decision = DecidePhotoUpscale(width, height,
+		static_cast<uint32_t>(effective.cx),
+		static_cast<uint32_t>(effective.cy),
+		available, software,
+		false);  // кэш модели пока не спрашивается - см. план, следующая порция
+	if (decision == PhotoUpscaleDecision::VsrDeblur) return keep;
+	// Не показываем страницу с неготовым апскейлом: пока режим «только VSR» не
+	// реализован (нужна перестройка списка без Deblur-префикса), не апскейлим вовсе.
+	// Лог - только про память: решение None бывает и по правилу «фото больше экрана».
+	const uint64_t vsrBytes = EstimatePhotoUpscaleBytes(width, height, false);
+	const uint64_t fullBytes = EstimatePhotoUpscaleBytes(width, height, true);
+	if (available < vsrBytes) {
+		Logger::Get().Info(fmt::format(
+			"Фото: апскейл страницы пропущен - видеопамяти мало ({}x{}, свободно {} МБ)",
+			width, height, available / (1024 * 1024)));
+	} else if (available < fullBytes) {
+		Logger::Get().Info(fmt::format(
+			"Фото: Deblur не влезает в видеопамять ({}x{}, свободно {} МБ) - апскейл пропущен",
+			width, height, available / (1024 * 1024)));
+	}
+	return 0;
+}
+
 // Эффект-цепь фото-сессии. На каждую фотографию заново решается «сколько нужно стадий увеличения»;
 // полный перестрой — только если число стадий или размер фото действительно изменились — страницы альбома обычно одного размера,
 // перестрой на каждой странице тормозит листание и повторной компиляцией/аллокациями ведёт процесс к исчерпанию ресурсов (на практике декод
@@ -5372,8 +5436,10 @@ ID3D11Texture2D* Renderer::_ResizePhotoEffects() noexcept {
 	}
 
 	const SIZE srcSize = { static_cast<LONG>(srcDesc.Width), static_cast<LONG>(srcDesc.Height) };
-	const size_t keep = CalcPhotoEffectStages(_photoEffectOptionsAll, _photoEffectDescsAll,
-		srcSize, Win32Helper::GetSizeOfRect(ScalingWindow::Get().RendererRect()));
+	const RECT frameRect = ScalingWindow::Get().RendererRect();
+	size_t keep = CalcPhotoEffectStages(_photoEffectOptionsAll, _photoEffectDescsAll,
+		srcSize, PhotoEffectiveFrameSize(frameRect));
+	keep = _BudgetLimitedStages(keep, srcDesc.Width, srcDesc.Height);
 
 	// Ни нужное число стадий, ни размер фото не изменились: цепь уже подходящая, меняются только пиксели.
 	// Страницы альбома обычно одного размера — этот шаг целиком снимает постраничный перестрой (компиляция эффектов, аллокация текстур).
@@ -5509,7 +5575,7 @@ void Renderer::_UpdatePhotoVsrPlan() noexcept {
 		_photoVsrPlan = PhotoVsrPlan{
 			.options = _photoEffectOptionsAll,
 			.descs = _photoEffectDescsAll,
-			.frame = Win32Helper::GetSizeOfRect(ScalingWindow::Get().RendererRect()),
+			.frame = PhotoEffectiveFrameSize(ScalingWindow::Get().RendererRect()),
 			.qualityLevel = RTXVideoQualityLevel(1, strength == first.parameters.end()
 				? RTX_VIDEO_DEFAULT_STRENGTH : NormalizeRTXVideoStrength(strength->second))
 		};
@@ -5526,6 +5592,14 @@ void Renderer::_UpdatePhotoVsrPlan() noexcept {
 		if (CalcPhotoEffectStages(plan->options, plan->descs, src, plan->frame) == 0) return;
 		const SIZE out = EffectDrawer::CalcOutputSize(plan->descs.front(), plan->options.front(), src);
 		if (out.cx <= 0 || out.cy <= 0) return;
+		// Модель под страницу, которую всё равно не апскейлим (мало видеопамяти или
+		// программный адаптер), не готовим - иначе OOM случается до показа.
+		if (DecidePhotoUpscale(width, height,
+			static_cast<uint32_t>(plan->frame.cx), static_cast<uint32_t>(plan->frame.cy),
+			_backendResources.AvailableVideoMemory(), _backendResources.IsSoftwareAdapter(),
+			false) == PhotoUpscaleDecision::None) {
+			return;
+		}
 		RTXVideoDenoiser::Preload(width, height, uint32_t(out.cx), uint32_t(out.cy), plan->qualityLevel);
 	});
 	Logger::Get().Info("Фото: включена фоновая подготовка модели RTX VSR под следующую страницу");
@@ -5552,9 +5626,10 @@ void Renderer::_PhotoOriginalThreadProc(std::stop_token stop) noexcept {
 		const auto started = std::chrono::steady_clock::now();
 		PhotoOriginal original{ .page = FrameSourceBase::PhotoPageIdOf(path) };
 		if (!PhotoFrameSource::DecodeCanvas(path, original.canvas, frame)) continue;
-		Logger::Get().Info(fmt::format("Фото: оригинал {}x{} декодирован за {:.0f} мс",
+		Logger::Get().Info(fmt::format("Фото: оригинал {}x{} декодирован за {:.0f} мс, буфер {} Б",
 			original.canvas.width, original.canvas.height,
-			std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count()));
+			std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count(),
+			original.canvas.pixels.size()));
 		{
 			std::scoped_lock lock(_photoOriginalMutex);
 			// Пока декодировали, могли попросить следующую - её очередь, эту не показываем
@@ -5608,7 +5683,7 @@ void Renderer::_TakePhotoOriginal() noexcept {
 	const bool fillsFrame = LONG(canvas.width) >= frameW || LONG(canvas.height) >= frameH;
 	NotifyPhotoUpscaleState(fillsFrame ? CommonSharedConstants::PHOTO_UPSCALE_NOT_NEEDED
 		: _frontendFrameMetadata.photoPage == original->page
-		? _frontendFrameMetadata.photoUpscaleState : CommonSharedConstants::PHOTO_UPSCALE_PENDING);
+		? _frontendFrameMetadata.photoUpscaleState : CommonSharedConstants::PHOTO_UPSCALE_PENDING, original->page);
 	// Перерисовка идёт поверх базы фронта; без базы (старт/перезапуск фото-сессии) кадр
 	// оригинала рисуется отдельной веткой _FrontendRender - просим перерисовку в любом
 	// случае, иначе до первого кадра бэкенда оригинал ждал бы чёрного фона ~2 с
@@ -5618,14 +5693,14 @@ void Renderer::_TakePhotoOriginal() noexcept {
 		// цепь строится параллельно и придёт следующим present'ом поверх оригинала
 		_photoOriginalOnScreenPage.store(original->page, std::memory_order_release);
 	}
-	Logger::Get().Info(fmt::format("Фото: оригинал {}x{} на экране (база готова: {}, thread={})",
-		canvas.width, canvas.height, _frontendBaseValid, GetCurrentThreadId()));
+	Logger::Get().Info(fmt::format("Фото: оригинал {}x{} на экране (текстура {}x{}, база готова: {}, thread={})",
+		canvas.width, canvas.height, desc.Width, desc.Height, _frontendBaseValid, GetCurrentThreadId()));
 }
 
-void Renderer::SavePhotoUpscaled(std::filesystem::path savePath, std::wstring sourcePath) noexcept {
+void Renderer::SavePhotoUpscaled(std::filesystem::path savePath, std::wstring sourcePath, bool quiet) noexcept {
 	const auto& window = ScalingWindow::Get();
 	const HWND target = window.SrcTracker().Handle();
-	const auto toast = window.Options().showToast;
+	const auto toast = quiet ? nullptr : window.Options().showToast;
 	const uint64_t page = FrameSourceBase::PhotoPageIdOf(sourcePath);
 	// Кадр бэкенда на экране - апскейл этой страницы; пока его нет (листали, апскейл ещё идёт) сохранять нечего
 	if (_frontendFrameMetadata.photoPage != page) {
@@ -5653,7 +5728,96 @@ void Renderer::SavePhotoUpscaled(std::filesystem::path savePath, std::wstring so
 	Logger::Get().Info(fmt::format("Фото: «Сохранить как» - выход стадии {} ({})", lastUpscale + 1,
 		_runtimeEffectOptions[lastUpscale].name));
 	TakeScreenshot(lastUpscale, std::numeric_limits<uint32_t>::max(), std::numeric_limits<uint32_t>::max(),
-		std::move(savePath));
+		std::move(savePath), false, quiet);
+}
+
+int Renderer::PhotoApiReadiness(uint64_t page) noexcept {
+	// Только scaling-поток (фронтенд): читаем метаданные опубликованного кадра там же, где их пишет фронтенд
+	if (_frontendFrameMetadata.photoPage != page) return 0;
+	if (_frontendFrameMetadata.photoUpscaleState == CommonSharedConstants::PHOTO_UPSCALE_PENDING) return 0;
+	if (_frontendFrameMetadata.photoUpscaleState == CommonSharedConstants::PHOTO_UPSCALE_APPLIED) return 1;
+	return 2;
+}
+
+namespace {
+
+// Копирование декодированного оригинала в буфер на фоне: только снимки значений
+// (путь, колбэки, окно, строка) — Renderer к этому моменту мог быть уничтожен
+// остановкой показа. COM/WIC на фоновом потоке инициализируется явно.
+winrt::fire_and_forget CopyDecodedOriginalToClipboard(
+	std::wstring sourcePath,
+	void (*toast)(HWND, std::wstring_view) noexcept,
+	std::function<void(HWND, ScalingError, std::string_view, uint32_t)> report,
+	HWND target,
+	std::wstring copiedMessage) noexcept {
+	try {
+		co_await winrt::resume_background();
+		try {
+			winrt::init_apartment(winrt::apartment_type::multi_threaded);
+		} catch (...) {
+		}
+		PhotoFrameSource::Canvas canvas;
+		if (!PhotoFrameSource::DecodeCanvas(sourcePath, canvas, {}) ||
+			canvas.width == 0 || canvas.height == 0) {
+			if (report) report(target, ScalingError::ScreenshotEncodeFailed, "Copy original: decode", 0);
+			co_return;
+		}
+		const bool copied = ClipboardHelper::CopyProcessedImageToClipboard(
+			canvas.width, canvas.height, DXGI_FORMAT_B8G8R8A8_UNORM, canvas.pixels,
+			canvas.width * 4, nullptr);
+		if (!copied) {
+			if (report) report(target, ScalingError::ScreenshotEncodeFailed, "Copy original: clipboard", 0);
+		} else if (toast) {
+			toast(target, copiedMessage);
+		}
+	} catch (const winrt::hresult_error& e) {
+		if (report) report(target, ScalingError::ScreenshotEncodeFailed, "Copy original", static_cast<uint32_t>(e.code().value));
+	} catch (...) {
+		if (report) report(target, ScalingError::ScreenshotEncodeFailed, "Copy original", 0);
+	}
+}
+
+} // namespace
+
+winrt::fire_and_forget Renderer::CopyPhotoUpscaledToClipboard(std::wstring sourcePath) noexcept {
+	const auto& window = ScalingWindow::Get();
+	const HWND target = window.SrcTracker().Handle();
+	const auto toast = window.Options().showToast;
+	const auto report = window.Options().reportErrorDetails;
+	const std::wstring copiedMessage{ window.GetLocalizedString(L"Message_PhotoCopiedToClipboard") };
+	const uint64_t page = FrameSourceBase::PhotoPageIdOf(sourcePath);
+	try {
+		// В отличие от SavePhotoUpscaled: PENDING — это «ещё не готово» для копии
+		// именно апскейльнутой, а не повод молча положить оригинал
+		if (_frontendFrameMetadata.photoPage != page ||
+			_frontendFrameMetadata.photoUpscaleState == CommonSharedConstants::PHOTO_UPSCALE_PENDING) {
+			if (toast) toast(target, std::wstring(window.GetLocalizedString(L"Message_PhotoUpscaleNotReady")));
+			co_return;
+		}
+		if (_frontendFrameMetadata.photoUpscaleState != CommonSharedConstants::PHOTO_UPSCALE_APPLIED ||
+			_runtimeEffectOptions.empty()) {
+			CopyDecodedOriginalToClipboard(std::move(sourcePath), toast, report, target, std::move(copiedMessage));
+			co_return;
+		}
+		const uint32_t lastUpscale = uint32_t(_runtimeEffectOptions.size() - 1);
+		TakeScreenshot(lastUpscale, std::numeric_limits<uint32_t>::max(), std::numeric_limits<uint32_t>::max(),
+			{}, true);
+	} catch (const winrt::hresult_error& e) {
+		if (report) report(target, ScalingError::ScreenshotEncodeFailed, "Copy upscaled", static_cast<uint32_t>(e.code().value));
+	} catch (...) {
+		if (report) report(target, ScalingError::ScreenshotEncodeFailed, "Copy upscaled", 0);
+	}
+}
+
+winrt::fire_and_forget Renderer::CopyPhotoOriginalToClipboard(std::wstring sourcePath) noexcept {
+	const auto& window = ScalingWindow::Get();
+	CopyDecodedOriginalToClipboard(
+		std::move(sourcePath),
+		window.Options().showToast,
+		window.Options().reportErrorDetails,
+		window.SrcTracker().Handle(),
+		std::wstring{ window.GetLocalizedString(L"Message_PhotoCopiedToClipboard") });
+	co_return;
 }
 
 // Фронтенд: дождаться, пока видеокарта выполнит прорисовку оригинала, и отпустить бэкенд с апскейлом
@@ -6961,6 +7125,7 @@ void Renderer::_BackendThreadProc() noexcept {
 				const auto waitStart = std::chrono::steady_clock::now();
 				// Следующий кадр анимации той же страницы ждать нечего - на экране уже её апскейл
 				while (page != _lastUpscaledPhotoPage && _photoOriginalOnScreenPage.load(std::memory_order_acquire) != page &&
+					!_photoHoldOriginal.load(std::memory_order_acquire) &&
 					!_frameSource->HasPendingPhotoRequest() && !_sessionLifetime->IsStopping() &&
 					std::chrono::steady_clock::now() - waitStart < std::chrono::seconds(1)) Sleep(2);
 				if (_frameSource->HasPendingPhotoRequest()) {
@@ -6998,9 +7163,10 @@ void Renderer::_BackendThreadProc() noexcept {
 			if (isPhotoFrame) {
 				const auto submitted = std::chrono::steady_clock::now();
 				// Где уходит время переключения: загрузка/декод и подготовка + отправка кадра (без ожидания GPU)
-				if (_photoNewPage) Logger::Get().Info(fmt::format("Фото: загрузка {:.1f} мс, цепь и отправка {:.1f} мс",
+				if (_photoNewPage) Logger::Get().Info(fmt::format("Фото: загрузка {:.1f} мс, цепь и отправка {:.1f} мс, цепь {}x{}",
 					std::chrono::duration<double, std::milli>(photoUpdateEnd - photoUpdateStart).count(),
-					std::chrono::duration<double, std::milli>(submitted - photoUpdateEnd).count()));
+					std::chrono::duration<double, std::milli>(submitted - photoUpdateEnd).count(),
+					_photoChainSource.cx, _photoChainSource.cy));
 			}
 			if (!_pendingFrameGenerationInput && !_pendingFrameSyncOutput)
 				_backendContentInFlight.store(false, std::memory_order_release);
@@ -8817,7 +8983,9 @@ bool Renderer::_UpdateDynamicConstants(uint32_t frameCount) const noexcept {
 winrt::IAsyncOperation<bool> Renderer::_TakeScreenshotImpl(std::filesystem::path savePath,
 	uint32_t effectIdx,
 	uint32_t passIdx,
-	uint32_t outputIdx
+	uint32_t outputIdx,
+	bool copyToClipboardOnly,
+	bool quiet
 ) noexcept {
 	const auto timestamp = ScreenshotHelper::CaptureTimestamp();
 	std::wstring exportSide = L"output";
@@ -8827,9 +8995,10 @@ winrt::IAsyncOperation<bool> Renderer::_TakeScreenshotImpl(std::filesystem::path
 	const auto& options = ScalingWindow::Get().Options();
 	const auto screenshotsDir = options.screenshotsDir;
 	const auto report = options.reportErrorDetails;
-	const auto toast = options.showToast;
+	const auto toast = quiet ? nullptr : options.showToast;
 	const HWND target = ScalingWindow::Get().SrcTracker().Handle();
 	const auto successMsg = ScalingWindow::Get().GetLocalizedString(L"Message_ScreenshotSaved");
+	const std::wstring copiedMsg{ ScalingWindow::Get().GetLocalizedString(L"Message_PhotoCopiedToClipboard") };
 	const std::string effectName = displayed ? "Final effects"
 		: _activeEffectDescs[effectIdx]->name;
 	const auto dispatcher = displayed ? ScalingWindow::Dispatcher() : _backendThreadDispatcher;
@@ -9071,6 +9240,7 @@ winrt::IAsyncOperation<bool> Renderer::_TakeScreenshotImpl(std::filesystem::path
 
 	std::vector<uint8_t> pixelData(size_t(mapped.RowPitch) * desc.Height);
 	std::memcpy(pixelData.data(), mapped.pData, pixelData.size());
+	const UINT rowPitch = mapped.RowPitch;
 
 	d3dDC->Unmap(stagingTex.get(), 0);
 	stagingTex = nullptr;
@@ -9078,6 +9248,18 @@ winrt::IAsyncOperation<bool> Renderer::_TakeScreenshotImpl(std::filesystem::path
 	d3dDevice = nullptr;
 
 	co_await winrt::resume_background();
+
+	if (copyToClipboardOnly) {
+		const bool copied = ClipboardHelper::CopyProcessedImageToClipboard(
+			desc.Width, desc.Height, desc.Format, pixelData, rowPitch,
+			exportHdr ? &exportColor : nullptr);
+		if (!copied) {
+			fail(ScalingError::ScreenshotEncodeFailed, "Copy to clipboard", 0);
+		} else if (toast) {
+			toast(target, copiedMsg);
+		}
+		co_return copied;
+	}
 
 	// Serialize disk naming and writing, not rendering. This also avoids
 	// holding a reference to a destroyed Renderer while scanning the folder.

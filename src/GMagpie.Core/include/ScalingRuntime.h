@@ -1,5 +1,7 @@
 #pragma once
 #include "Event.h"
+#include <future>
+#include <memory>
 #include <optional>
 
 namespace GMagpie {
@@ -39,9 +41,21 @@ public:
 	void RequestPhotoPrefetch(std::wstring path);
 
 	// Фото-сессия: «Сохранить как» - апскейл показываемой страницы (sourcePath) в файл savePath
-	void SavePhotoUpscaled(std::filesystem::path savePath, std::wstring sourcePath);
-	// Контекстное меню галереи открыто: курсор на это время отпускается из захвата
-	void SetPhotoMenuOpen(bool value);
+	void SavePhotoUpscaled(std::filesystem::path savePath, std::wstring sourcePath, bool quiet = false);
+	void CopyPhotoUpscaled(std::wstring sourcePath);
+	void CopyPhotoOriginal(std::wstring sourcePath);
+		// Готовность страницы для API-сессии спрашивается на scaling-потоке (владелец метаданных кадра)
+		bool QueryPhotoApiReadiness(uint64_t page, std::shared_ptr<std::promise<int>> promise);
+	// Предыдущее выходное окно ещё завершает retirement (новый старт ScalingWindow отклонит)
+	bool IsWindowRetiring() const;
+	// Idle рантайма и отсутствие retirement — одной задачей на scaling-потоке (1/0 в promise)
+	bool QueryScalingIdle(std::shared_ptr<std::promise<int>> promise);
+		// Контекстное меню галереи открыто: курсор на это время отпускается из захвата
+		void SetPhotoMenuOpen(bool value);
+	// Удержать последний кадр вместо оригинала новой страницы (автопереход галереи)
+	void SetPhotoHoldOriginal(bool value);
+	// Compare активен: удержание не подавляет оригинал, автопереход отменяется
+	bool IsPhotoPassThroughActive();
 
 	void Stop();
 	// Main-thread system-key notification; cancels pending fullscreen restarts too.

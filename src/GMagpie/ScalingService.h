@@ -107,6 +107,8 @@ public:
 	double SecondsLeft() const noexcept;
 
 	bool IsScaling() const noexcept;
+	// Idle и не-retiring окно — одной задачей на scaling-потоке (владелец состояния), результат в promise (1/0)
+	bool QueryScalingIdle(std::shared_ptr<std::promise<int>> promise);
 	ManualCapturePreview PreviewManualCapture(
 		const ManualCaptureSource& source, const ManualCaptureOptions& options = {}) const;
 	ManualCapturePreview PreviewManualCapture(
@@ -132,18 +134,33 @@ public:
 
 	// Показ фотографий: фото идёт в эффект-цепь в собственном разрешении и показывается полноэкранным, без захвата окна.
 	static constexpr wchar_t PHOTO_STAGE_CLASS_NAME[] = L"GMagpie.PhotoStage";
-	bool StartPhotoSession(const std::wstring& firstFile, int scalingModeIdx);
+	bool StartPhotoSession(const std::wstring& firstFile, int scalingModeIdx,
+		bool apiSession = false, SIZE apiBox = {});
 	void StopPhotoSession();
 	bool IsPhotoSession() const noexcept { return _photoSessionActive; }
+	// Рекордер ошибок API-сессии: ошибки scaling идут в шаговую машину API, а не в ErrorService/тосты.
+	// Живёт до фактического завершения API-сессии (ставит/снимает GalleryService).
+	void SetApiErrorRecorder(
+		std::function<void(HWND, ScalingError, std::string_view, uint32_t)> recorder);
 	// Перейти к указанной фотографии (плейлист ведёт GalleryService)
 	void RequestPhoto(std::wstring path);
 	// Намёк заранее декодировать следующую фотографию на фоне; неудача не влияет на показ
 	void RequestPhotoPrefetch(std::wstring path);
 	// Рабочая копия эффектов текущей сессии (с фото-переопределениями и заменой апскейлера)
 	std::vector<EffectOption> PhotoEffectsSnapshot() const;
-	// «Сохранить как» из меню галереи: апскейл показываемой страницы в файл
-	void SavePhotoUpscaled(std::filesystem::path savePath, std::wstring sourcePath);
+	// «Сохранить как» из меню галереи: апскейл показываемой страницы в файл;
+	// quiet - без тостов (API-запросы)
+	void SavePhotoUpscaled(std::filesystem::path savePath, std::wstring sourcePath, bool quiet = false);
+	// «Копировать в буфер» из меню галереи: апскейльнутая (выбранный вариант) / оригинал
+	void CopyPhotoUpscaled(std::wstring sourcePath);
+	void CopyPhotoOriginal(std::wstring sourcePath);
+	// Готовность страницы API-сессии (справка на scaling-потоке, результат в promise)
+	bool QueryPhotoApiReadiness(uint64_t page, std::shared_ptr<std::promise<int>> promise);
 	void SetPhotoMenuOpen(bool value);
+	// Удержать последний кадр вместо оригинала новой страницы (автопереход)
+	void SetPhotoHoldOriginal(bool value);
+	// Compare активен (см. Renderer::IsPassThroughActive)
+	bool IsPhotoPassThroughActive();
 	// Перезапустить текущую фото-сессию на месте с новым списком эффектов (смена апскейлера по Num6)
 	bool RestartPhotoEffects(std::vector<EffectOption>&& effects, bool softRestart);
 
@@ -291,6 +308,8 @@ private:
 	FrameRefreshSettings _photoFrameRefresh;
 	// Рабочая копия эффектов текущей сессии (фото-переопределения и замены Num6), только UI-поток
 	std::vector<EffectOption> _photoWorkingEffects;
+	// Рекордер ошибок API-сессии (ставит GalleryService до старта, снимает по завершении)
+	std::function<void(HWND, ScalingError, std::string_view, uint32_t)> _apiErrorRecorder;
 };
 
 }

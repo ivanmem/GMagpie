@@ -269,7 +269,7 @@
 					                Maximum="3600"
 					                Minimum="0"
 					                NumberFormatter="{x:Bind local:App.DoubleFormatter, Mode=OneTime}"
-					                SmallChange="1"
+					                SmallChange="0.1"
 					                SpinButtonPlacementMode="Compact"
 					                Value="{x:Bind ViewModel.GalleryInterval, Mode=TwoWay}" />
 				</local:SettingsCard>

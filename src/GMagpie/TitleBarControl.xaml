@@ -26,7 +26,7 @@
 			           VerticalAlignment="Center"
 			           FontSize="12"
 			           IsTextScaleFactorEnabled="False"
-			           Text="Magpie" />
+			           Text="GMagpie" />
 		</local:SimpleStackPanel>
 
 		<local:CaptionButtonsControl x:Name="CaptionButtons"

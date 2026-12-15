@@ -21,6 +21,8 @@ struct RootPage : RootPageT<RootPage> {
 
 	void RootPage_Loaded(IInspectable const&, RoutedEventArgs const&);
 
+	void RootPage_PreviewKeyDown(IInspectable const&, Input::KeyRoutedEventArgs const& args);
+
 	void NavigationView_SelectionChanged(MUXC::NavigationView const&, MUXC::NavigationViewSelectionChangedEventArgs const& args);
 
 	void NavigationView_PaneOpening(MUXC::NavigationView const&, IInspectable const&);

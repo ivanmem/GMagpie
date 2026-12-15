@@ -83,7 +83,7 @@ if ($ours) { $ours | Stop-Process -Force; Start-Sleep -Seconds 2 }
 [void](Start-Process $exe -ArgumentList '--gallery', "`"$album`"" -PassThru)
 [void][F]::SetProcessDPIAware()   # иначе GetWindowRect/CopyFromScreen режут кадр до виртуального размера
 $out = [IntPtr]::Zero
-for ($i = 0; $i -lt 25; $i++) { Start-Sleep -Seconds 1; $out = [F]::FindWindowW('Window_Magpie_967EB565-6F73-4E94-AE53-00CC42592A22', $null); if ($out -ne [IntPtr]::Zero) { break } }
+for ($i = 0; $i -lt 25; $i++) { Start-Sleep -Seconds 1; $out = [F]::FindWindowW('Window_GMagpie_967EB565-6F73-4E94-AE53-00CC42592A22', $null); if ($out -ne [IntPtr]::Zero) { break } }
 if ($out -eq [IntPtr]::Zero) { Write-Output 'НЕТ СЕССИИ'; exit 2 }
 Start-Sleep -Seconds 5   # первая фотография + инициализация VSR
 [F]::Press(0x12); [void][F]::SetForegroundWindow($out)

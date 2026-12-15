@@ -1,13 +1,15 @@
 GMagpie provides mechanisms for interaction with other programs. Through these mechanisms, your application can cooperate with GMagpie.
 
+> Note: upstream Magpie uses its own, previous names for this interface. GMagpie deliberately uses GMagpie-prefixed names so that both programs can run side by side; observers must use the names below to talk to GMagpie.
+
 [MagpieWatcher](https://github.com/Blinue/MagpieWatcher) demonstrates how to use these mechanisms.
 
 ## How to Receive Notifications When Scaling State Changes
 
-You should listen for the `MagpieScalingChanged` message.
+You should listen for the `GMagpieScalingChanged` message.
 
 ```c++
-UINT WM_MAGPIE_SCALINGCHANGED = RegisterWindowMessage(L"MagpieScalingChanged");
+UINT WM_GMAGPIE_SCALINGCHANGED = RegisterWindowMessage(L"GMagpieScalingChanged");
 ```
 
 ### Parameters
@@ -21,26 +23,26 @@ The `wParam` parameter indicates the event ID, and the meaning of `lParam` varie
 
 ### Notes
 
-If your process has a higher integrity level than GMagpie, you won't receive messages broadcasted by GMagpie due to User Interface Privilege Isolation (UIPI). In such cases, call [ChangeWindowMessageFilterEx](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-changewindowmessagefilterex) to allow receiving the `MagpieScalingChanged` message.
+If your process has a higher integrity level than GMagpie, you won't receive messages broadcasted by GMagpie due to User Interface Privilege Isolation (UIPI). In such cases, call [ChangeWindowMessageFilterEx](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-changewindowmessagefilterex) to allow receiving the `GMagpieScalingChanged` message.
 
 ```c++
-ChangeWindowMessageFilterEx(hYourWindow, WM_MAGPIE_SCALINGCHANGED, MSGFLT_ADD, nullptr);
+ChangeWindowMessageFilterEx(hYourWindow, WM_GMAGPIE_SCALINGCHANGED, MSGFLT_ADD, nullptr);
 ```
 
 ## How to Get the Handle of the Scaled Window
 
-You can listen for the `MagpieScalingChanged` message to obtain the handle of the scaled window. Additionally, while GMagpie is scaling, you can also search for the window with the class name `Window_Magpie_967EB565-6F73-4E94-AE53-00CC42592A22`. GMagpie ensures that this class name remains unchanged and that only one scaled window exists at a time.
+You can listen for the `GMagpieScalingChanged` message to obtain the handle of the scaled window. Additionally, while GMagpie is scaling, you can also search for the window with the class name `Window_GMagpie_967EB565-6F73-4E94-AE53-00CC42592A22`. GMagpie ensures that this class name remains unchanged and that only one scaled window exists at a time.
 
 ```c++
-HWND hwndScaling = FindWindow(L"Window_Magpie_967EB565-6F73-4E94-AE53-00CC42592A22", nullptr);
+HWND hwndScaling = FindWindow(L"Window_GMagpie_967EB565-6F73-4E94-AE53-00CC42592A22", nullptr);
 ```
 
 ## How to Place Your Window Above the Scaled Window
 
-You should listen for the `MagpieScalingChanged` message and adjust your window's Z-order accordingly. Below is a simple example. For more advanced use cases, refer to [MagpieWatcher](https://github.com/Blinue/MagpieWatcher).
+You should listen for the `GMagpieScalingChanged` message and adjust your window's Z-order accordingly. Below is a simple example. For more advanced use cases, refer to [MagpieWatcher](https://github.com/Blinue/MagpieWatcher).
 
 ```c++
-if (message == WM_MAGPIE_SCALINGCHANGED) {
+if (message == WM_GMAGPIE_SCALINGCHANGED) {
     if (wParam == 0) {
         // Remove topmost status
         SetWindowPos(hWnd, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE);

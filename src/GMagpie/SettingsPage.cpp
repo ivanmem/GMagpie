@@ -24,4 +24,14 @@ void SettingsPage::ComboBox_DropDownOpened(IInspectable const& sender, IInspecta
 	ControlHelper::ComboBox_DropDownOpened(sender);
 }
 
+void SettingsPage::ApiPortNumberBox_KeyDown(IInspectable const& sender, KeyRoutedEventArgs const& args) const {
+	if (args.Key() == Windows::System::VirtualKey::Enter) {
+		ViewModel().GalleryApiPort(sender.as<Microsoft::UI::Xaml::Controls::NumberBox>().Value());
+	}
+}
+
+void SettingsPage::ApiPortNumberBox_LostFocus(IInspectable const& sender, RoutedEventArgs const&) const {
+	ViewModel().GalleryApiPort(sender.as<Microsoft::UI::Xaml::Controls::NumberBox>().Value());
+}
+
 }

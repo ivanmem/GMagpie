@@ -45,6 +45,10 @@ enum class CaptureMethod {
 // плейлист, автолистание и ввод ведёт фронт, переключение кадра — ScalingRuntime::RequestPhotoFile.
 struct PhotoSessionOptions {
 	std::wstring firstFile;
+	// Скрытая API-сессия: окна не показываются, тосты/прогресс подавлены
+	bool apiSession = false;
+	// Целевой ящик API (эффективная цель ограничена экранным fit в Renderer)
+	SIZE apiBox{};
 };
 
 enum class MultiMonitorUsage {

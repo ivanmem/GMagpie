@@ -250,6 +250,14 @@ bool ScalingService::IsScaling() const noexcept {
 	return _scalingRuntime->State() == ScalingState::Scaling;
 }
 
+bool ScalingService::QueryScalingIdle(std::shared_ptr<std::promise<int>> promise) {
+	if (!_scalingRuntime) {
+		promise->set_value(1);
+		return true;
+	}
+	return _scalingRuntime->QueryScalingIdle(std::move(promise));
+}
+
 struct ManualCaptureResolution {
 	ManualCapturePreview preview;
 	const Profile* profile = nullptr;
@@ -658,9 +666,10 @@ static bool IsPopupWindow(HWND hwndPopup, HWND hwndOwner) noexcept {
 	}
 
 	// The scaling output and its input helpers are owned by the source on the
-	// native path; they are not application modal popups.
+	// native path; they are not application modal popups. Только своё окно: у
+	// соседнего процесса (обычный Magpie) может быть такое же окно масштабирования.
 	return !EnabledSourcePopup(hwndOwner,
-		FindWindow(CommonSharedConstants::SCALING_WINDOW_CLASS_NAME, nullptr));
+		Win32Helper::FindOwnWindow(CommonSharedConstants::SCALING_WINDOW_CLASS_NAME));
 }
 
 static bool IsReadyForScaling(HWND hwndFore) noexcept {
@@ -1059,7 +1068,8 @@ static bool EffectDisabledAtBuildTime(const std::wstring& name) noexcept {
 #endif
 }
 
-bool ScalingService::StartPhotoSession(const std::wstring& firstFile, int scalingModeIdx) {
+bool ScalingService::StartPhotoSession(const std::wstring& firstFile, int scalingModeIdx,
+	bool apiSession, SIZE apiBox) {
 	if (!_scalingRuntime) return false;
 	if (_scalingRuntime->State() != ScalingState::Idle) {
 		Logger::Get().Error("Фото-сессия не запущена: уже идёт сессия масштабирования");
@@ -1105,8 +1115,10 @@ bool ScalingService::StartPhotoSession(const std::wstring& firstFile, int scalin
 				Logger::Get().Error(fmt::format(
 					"Фото-сессия не запущена: режим «{}» использует RTX Video, а он в этой сборке выключен; рабочего режима нет",
 					StrHelper::UTF16ToUTF8(mode.name)));
-				ErrorService::Get().Report(ScalingError::ScalingModeUnknownEffect,
-					"RTX Video disabled at build time");
+				if (!apiSession) {
+					ErrorService::Get().Report(ScalingError::ScalingModeUnknownEffect,
+						"RTX Video disabled at build time");
+				}
 				return false;
 			}
 			Logger::Get().Info(fmt::format(
@@ -1120,11 +1132,13 @@ bool ScalingService::StartPhotoSession(const std::wstring& firstFile, int scalin
 	const HWND stage = _EnsurePhotoStage();
 	if (!stage) return false;
 
-	const PhotoSessionOptions photo{ .firstFile = firstFile };
+	const PhotoSessionOptions photo{ .firstFile = firstFile, .apiSession = apiSession, .apiBox = apiBox };
 	const ScalingError error = _StartScaleImpl(stage, profile, false, true,
 		{}, {}, StartupReason::InitialStart, {}, {}, &photo);
 	if (error != ScalingError::NoError) {
-		ErrorService::Get().Report(error, "photo session", stage, 0, MakeIssueContext(stage, profile));
+		if (!apiSession) {
+			ErrorService::Get().Report(error, "photo session", stage, 0, MakeIssueContext(stage, profile));
+		}
 		return false;
 	}
 	_photoSessionActive = true;
@@ -1152,9 +1166,42 @@ void ScalingService::SetPhotoMenuOpen(bool value) {
 	_scalingRuntime->SetPhotoMenuOpen(value);
 }
 
-void ScalingService::SavePhotoUpscaled(std::filesystem::path savePath, std::wstring sourcePath) {
+void ScalingService::SetPhotoHoldOriginal(bool value) {
 	if (!_photoSessionActive || !_scalingRuntime) return;
-	_scalingRuntime->SavePhotoUpscaled(std::move(savePath), std::move(sourcePath));
+	_scalingRuntime->SetPhotoHoldOriginal(value);
+}
+
+bool ScalingService::IsPhotoPassThroughActive() {
+	if (!_photoSessionActive || !_scalingRuntime) return false;
+	return _scalingRuntime->IsPhotoPassThroughActive();
+}
+
+void ScalingService::SetApiErrorRecorder(
+	std::function<void(HWND, ScalingError, std::string_view, uint32_t)> recorder) {
+	_apiErrorRecorder = std::move(recorder);
+}
+
+void ScalingService::SavePhotoUpscaled(std::filesystem::path savePath, std::wstring sourcePath, bool quiet) {
+	if (!_photoSessionActive || !_scalingRuntime) return;
+	_scalingRuntime->SavePhotoUpscaled(std::move(savePath), std::move(sourcePath), quiet);
+}
+
+void ScalingService::CopyPhotoUpscaled(std::wstring sourcePath) {
+	if (!_photoSessionActive || !_scalingRuntime) return;
+	_scalingRuntime->CopyPhotoUpscaled(std::move(sourcePath));
+}
+
+void ScalingService::CopyPhotoOriginal(std::wstring sourcePath) {
+	if (!_photoSessionActive || !_scalingRuntime) return;
+	_scalingRuntime->CopyPhotoOriginal(std::move(sourcePath));
+}
+
+bool ScalingService::QueryPhotoApiReadiness(uint64_t page, std::shared_ptr<std::promise<int>> promise) {
+	if (!_photoSessionActive || !_scalingRuntime) {
+		promise->set_value(0);
+		return true;
+	}
+	return _scalingRuntime->QueryPhotoApiReadiness(page, std::move(promise));
 }
 
 std::vector<EffectOption> ScalingService::PhotoEffectsSnapshot() const {
@@ -1571,6 +1618,13 @@ ScalingError ScalingService::_StartScaleImpl(HWND hWnd, const Profile& profile, 
 		issue.runId = issue.dlssNrSession->Read().runId;
 		ErrorService::Get().Report(error, std::string(context), target, systemError, std::move(issue));
 	};
+	if (photo && photo->apiSession && _apiErrorRecorder) {
+		// Ошибки API-сессии уходят в шаговую машину, а не в ErrorService/тосты
+		options.reportErrorDetails = _apiErrorRecorder;
+		options.showError = [recorder = _apiErrorRecorder](HWND target, ScalingError error) noexcept {
+			recorder(target, error, "", 0);
+		};
+	}
 
 	options.save = [](const ScalingOptions& options, HWND /*hwndScaling*/) noexcept {
 		App::Get().Dispatcher().TryEnqueue(
@@ -1689,19 +1743,22 @@ ScalingError ScalingService::_StartScaleImpl(HWND hWnd, const Profile& profile, 
 	};
 	loadingMonitorRect = resolveMonitorRect();
 
-	options.beginStartupProgress = [](
-		StartupReason reason,
-		const RECT& monitorRect,
-		const std::vector<EffectOption>& restartEffects,
-		std::wstring_view targetLabel
-	) noexcept -> uint64_t {
-		return ScalingService::Get()._BeginScalingLoading(reason, monitorRect, restartEffects, targetLabel);
-	};
-	options.reportStartupProgress = [](const StartupProgressEvent& ev) {
-		ToastService::Get().ReportScalingLoadingProgress(ev);
-	};
-	const uint64_t startupSessionId = _BeginScalingLoading(
-		startupReason, loadingMonitorRect, options.effects, startupTargetLabel);
+	uint64_t startupSessionId = 0;
+	if (!(photo && photo->apiSession)) {
+		options.beginStartupProgress = [](
+			StartupReason reason,
+			const RECT& monitorRect,
+			const std::vector<EffectOption>& restartEffects,
+			std::wstring_view targetLabel
+		) noexcept -> uint64_t {
+			return ScalingService::Get()._BeginScalingLoading(reason, monitorRect, restartEffects, targetLabel);
+		};
+		options.reportStartupProgress = [](const StartupProgressEvent& ev) {
+			ToastService::Get().ReportScalingLoadingProgress(ev);
+		};
+		startupSessionId = _BeginScalingLoading(
+			startupReason, loadingMonitorRect, options.effects, startupTargetLabel);
+	}
 	options.startupSessionId = startupSessionId;
 
 	if (photo) {
@@ -1710,7 +1767,7 @@ ScalingError ScalingService::_StartScaleImpl(HWND hWnd, const Profile& profile, 
 		_photoWorkingEffects = options.effects;
 	}
 	if (!_scalingRuntime->Start(hWnd, std::move(options), force)) {
-		ToastService::Get().EndScalingLoading(startupSessionId, false);
+		if (startupSessionId != 0) ToastService::Get().EndScalingLoading(startupSessionId, false);
 		if (!photo) RtssService::Get().End();
 		_activeRtssSession = 0;
 		_lastContentTarget.reset();

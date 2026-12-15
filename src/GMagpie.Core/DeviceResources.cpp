@@ -298,4 +298,27 @@ bool DeviceResources::_TryCreateD3DDevice(const winrt::com_ptr<IDXGIAdapter1>& a
 	return true;
 }
 
+// Апскейлеру нужен настоящий адаптер: на WARP нативные VSR/Deblur не работают
+bool DeviceResources::IsSoftwareAdapter() const noexcept {
+	if (!_graphicsAdapter) return false;
+	DXGI_ADAPTER_DESC1 desc{};
+	if (FAILED(_graphicsAdapter->GetDesc1(&desc))) return false;
+	return (desc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE) != 0;
+}
+
+// Свободная локальная видеопамять: Budget - CurrentUsage с насыщением.
+// Неизвестно (старый DXGI/адаптер) - UINT64_MAX, чтобы не мешать показу.
+uint64_t DeviceResources::AvailableVideoMemory() const noexcept {
+	if (!_graphicsAdapter) return UINT64_MAX;
+	winrt::com_ptr<IDXGIAdapter3> adapter3;
+	if (FAILED(_graphicsAdapter->QueryInterface(IID_PPV_ARGS(adapter3.put())))) {
+		return UINT64_MAX;
+	}
+	DXGI_QUERY_VIDEO_MEMORY_INFO info{};
+	if (FAILED(adapter3->QueryVideoMemoryInfo(0, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &info))) {
+		return UINT64_MAX;
+	}
+	return info.CurrentUsage >= info.Budget ? 0 : info.Budget - info.CurrentUsage;
+}
+
 }

@@ -51,6 +51,11 @@ public:
 	// Поля по краям здесь не рисуются — ими занимается представление (целевой прямоугольник).
 	static bool DecodeCanvas(const std::wstring& path, Canvas& out, SIZE fitTo = {}) noexcept;
 
+	// Есть ли в файле декодируемый кадр: открывает WIC-декодер и читает размер первого
+	// кадра без полного декода пикселей. Ловит не-картинки и битые контейнеры, но не
+	// каждый сбой на этапе декодирования - это честная граница проверки. Любой поток.
+	static bool IsDecodableFile(const std::wstring& path) noexcept;
+
 protected:
 	const char* Name() const noexcept override { return "PhotoFrameSource"; }
 

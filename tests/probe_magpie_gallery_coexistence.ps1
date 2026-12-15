@@ -40,7 +40,7 @@ $gallery = Start-Process $exe -ArgumentList '--gallery', "`"$album`"" -PassThru
 $found = [IntPtr]::Zero
 for ($i = 0; $i -lt 25; $i++) {
     Start-Sleep -Seconds 1
-    $found = [C]::FindWindowW('Window_Magpie_967EB565-6F73-4E94-AE53-00CC42592A22', $null)
+    $found = [C]::FindWindowW('Window_GMagpie_967EB565-6F73-4E94-AE53-00CC42592A22', $null)
     if ($found -ne [IntPtr]::Zero) { break }
 }
 Start-Sleep -Seconds 2

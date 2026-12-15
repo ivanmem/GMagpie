@@ -20,7 +20,7 @@
 
 ## Сборка
 - VS2022 Community: `C:\Program Files\Microsoft\Visual\Studio...` → `MSBuild.exe` (x64-Release).
-- Conan-зависимости (`F:\Python\Python310\Scripts\conan.exe`, `conan-locks/`); проприетарные бэкенды
+- Conan-зависимости (локально установленный conan, `conan-locks/`); проприетарные бэкенды
   (DLSS/FSR/XeSS/RTX) по умолчанию выключены — `src/BuildOptions.props.user` не нужен для базовой сборки.
 - Точные шаги: `docs/编译指南.md`.
 

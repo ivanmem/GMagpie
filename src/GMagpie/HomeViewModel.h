@@ -1,6 +1,7 @@
 #pragma once
 #include "HomeViewModel.g.h"
 #include "Event.h"
+#include "GalleryService.h"
 
 namespace winrt::GMagpie::implementation {
 
@@ -78,6 +79,10 @@ private:
 	void _NotifyGalleryStartFailure();
 
 	::GMagpie::Event<size_t, size_t>::EventRevoker _galleryProgressRevoker;
+	// Поздний провал старта: Start вернул true, но показ так и не начался
+	::GMagpie::Event<::GMagpie::GalleryStartFailure>::EventRevoker _galleryStartFailureRevoker;
+	// Интервал изменён из окна галереи: поле главной страницы обновляется сразу
+	::GMagpie::Event<double>::EventRevoker _galleryIntervalRevoker;
 
 	void _ScalingService_TimerTick(double);
 	void _ScalingService_IsScalingChanged(bool);
@@ -92,9 +97,8 @@ private:
 	bool _showUpdateCard = false;
 
 	std::wstring _galleryFolder;
-	// Автолистание по умолчанию выключено: альбом смотрят вручную, а интервал
-	// намеренно не сохраняется — после перезапуска снова ручной режим
-	double _galleryInterval = 0.0;
+	// Интервал автолистания своей копии не имеет: единственный источник - AppSettings,
+	// окно галереи сообщает о смене через GalleryService::IntervalChanged
 };
 
 }

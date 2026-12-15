@@ -134,6 +134,11 @@ public:
 	void InvokeOverlayAction(OverlayAction action) noexcept;
 	// В фото-сессии — перейти к следующей фотографии; вне её — ничего
 	void RequestPhotoFile(std::wstring path) noexcept;
+	// Удержать последний показанный кадр: не рисовать оригинал новой страницы,
+	// пока её апскейл не готов (автопереход галереи). Compare не подавляется.
+	void SetPhotoHoldOriginal(bool value) noexcept {
+		_photoHoldOriginal.store(value, std::memory_order_release);
+	}
 	// В фото-сессии — намёк заранее декодировать следующую фотографию; вне её — ничего
 	void RequestPhotoPrefetch(std::wstring path) noexcept;
 	OverlaySessionState CaptureOverlayState() const noexcept { return _overlayDrawer.CaptureSessionState(); }
@@ -219,17 +224,28 @@ public:
 		return _overlayDrawer.IsCursorOnCaptionArea();
 	}
 
-	// savePath задан - сохранить ровно туда (PNG), а не в папку снимков под сгенерированным именем
+	// savePath задан - сохранить ровно туда (PNG), а не в папку снимков под сгенерированным именем;
+	// copyToClipboardOnly - пиксели стадии в буфер обмена вместо файла
 	winrt::fire_and_forget TakeScreenshot(
 		uint32_t effectIdx,
 		uint32_t passIdx = std::numeric_limits<uint32_t>::max(),
 		uint32_t outputIdx = std::numeric_limits<uint32_t>::max(),
-		std::filesystem::path savePath = {}
+		std::filesystem::path savePath = {},
+		bool copyToClipboardOnly = false,
+		bool quiet = false
 	) noexcept;
 
 	// Фото-сессия, «Сохранить как»: результат апскейла показываемой страницы в PNG. Апскейл не нужен
 	// (фото не меньше экрана) - копия исходного файла рядом с выбранным именем. Поток фронта.
-	void SavePhotoUpscaled(std::filesystem::path savePath, std::wstring sourcePath) noexcept;
+	void SavePhotoUpscaled(std::filesystem::path savePath, std::wstring sourcePath, bool quiet = false) noexcept;
+	// Готовность страницы для API-сессии (только scaling-поток): 0 - ещё нет/pending, 1 - APPLIED, 2 - NOT_NEEDED
+	int PhotoApiReadiness(uint64_t page) noexcept;
+
+	// Фото-сессия, «Копировать апскейлнутую в буфер»: APPLIED - выход последней стадии в буфер;
+	// NOT_NEEDED - оригинал; PENDING/страница не на экране - тост, буфер не трогаем. Поток фронта.
+	winrt::fire_and_forget CopyPhotoUpscaledToClipboard(std::wstring sourcePath) noexcept;
+	// Фото-сессия, «Копировать оригинал в буфер»: декодированный оригинал в буфер при любом состоянии.
+	winrt::fire_and_forget CopyPhotoOriginalToClipboard(std::wstring sourcePath) noexcept;
 
 private:
 	// Frontend-only admission/output and backend-only request; input handoff
@@ -456,6 +472,7 @@ private:
 	// Перестройка эффект-цепи для фото-сессии: остаются только стадии, нужные чтобы «увеличить это фото до предела экрана»,
 	// финальный выход нормализуется к размеру кадра (см. пояснение в _ShouldAppendBicubic).
 	// Размер фотографии может меняться на каждой странице, поэтому здесь всегда полная перестройка, без инкрементального изменения размера.
+	size_t _BudgetLimitedStages(size_t keep, UINT width, UINT height) noexcept;
 	ID3D11Texture2D* _ResizePhotoEffects() noexcept;
 
 	// Полная перестройка по новому _photoEffectOptionsAll (смена апскейлера):
@@ -588,7 +605,9 @@ private:
 	winrt::IAsyncOperation<bool> _TakeScreenshotImpl(std::filesystem::path savePath,
 		uint32_t effectIdx,
 		uint32_t passIdx,
-		uint32_t outputIdx
+		uint32_t outputIdx,
+		bool copyToClipboardOnly = false,
+		bool quiet = false
 	) noexcept;
 
 	static winrt::fire_and_forget _RestoreCursorAfterSnapshot(
@@ -614,6 +633,8 @@ private:
 	void _SyncBackendProfilingState() noexcept;
 	PassThroughFrames _passThroughFrames;
 	bool _isPassThroughActive = false;
+	// Автопереход галереи: держать прошлый кадр вместо оригинала новой страницы
+	std::atomic<bool> _photoHoldOriginal{ false };
 	bool _passThroughRequested = false;
 	std::atomic<bool> _passThroughDemand = false;
 	std::atomic<bool> _passThroughRefreshPending = false;

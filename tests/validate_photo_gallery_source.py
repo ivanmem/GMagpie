@@ -142,6 +142,277 @@ def run_checks():
           "it the chain and the destination rectangle are never computed for page one and "
           "the first page stays black until the user pages forward")
 
+    # Прозрачные PNG/WebP: альфа запрошена straight, прозрачное скомпоновано над чёрным.
+    # Ignore не обязуется сохранять альфу, а принудительная альфа без композита
+    # оставляла RGB прозрачных пикселей (белый фон PNG) на экране.
+    decode = body(photos, "bool PhotoFrameSource::DecodeCanvas(")
+    webp = body(photos, "uint32_t PhotoFrameSource::_ComposeGifFrame(")
+    webp = webp[webp.index("if (!player.webpDelays.empty())"):]
+    webp = webp[:webp.index("const auto fillRect")]
+    check("png-alpha-over-black",
+          "wgi::BitmapAlphaMode::Straight," in decode
+          and "NormalizeDecodedPhotoBgra(" in decode
+          and "wgi::BitmapAlphaMode::Straight," in webp
+          and "CompositeBgraOverBlack(" in webp
+          and "dst[x] = 0xFF" not in photos,
+          "a transparent PNG kept its RGB as an opaque background: the decoder alpha "
+          "must be requested as Straight, and transparent pixels must be composited "
+          "over black before the alpha is forced to 255 (the chain treats the frame "
+          "as opaque straight BGRA)")
+    # Ожидание апскейла перед автопереходом: страница тегирована номером, Tick
+    # не переключает, пока апскейл страницы не готов; таймаутного коммита нет.
+    gallery_source = text("GMagpie/GalleryService.cpp")
+    timer_body = body(gallery_source, "bool GalleryService::_EnsureAutoTimer(")
+    wait_body = body(gallery_source, "bool GalleryService::_WaitForUpscale(")
+    check("slideshow-waits-for-upscale",
+          timer_body.count("gallery_status::IsUpscaleReady(") >= 2
+          and timer_body.count("_WaitForUpscale(") >= 2
+          and timer_body.index("_CommitPendingPage()") > timer_body.index("_WaitForUpscale(")
+          and "UPSCALE_POLL" in wait_body and "return true" in wait_body,
+          "the auto-advance must wait for the current page upscale and then for the "
+          "prepared next page upscale before committing it, without a timeout commit: "
+          "a timeout commit showed the red pending counter the user keeps seeing")
+    renderer_notify = body(renderer, "static void NotifyPhotoUpscaleState(")
+    check("upscale-state-tagged-with-page",
+          "static_cast<LPARAM>(page)" in renderer_notify,
+          "the upscale state must carry the page it belongs to: without the tag a late "
+          "message of the previous page counts as readiness of the new one")
+    settings_ns = gallery_source[gallery_source.index("namespace gallery_settings {"):]
+    check("settings-dialog-dark",
+          "COLOR_BTNFACE" not in settings_ns
+          and "BS_OWNERDRAW" in settings_ns
+          and "case WM_DRAWITEM:" in settings_ns
+          and "DwmSetWindowAttribute" in settings_ns,
+          "the slideshow settings window is a Win32 window over the photo: it must paint "
+          "its own dark palette (background, text, edits, owner-drawn buttons and checks, "
+          "dark title bar), not the system light colours")
+
+    # Окно масштабирования ищем только в своём процессе: у соседнего Magpie своё.
+    start_impl = body(text("GMagpie.Core/ScalingWindow.cpp"), "ScalingError ScalingWindow::_StartImpl(")
+    popup_check = body(text("GMagpie/ScalingService.cpp"), "static bool IsPopupWindow(")
+    check("scaling-window-own-process",
+          "Win32Helper::FindOwnWindow(CommonSharedConstants::SCALING_WINDOW_CLASS_NAME)" in start_impl
+          and "FindWindow(CommonSharedConstants::SCALING_WINDOW_CLASS_NAME" not in start_impl
+          and "Win32Helper::FindOwnWindow(CommonSharedConstants::SCALING_WINDOW_CLASS_NAME)" in popup_check
+          and "FindWindow(CommonSharedConstants::SCALING_WINDOW_CLASS_NAME" not in popup_check,
+          "a scaling window of another process (ordinary Magpie) must not block our gallery: "
+          "both the session start and the popup test must look only at their own process")
+
+    # Фото: поля letterbox - часть кадра и место счётчика, курсор туда не запираем
+    cursor_source = text("GMagpie.Core/CursorManager.cpp")
+    check("cursor-free-in-photo-letterbox",
+          cursor_source.count("!options.photoSession;") == 1
+          and cursor_source.count("!ScalingWindow::Get().Options().photoSession;") >= 2,
+          "the gallery must not confine the cursor to the photo rect: the letterbox is part "
+          "of the frame and holds the counter, so all three letterbox decisions (update, "
+          "monitor clip, stop-capture remap) are disabled for photo sessions")
+
+    # Фото: обычный системный курсор вместо нарисованного (тот виден только в изображении)
+    check("photo-uses-system-cursor",
+          "options.photoSession);" in cursor_source
+          and renderer.count("!ScalingWindow::Get().Options().photoSession;") >= 3
+          and "!window.Options().photoSession;" in renderer
+          and "!scaling.Options().photoSession" in renderer,
+          "the photo show must use the ordinary system cursor and not draw its own: the drawn "
+          "cursor is only visible over the image, so the counter in the letterbox is "
+          "unreachable")
+
+    # Счётчик доступен всегда: настройку «правка по наведению» убрали, клик не гейтится
+    hook_body = body(gallery_source, "LRESULT CALLBACK GalleryService::_MouseHookProc(")
+    check("counter-always-enabled",
+          "GalleryCounterEdit" not in text("GMagpie/AppSettings.h")
+          and "_counterEditEnabled" not in gallery_source
+          and "IDC_COUNTER_CHECK" not in gallery_source
+          and "Gallery_Settings_CounterEdit" not in gallery_source
+          and "_UpdateCounterHover(" in hook_body
+          and "WM_MOUSEMOVE &&" not in hook_body
+          and "WM_LBUTTONUP) &&" not in hook_body,
+          "the photo counter must be editable unconditionally: hovering highlights it and "
+          "a click opens the page input; the setting gating it was removed, so the click "
+          "must not silently pass through")
+
+    # Копирование в буфер из меню галереи: апскейльнутая (состояния явные) и оригинал
+    copy_body = body(renderer, "winrt::fire_and_forget Renderer::CopyPhotoUpscaledToClipboard(")
+    check("copy-upscaled-to-clipboard",
+          'ID_COPY_UPSCALED, _ResourceString(L"Gallery_Menu_CopyUpscaled")' in gallery_source
+          and 'ID_COPY_ORIGINAL, _ResourceString(L"Gallery_Menu_CopyOriginal")' in gallery_source
+          and "_CopyCurrentUpscaled" in gallery_source
+          and "_CopyCurrentOriginal" in gallery_source
+          and "PHOTO_UPSCALE_PENDING" in copy_body
+          and "PHOTO_UPSCALE_APPLIED" in copy_body
+          and "copyToClipboardOnly" in renderer
+          and 'RegisterClipboardFormatW(L"JPEG")' in text("GMagpie.Core/ClipboardHelper.cpp"),
+          "the gallery menu must copy the currently selected upscaler variant (or the "
+          "original) to the clipboard next to Save As: a pending upscale must toast "
+          "not-ready instead of silently copying the original, and the clipboard "
+          "offers DIB+PNG+JPEG - JPEG beside PNG, never instead of it")
+
+    # Локальный HTTP API апскейла: только loopback, только по галочке, скрытая сессия
+    api_server = text("GMagpie/GalleryApiServer.cpp")
+    check("local-upscale-api",
+          'inet_pton(AF_INET, "127.0.0.1"' in api_server
+          and "/upscale" in api_server
+          and "bool _galleryApiServer = false;" in text("GMagpie/AppSettings.h")
+          and "ClientDisconnected" in api_server
+          and "client disconnected" in api_server
+          and "_FailApiRequest(_apiCurrent" not in gallery_source
+          and "keepAlive" in body(gallery_source, "void GalleryService::_FailApiRequest(")
+          and "_CompleteApiRequest(keepAlive" in body(gallery_source, "void GalleryService::_FailApiRequest(")
+          and "if (_clipboardSession || _apiSession) return;" in body(gallery_source, "void GalleryService::_PersistSession(")
+          and "PhotoApiReadiness" in renderer
+          and "bool quiet = false" in text("GMagpie.Core/Renderer.h"),
+          "the local upscale API must listen on loopback only and only behind its "
+          "setting, run a hidden session that never shows the slideshow or toasts, "
+          "and never persist the session (Continue must not be overwritten)")
+
+    # Галочка API живёт в главных настройках, а не в диалоге галереи
+    check("api-toggle-in-main-settings",
+          "Home_Advanced_ApiServer" in text("GMagpie/SettingsPage.xaml")
+          and "IsGalleryApiServer" in text("GMagpie/SettingsViewModel.cpp")
+          and "SetApiServerEnabled" in text("GMagpie/GalleryService.cpp")
+          and "IDC_API_CHECK" not in gallery_source
+          and "Gallery_Settings_ApiServer" not in text("GMagpie/Resources.language-ru.resw"),
+          "the API toggle belongs in the main Settings page (Advanced group), not in "
+          "the gallery dialog: the ViewModel drives SetApiServerEnabled and the "
+          "dialog must not carry its own API checkbox or string")
+
+    # Порт API задаётся в тех же главных настройках, а не правкой конфига
+    check("api-port-in-ui",
+          "Home_Advanced_ApiServerPort" in text("GMagpie/SettingsPage.xaml")
+          and "GalleryApiPort" in text("GMagpie/SettingsViewModel.idl")
+          and "GalleryApiPort" in text("GMagpie/SettingsViewModel.cpp")
+          and "SetApiServerPort" in text("GMagpie/GalleryService.cpp")
+          and "_galleryApiPort > 65535" in text("GMagpie/AppSettings.cpp")
+          and "cancelled" in body(gallery_source, "bool GalleryService::BeginApiUpscale(")
+          and "cancelled" in api_server,
+          "the API port must be settable in the main Settings UI next to its toggle "
+          "(persisted to galleryApiPort, server restarted on change with rollback), "
+          "and a request cancelled before BeginApiUpscale runs must not start a session")
+
+    # Именованный апскейлер, совпадающий с первым эффектом профиля, обязан маппиться в -1:
+    # _EnsureUpscalerSnapshot вырезает его из цикла, поиск только по циклу даёт ложный 503
+    check("api-vsr-profile-original",
+          "_originalFirst[0].name == id" in body(gallery_source, "int GalleryService::_MapApiUpscaler("),
+          "a named API upscaler equal to the profile's first effect (erased from the "
+          "cycle into position -1) must map to -1 (profile original), not to -3 unavailable")
+
+    # Ctrl+V с картинкой из буфера: XAML-обработчик главного окна, сессия не сохраняется
+    rootpage = text("GMagpie/RootPage.cpp")
+    check("clipboard-image-opens-unsaved",
+          "RootPage_PreviewKeyDown" in text("GMagpie/RootPage.xaml")
+          and "RootPage_PreviewKeyDown" in rootpage
+          and "GetFocusedElement(XamlRoot())" in rootpage
+          and "try_as<TextBox>()" in rootpage
+          and "StartClipboardImage" in gallery_source
+          and "if (_clipboardSession || _apiSession) return;" in body(gallery_source, "void GalleryService::_PersistSession(")
+          and "ClipboardHasImage" in text("GMagpie.Core/include/ClipboardImage.h")
+          and "SaveClipboardImageToFile" in text("GMagpie.Core/include/ClipboardImage.h")
+          and "_clipboardPendingDelete" in gallery_source,
+          "Ctrl+V in the focused main window with an image on the clipboard must open it "
+          "in the upscaler without saving the session (the Continue button keeps the "
+          "previous album): the key is owned in XAML PreviewKeyDown, never in a "
+          "low-level hook, and a clipboard session suppresses _PersistSession")
+
+    # Клик решает z-порядок, а показ активируется сам при старте
+    click_body = body(gallery_source, "bool GalleryService::_IsClickOnPhoto(")
+    check("click-follows-z-order",
+          "IsAboveInZOrder(root, output)" in click_body
+          and "WS_EX_TOPMOST" not in click_body,
+          "a click on a window above the show (another app, or GMagpie's own main window) "
+          "must go to that window: the old WS_EX_TOPMOST heuristic stole clicks from any "
+          "non-topmost program lying above the gallery")
+    check("photo-foreground-on-start",
+          "_OnScalingStarted();" in body(gallery_source, "bool GalleryService::_StartShowFromPlaylist(")
+          and "AttachThreadInput"
+              in body(gallery_source, "void GalleryService::_BringPhotoToForeground("),
+          "opening the show must bring the photo window to the front (above the active "
+          "window, including GMagpie's main window), without stealing focus from a program "
+          "the user switched to during the ~2 s start")
+
+    # Меню перехода между соседними папками: подменю из ListSiblingFolders,
+    # отдельный диапазон id и переключение без перезапуска сессии.
+    menu_body = body(gallery_source, "void GalleryService::_ShowContextMenu(")
+    switch_body = body(gallery_source, "void GalleryService::_SwitchAlbumTo(")
+    check("sibling-folders-menu",
+          "ListSiblingFolders(_folder" in menu_body
+          and "ID_FOLDER_BASE" in menu_body
+          and "command >= ID_FOLDER_BASE && command < ID_FOLDER_END" in menu_body
+          and "_SwitchAlbumTo(siblingFolders[folderIndex])" in menu_body
+          and "_CancelPendingAuto(false);" in switch_body
+          and not re.search(r'(?<![_.])\b(Stop|Start)\(', switch_body),
+          "the jump menu lists the parent's subfolders (current marked), its ids live in "
+          "their own range, the choice switches the album in place: a session Stop/Start "
+          "there races the async teardown")
+    paused_body = body(gallery_source, "void GalleryService::_SetPaused(bool paused)")
+    check("pause-has-no-toast",
+          "ToastService" not in paused_body,
+          "Space must not pop a toast over the photo (the user found it in the way): "
+          "pausing the slideshow needs no overlay")
+    status_body = body(gallery_source, "void GalleryService::_UpdateStatusOverlay(")
+    check("hover-highlight-survives-status-update",
+          "if (_hoverHighlighted) {\n\t\tgallery_status::SetHighlight(true);" in status_body,
+          "the status line is refreshed on every page and Update clears the hover highlight: "
+          "a shown highlight must be restored, otherwise it flickers off and the one-shot "
+          "hover timer never re-arms until the cursor leaves and returns")
+
+    # Диагностика кучи: выключена по умолчанию, проверки на своём потоке, обработчик
+    # не глотает исключение и не ловит first-chance AV (только порчу кучи в VEH).
+    check("heap-diagnostics-wired",
+          "HeapValidate(GetProcessHeap(), 0, nullptr)"
+              in body(gallery_source, "void GalleryService::_HeapCheckThreadProc(")
+          and "AddVectoredExceptionHandler"
+              in body(gallery_source, "void GalleryService::_StartHeapChecks(")
+          and "SetUnhandledExceptionFilter"
+              in body(gallery_source, "void GalleryService::_StartHeapChecks(")
+          and "request_stop" in body(gallery_source, "void GalleryService::_StopHeapChecks(")
+          and "CreateFileW" in body(gallery_source, "void GalleryService::_WriteDiagnosticReport(")
+          and "WriteFile(" in body(gallery_source, "void GalleryService::_WriteDiagnosticReport(")
+          and "RtlCaptureStackBackTrace"
+              in body(gallery_source, "void GalleryService::_WriteDiagnosticReport(")
+          and "ExceptionCode != 0xC0000374"
+              in body(gallery_source, "LONG CALLBACK GalleryService::_VectoredHandler("),
+          "a heap corruption must leave a crash report with a stack and breadcrumbs "
+          "without blocking the show: validation runs on its own thread, the VEH only "
+          "takes heap corruption (first-chance AVs are normal), and the handler never "
+          "swallows the exception")
+    check("heap-checks-default-off",
+          "bool _galleryHeapChecks = false;" in text("GMagpie/AppSettings.h"),
+          "heap diagnostics slow the show down (HeapValidate holds the heap lock) and "
+          "must stay opt-in, like every new feature")
+
+    # Автопереход готовит следующую страницу под удержанием кадра и отменяется
+    # с возвратом запроса на показанную страницу.
+    copy_body_hold = body(renderer, "void Renderer::_CopySceneToTarget(")
+    check("autoadvance-holds-original",
+          copy_body_hold.count("_photoHoldOriginal.load(") >= 2
+          and "_isPassThroughActive" in copy_body_hold,
+          "the auto-advance must not show the next page's pre-upscale original: both "
+          "photo branches honour the hold, but Compare (pass-through) must still show "
+          "the original")
+    check("autoadvance-cancel-restores-page",
+          "_CancelPendingAuto(false);" in body(gallery_source, "void GalleryService::_Navigate(")
+          and "_CancelPendingAuto(false);" in body(gallery_source, "void GalleryService::_Cleanup(")
+          and "_CancelPendingAuto(true);" in body(gallery_source, "void GalleryService::_ShowContextMenu(")
+          and "RequestPhoto(_playlist[_index])"
+              in body(gallery_source, "void GalleryService::_CancelPendingAuto("),
+          "a user action during the prepared page must drop the hold and steer the pipeline "
+          "back to the shown page; navigation requests its own page, stopping has nothing "
+          "to restore")
+
+    # Бюджет видеопамяти: решение принимается до построения апскейла и до предзагрузки модели
+    resize_body = body(renderer, "ID3D11Texture2D* Renderer::_ResizePhotoEffects(")
+    budget_body = body(renderer, "size_t Renderer::_BudgetLimitedStages(")
+    vsr_plan_body = body(renderer, "void Renderer::_UpdatePhotoVsrPlan(")
+    check("vram-budget-guard",
+          "DecidePhotoUpscale(" in budget_body
+          and "AvailableVideoMemory()" in budget_body
+          and "_BudgetLimitedStages(" in resize_body
+          and "DecidePhotoUpscale(" in vsr_plan_body
+          and vsr_plan_body.index("DecidePhotoUpscale(") < vsr_plan_body.index("RTXVideoDenoiser::Preload("),
+          "a page whose upscale needs more video memory than is free must not be upscaled: "
+          "the decision is taken before the chain is built (both the first page and page "
+          "rebuilds) and before the prefetcher loads the VSR model")
+
     # --- ScalingService: a photo session must not relaunch the app -----------
     restart = [m for m in re.findall(r"shouldRestartForSmoothMotion\s*=\s*([^;]+);",
                                      text("GMagpie/ScalingService.cpp"))
@@ -167,9 +438,18 @@ def run_checks():
           "DecideGalleryKey(((KBDLLHOOKSTRUCT*)lParam)->vkCode)" in keyboard
           and "case VK_" not in keyboard,
           "the meaning of a key must come from the tested map, not from an inline switch in the hook")
-    check("keys-need-focus", guarded_by(keyboard, "self._OnKeyAction(action)", "_IsSessionForeground()"),
+    check("keys-need-focus", guarded_by(keyboard, "_OnKeyAction(action)", "_IsSessionForeground()"),
           "hotkeys including Esc must reach ordinary applications while the slideshow is "
           "not in the foreground")
+    check("hook-defers-actions",
+          "TryEnqueue([action] { GalleryService::Get()._OnKeyAction(action); })" in keyboard
+          and "self._OnKeyAction(" not in keyboard
+          and "TryEnqueue([delta] { GalleryService::Get()._OnMouseWheel(delta); })"
+              in body(gallery, "LRESULT CALLBACK GalleryService::_MouseHookProc(")
+          and "self._OnMouseWheel(" not in body(gallery, "LRESULT CALLBACK GalleryService::_MouseHookProc("),
+          "the LL hooks only decide and swallow; the action (Delete runs SHFileOperationW with a modal "
+          "pump, Stop, toasts, XAML progress) runs from the dispatcher queue, otherwise exceeding "
+          "LowLevelHooksTimeout makes Windows silently remove the hook")
     check("menu-owns-input-while-open",
           "!self._menuOpen" in keyboard and "!self._menuOpen" in body(gallery, "LRESULT CALLBACK GalleryService::_MouseHookProc("),
           "while the context menu is open the arrows/Enter/Esc/wheel belong to it: without the "
@@ -179,7 +459,8 @@ def run_checks():
           "TrackPopupMenuEx" in menu and "TPM_RETURNCMD" in menu and "_menuOpen = true" in menu
           and "_menuOpen = false" in menu
           and "_ShowContextMenu(" in body(gallery, "LRESULT CALLBACK GalleryService::_MouseHookProc(")
-          and "Dispatcher().TryEnqueue" in body(gallery, "LRESULT CALLBACK GalleryService::_MouseHookProc("),
+          and "TryEnqueue([pt] { GalleryService::Get()._ShowContextMenu(pt, true); });"
+              in body(gallery, "LRESULT CALLBACK GalleryService::_MouseHookProc("),
           "the menu is the system popup menu (mouse and keyboard for free); it is modal, so it may only "
           "be opened from the dispatcher queue, never from inside the LL hook (LowLevelHooksTimeout)")
     check("right-click-opens-menu",
@@ -202,13 +483,14 @@ def run_checks():
 
     mouse = body(gallery, "LRESULT CALLBACK GalleryService::_MouseHookProc(")
     check("wheel-data-source",
-          mouse.count("HIWORD(((MSLLHOOKSTRUCT*)lParam)->mouseData)") >= 2,
+          "HIWORD(((MSLLHOOKSTRUCT*)lParam)->mouseData)" in mouse
+          and "wParam == WM_MOUSEWHEEL || wParam == WM_MOUSEHWHEEL" in mouse,
           "a low-level mouse hook carries the wheel delta in MSLLHOOKSTRUCT.mouseData; "
           "reading wParam made the delta always 0 and the wheel did nothing")
-    check("wheel-need-focus", guarded_by(mouse, "self._OnMouseWheel(", "_IsSessionForeground()"),
+    check("wheel-need-focus", guarded_by(mouse, "_OnMouseWheel(delta)", "_IsSessionForeground()"),
           "the wheel must page only while the slideshow is in the foreground")
 
-    cycle_body = body(gallery, "void GalleryService::_ApplyUpscaler(int next, bool silent)")
+    cycle_body = body(gallery, "bool GalleryService::_ApplyUpscaler(int next, bool silent)")
     check("restart-keeps-page",
           "RestartPhotoEffects(std::move(effects)" in cycle_body
           and "RequestPhoto(_playlist[_index])" in cycle_body
@@ -285,7 +567,7 @@ def run_checks():
     check("home-shows-gallery-progress",
           "ViewModel.GalleryProgressText" in text("GMagpie/HomePage.xaml")
           and "GalleryService::Get().ProgressIndex()" in text("GMagpie/HomeViewModel.cpp")
-          and "ProgressChanged.Invoke(_index + 1" in body(gallery, "void GalleryService::_ShowCurrent(")
+          and "ProgressChanged.Invoke(_index + 1" in body(gallery, "void GalleryService::_PresentCurrentPage(")
           and "ProgressChanged.Invoke(0, 0);" in body(gallery, "void GalleryService::_Cleanup("),
           "the home page shows the slideshow position next to the resume button (same "
           "'N / M' as the status line): the gallery must publish every page and the "
@@ -299,6 +581,24 @@ def run_checks():
           "the slideshow instance must live next to the user's GMagpie: its own "
           "single-instance group (no SHOWME/QUIT fights), no global hotkey hook, no "
           "update check - a plain launch keeps the original full behaviour")
+    constants = text("Shared/CommonSharedConstants.h")
+    check("gmagpie-instance-separated",
+          "{d25d7cdb-b813-432d-87a4-26acfc07c899}" in constants
+          and "{042e39d1-9f11-4304-8634-112ae210862e}" in constants
+          and "{ee3e3646-3834-4faa-929c-1e50406cf8b8}" in app
+          and "4C416227" not in constants and "BD7A3F98" not in constants
+          and "E494C456" not in app
+          and 'L"WM_GMAGPIE_SHOWME"' in constants and 'L"WM_GMAGPIE_QUIT"' in constants
+          and 'L"GMagpieScalingChanged"' in constants and 'L"GMagpieTouchHelper"' in constants
+          and 'L"WM_MAGPIE_SHOWME"' not in constants and 'L"MagpieScalingChanged"' not in constants
+          and "Window_GMagpie_967EB565" in constants and "Window_Magpie_967EB565" not in constants
+          and 'L"GMagpie_TouchHelper"' in constants and 'L"Magpie_TouchHelper"' not in constants
+          and 'Text="GMagpie"' in text("GMagpie/TitleBarControl.xaml")
+          and 'Content="GMagpie"' in text("GMagpie/SettingsPage.xaml"),
+          "GMagpie and upstream Magpie must run side by side: every system-wide name "
+          "(single-instance and elevated mutexes, the TouchHelper mutex, the registered "
+          "SHOWME/QUIT/scaling messages and the two window classes found across "
+          "processes) must be a GMagpie name, and the window title must say GMagpie")
     scaling = text("GMagpie/ScalingService.cpp")
     check("gallery-lite-no-foreground-watcher",
           "IsGalleryLiteMode()" in scaling
@@ -337,25 +637,27 @@ def run_checks():
           "an Idle that no longer matches State() (photo session replaced by a forced "
           "game scaling) must still drop the photo flag/stage and notify the gallery")
     check("click-on-own-output-is-photo",
-          "if (pid == GetCurrentProcessId()) return true;"
-          in body(gallery, "bool GalleryService::_IsClickOnPhoto("),
+          all(token in body(gallery, "bool GalleryService::_IsClickOnPhoto(")
+              for token in ("root == output", "root == stage", "root == status")),
           "the output window is sometimes not click-through (CursorManager toggles "
-          "WS_EX_TRANSPARENT dynamically), so rejecting every own window killed right-click "
-          "on the photo and left-click refocus; own windows over the frame are the show's "
-          "layers, only a foreign topmost panel must be rejected")
+          "WS_EX_TRANSPARENT dynamically): the show's own windows must still count as the photo, "
+          "while a window above the show (another app or GMagpie's main window) gets the click")
     check("gallery-start-timer-failure-cleans-up",
-          "catch (const winrt::hresult_error& e)" in body(gallery, "bool GalleryService::Start(")
+          "catch (const winrt::hresult_error& e)" in body(gallery, "bool GalleryService::_EnsureAutoTimer(")
+          and "_Cleanup();" in body(gallery, "bool GalleryService::_StartShowFromPlaylist(")
           and "try {\n\t\tProgressChanged.Invoke(0, 0);" in gallery,
           "a throwing timer or progress subscriber must not leave hooks/session hanging "
           "or terminate the noexcept cleanup")
     show_body = body(gallery, "void GalleryService::_ShowCurrent(")
+    present_body = body(gallery, "void GalleryService::_PresentCurrentPage(")
     check("page-request-first-in-hook",
-          show_body.index("RequestPhoto(") < show_body.index("_UpdateStatusOverlay(")
-          and "_UpdateStatusOverlay();\n\t_PersistSession" not in show_body
-          and "_statusUpdateQueued" in show_body,
+          show_body.index("RequestPhoto(") < show_body.index("_PresentCurrentPage(")
+          and "_UpdateStatusOverlay(" not in show_body
+          and "_UpdateStatusOverlay();\n\t_PersistSession" not in present_body
+          and "_statusUpdateQueued" in present_body,
           "_ShowCurrent runs inside the LL keyboard hook: the page request must go first and the "
-          "status line (WIC file read) must be deferred, or a loaded system stalls the hook and "
-          "the next key press")
+          "status line (WIC file read) must be deferred to _PresentCurrentPage, or a loaded system "
+          "stalls the hook and the next key press")
     check("upscale-state-notified-on-both-paths",
           re.search(r"_frontendFrameMetadata = directMetadata;\s*(?://[^\n]*\n\s*)*_NotifyPhotoUpscaleStateShown\(\);",
                     renderer_cpp) is not None,
@@ -374,7 +676,7 @@ def run_checks():
           and "std::chrono::steady_clock::now() - waitStart < std::chrono::seconds(1)" in renderer_cpp,
           "a page the user already moved past must not cost GPU time (chain rebuild, upscale); "
           "its original is shown by the frontend anyway, so a held arrow still shows every page")
-    cycle_loop = body(gallery, "bool GalleryService::Start(")
+    cycle_loop = body(gallery, "bool GalleryService::_StartShowFromPlaylist(")
     cycle_loop = cycle_loop[cycle_loop.find("for (const std::string& name : UPSCALER_CANDIDATES)"):][:600]
     check("fixed-ratio-upscalers-listed",
           "GetEffect(" in cycle_loop and "CanScale()" not in cycle_loop
@@ -395,7 +697,7 @@ def run_checks():
     copy_body = body(renderer, "void Renderer::_CopySceneToTarget(")
     check("photo-original-independent-of-upscale",
           0 <= request_body.find("_RequestPhotoOriginal(") < request_body.find("_frameSource->RequestPhotoFile(")
-          and "const bool original = _IsPhotoOriginalShown();" in copy_body
+          and "const bool original = _IsPhotoOriginalShown() && !holdOriginal;" in copy_body
           and "_PublishPhotoPreview" not in renderer_cpp,
           "the page's original is decoded by its own thread and drawn by the frontend - never "
           "queued behind the backend: a running upscale (seconds for VSR) kept the previous photo "
@@ -501,10 +803,10 @@ def run_checks():
 
     # --- Review follow-ups: the fixes that came out of the review ------------
     callback = body(gallery, "winrt::auto_revoke, [this](bool isScaling)")
-    deferred = callback.find("TryEnqueue")
+    cleanup_enqueue = "TryEnqueue([this] {\n\t\t\t\tif (_running) {\n\t\t\t\t\t_Cleanup();"
     check("cleanup-not-from-its-own-event",
-          deferred != -1 and "_Cleanup()" not in callback[:deferred]
-          and "_Cleanup();" in callback[deferred:],
+          cleanup_enqueue in callback
+          and "_Cleanup()" not in callback[:callback.index(cleanup_enqueue)],
           "unsubscribing from inside the event's own callback removes the element while "
           "IsScalingChanged.Invoke walks the delegate list (Event.h forbids it) and could "
           "drop the next subscriber; the cleanup must go to the next dispatcher turn")
@@ -545,11 +847,15 @@ def run_checks():
     # --- defaults: no autoplay unless someone asked for it -------------------
     cli = body(text("GMagpie/App.cpp"), "static void _TryStartGalleryFromCommandLine()")
     check("cli-default-interval",
-          "uint32_t interval = 0;" in cli and "value > 0 ? static_cast<uint32_t>(value) : 0" in cli,
+          "double interval = 0.0;" in cli and "bool hasInterval = false;" in cli
+          and "ParseGalleryInterval(argv[++i]).value_or(0.0)" in cli,
           "the interval default is 0 seconds; a negative or missing value must not start an "
-          "autoplay nobody asked for")
-    check("ui-default-interval", "double _galleryInterval = 0.0;" in text("GMagpie/HomeViewModel.h"),
-          "the UI interval default must stay 0 as the user asked")
+          "autoplay nobody asked for, and an explicit --interval 0 must not be replaced by the saved value")
+    check("ui-default-interval",
+          "double _galleryInterval = 0.0;" in text("GMagpie/AppSettings.h")
+          and "double _galleryInterval" not in text("GMagpie/HomeViewModel.h"),
+          "the UI interval default must stay 0 as the user asked; AppSettings is its only source, "
+          "the home page keeps no second copy")
 
     return failures
 
@@ -590,7 +896,7 @@ REGRESSIONS = {
         [("if (action != GalleryKeyAction::PassThrough && self._IsSessionForeground()) {",
           "if (action != GalleryKeyAction::PassThrough) {")]),
     "menu-owns-input-while-open": ("GMagpie/GalleryService.cpp",
-        [("if (nCode >= 0 && self._running && !self._menuOpen &&\n\t\t(wParam == WM_KEYDOWN",
+        [("if (nCode >= 0 && self._running && !self._apiSession && !self._menuOpen && !self._settingsOpen &&\n\t\t(wParam == WM_KEYDOWN",
           "if (nCode >= 0 && self._running &&\n\t\t(wParam == WM_KEYDOWN")]),
     "menu-is-native-and-modal-safe": ("GMagpie/GalleryService.cpp",
         [("App::Get().Dispatcher().TryEnqueue([pt] { GalleryService::Get()._ShowContextMenu(pt, true); });",
@@ -616,6 +922,8 @@ REGRESSIONS = {
     "gallery-lite-coexists": ("GMagpie/App.cpp",
         [(" std::wstring(CommonSharedConstants::SINGLE_INSTANCE_MUTEX_NAME) + L\"-Gallery\"",
           " CommonSharedConstants::SINGLE_INSTANCE_MUTEX_NAME")]),
+    "gmagpie-instance-separated": ("Shared/CommonSharedConstants.h",
+        [("{d25d7cdb-b813-432d-87a4-26acfc07c899}", "{4C416227-4A30-4A2F-8F23-8701544DD7D6}")]),
     "gallery-lite-no-foreground-watcher": ("GMagpie/ScalingService.cpp",
         [("if (!App::Get().IsGalleryLiteMode()) {", "if (true) {")]),
     "start-last-resets-failure-reason": ("GMagpie/GalleryService.cpp",
@@ -641,8 +949,8 @@ REGRESSIONS = {
     "gallery-start-timer-failure-cleans-up": ("GMagpie/GalleryService.cpp",
         [("} catch (const winrt::hresult_error& e) {", "} catch (...) {")]),
     "page-request-first-in-hook": ("GMagpie/GalleryService.cpp",
-        [("\tScalingService::Get().RequestPhoto(_playlist[_index]);\n\t_PrefetchNext();",
-          "\t_UpdateStatusOverlay();\n\tScalingService::Get().RequestPhoto(_playlist[_index]);\n\t_PrefetchNext();")]),
+        [("\tScalingService::Get().RequestPhoto(_playlist[_index]);\n\t_PresentCurrentPage();",
+          "\t_UpdateStatusOverlay();\n\tScalingService::Get().RequestPhoto(_playlist[_index]);\n\t_PresentCurrentPage();")]),
     "upscale-state-notified-on-both-paths": ("GMagpie.Core/Renderer.cpp",
         [("_frontendFrameMetadata = directMetadata;\n\t\t// Прямой путь",
           "_frontendFrameMetadata = directMetadata;\n\t\tif (false)\n\t\t// Прямой путь")]),
@@ -653,8 +961,7 @@ REGRESSIONS = {
         [("\t\t\t\tif (_frameSource->HasPendingPhotoRequest()) {\n\t\t\t\t\tLogger::Get().Info(\"Фото: апскейл пропущен",
           "\t\t\t\tif (false) {\n\t\t\t\t\tLogger::Get().Info(\"Фото: апскейл пропущен")]),
     "click-on-own-output-is-photo": ("GMagpie/GalleryService.cpp",
-        [("if (pid == GetCurrentProcessId()) return true;",
-          "if (pid == GetCurrentProcessId()) return false;")]),
+        [("root == output || root == stage || root == status", "false")]),
     "fixed-ratio-upscalers-listed": ("GMagpie/GalleryService.cpp",
         [("if (EffectsService::Get().GetEffect(StrHelper::UTF8ToUTF16(effect))) {",
           "if (const auto info = EffectsService::Get().GetEffect(StrHelper::UTF8ToUTF16(effect)); info && info->CanScale()) {")]),
@@ -664,7 +971,7 @@ REGRESSIONS = {
         [("\t\t\tif (_photoRebindPending) {\n\t\t\t\tLogger::Get().Info(\"Фото: принудительная перерисовка пропущена",
           "\t\t\tif (false) {\n\t\t\t\tLogger::Get().Info(\"Фото: принудительная перерисовка пропущена")]),
     "photo-original-independent-of-upscale": ("GMagpie.Core/Renderer.cpp",
-        [("const bool original = _IsPhotoOriginalShown();", "const bool original = false;")]),
+        [("const bool original = _IsPhotoOriginalShown() && !holdOriginal;", "const bool original = false;")]),
     "gallery-toast-not-over-photo-center": ("GMagpie/ToastPage.cpp",
         [("if (bottomRight && tipSize.cx > 0 && tipSize.cy > 0) {", "if (false) {"),
          ("\t\t\t\tif (_bottomRightAnchor) {\n\t\t\t\t\tif (const SIZE tipSize = _MeasureTip();",
@@ -677,6 +984,59 @@ REGRESSIONS = {
         [("\t\t\t\t_DrawPhotoSceneScaled(scene, rtv, view, original ? _frontendPhotoOriginalSrv.get() : nullptr);", "")]),
     "photo-scene-copy-before-draw": ("GMagpie.Core/Renderer.cpp",
         [("\tdc->CopyResource(_photoSceneCopy.get(), scene);", "")]),
+    "png-alpha-over-black": ("GMagpie.Core/PhotoFrameSource.cpp",
+        [("wgi::BitmapAlphaMode::Straight,\n\t\t\ttransform",
+          "wgi::BitmapAlphaMode::Ignore,\n\t\t\ttransform")]),
+    "slideshow-waits-for-upscale": ("GMagpie/GalleryService.cpp",
+        [("if (_WaitForUpscale(ready)) {", "if (false) {")]),
+    "upscale-state-tagged-with-page": ("GMagpie.Core/Renderer.cpp",
+        [("static_cast<LPARAM>(page)", "0")]),
+    "settings-dialog-dark": ("GMagpie/GalleryService.cpp",
+        [("wc.hbrBackground = BackgroundBrush();",
+          "wc.hbrBackground = GetSysColorBrush(COLOR_BTNFACE);")]),
+    "pause-has-no-toast": ("GMagpie/GalleryService.cpp",
+        [("void GalleryService::_SetPaused(bool paused) {\n\tif (paused) {",
+          "void GalleryService::_SetPaused(bool paused) {\n\tToastService::Get();\n\tif (paused) {")]),
+    "hover-highlight-survives-status-update": ("GMagpie/GalleryService.cpp",
+        [("\tif (_hoverHighlighted) {\n\t\tgallery_status::SetHighlight(true);\n\t}\n", "")]),
+    "heap-diagnostics-wired": ("GMagpie/GalleryService.cpp",
+        [("HeapValidate(GetProcessHeap(), 0, nullptr)", "true")]),
+    "heap-checks-default-off": ("GMagpie/AppSettings.h",
+        [("bool _galleryHeapChecks = false;", "bool _galleryHeapChecks = true;")]),
+    "autoadvance-holds-original": ("GMagpie.Core/Renderer.cpp",
+        [("_photoHoldOriginal.load(std::memory_order_acquire) && !_isPassThroughActive",
+          "false")]),
+    "autoadvance-cancel-restores-page": ("GMagpie/GalleryService.cpp",
+        [("_CancelPendingAuto(false);", "")]),
+    "scaling-window-own-process": ("GMagpie.Core/ScalingWindow.cpp",
+        [("Win32Helper::FindOwnWindow(CommonSharedConstants::SCALING_WINDOW_CLASS_NAME)",
+          "FindWindow(CommonSharedConstants::SCALING_WINDOW_CLASS_NAME, nullptr)")]),
+    "vram-budget-guard": ("GMagpie.Core/Renderer.cpp",
+        [("DecidePhotoUpscale(", "PhotoUpscaleIgnored(")]),
+    "cursor-free-in-photo-letterbox": ("GMagpie.Core/CursorManager.cpp",
+        [("!options.photoSession;", ";")]),
+    "photo-uses-system-cursor": ("GMagpie.Core/CursorManager.cpp",
+        [("|| options.photoSession);", ");")]),
+    "counter-always-enabled": ("GMagpie/GalleryService.cpp",
+        [("} else if (wParam == WM_MOUSEMOVE) {", "} else if (wParam == WM_MOUSEMOVE && false) {")]),
+    "clipboard-image-opens-unsaved": ("GMagpie/GalleryService.cpp",
+        [("if (_clipboardSession || _apiSession) return;", "")]),
+    "copy-upscaled-to-clipboard": ("GMagpie/GalleryService.cpp",
+        [("AppendMenuW(menu.get(), MF_STRING, ID_COPY_UPSCALED, _ResourceString(L\"Gallery_Menu_CopyUpscaled\").c_str());", "")]),
+    "local-upscale-api": ("GMagpie/GalleryApiServer.cpp",
+        [("inet_pton(AF_INET, \"127.0.0.1\"", "inet_pton(AF_INET, \"0.0.0.0\"")]),
+    "api-toggle-in-main-settings": ("GMagpie/SettingsPage.xaml",
+        [("Home_Advanced_ApiServer", "")]),
+    "api-port-in-ui": ("GMagpie/SettingsPage.xaml",
+        [("Home_Advanced_ApiServerPort", "")]),
+    "api-vsr-profile-original": ("GMagpie/GalleryService.cpp",
+        [("_originalFirst[0].name == id", "false")]),
+    "click-follows-z-order": ("GMagpie/GalleryService.cpp",
+        [("IsAboveInZOrder(root, output)", "false")]),
+    "photo-foreground-on-start": ("GMagpie/GalleryService.cpp",
+        [("_OnScalingStarted();", "")]),
+    "sibling-folders-menu": ("GMagpie/GalleryService.cpp",
+        [("\t_CancelPendingAuto(false);\n", "")]),
     "overlay-owned-reanchors-below-photo": ("GMagpie/GalleryService.cpp",
         [("0, 0, 0, 0, nullptr, nullptr", "0, 0, 0, 0, owner, nullptr")]),
     "overlay-layered-sinks-below-photo": ("GMagpie/GalleryService.cpp",
@@ -705,18 +1065,20 @@ REGRESSIONS = {
     "wheel-data-source": ("GMagpie/GalleryService.cpp",
         [("HIWORD(((MSLLHOOKSTRUCT*)lParam)->mouseData)", "GET_WHEEL_DELTA_WPARAM(wParam)")]),
     "wheel-need-focus": ("GMagpie/GalleryService.cpp",
-        [("if (delta != 0 && self._IsSessionForeground()) {\n\t\t\t\tself._OnMouseWheel",
-          "if (delta != 0) {\n\t\t\t\tself._OnMouseWheel")]),
+        [("if (delta != 0 && self._IsSessionForeground()) {", "if (delta != 0) {")]),
+    "hook-defers-actions": ("GMagpie/GalleryService.cpp",
+        [("if (!App::Get().Dispatcher().TryEnqueue([action] { GalleryService::Get()._OnKeyAction(action); })) {",
+          "self._OnKeyAction(action);\n\t\t\tif (false) {")]),
     "resume-page-clamped": ("GMagpie/GalleryService.cpp",
         [("PhotoResumeIndex(startIndex, _playlist.size())", "startIndex")]),
     "state-saved-before-reset": ("GMagpie/GalleryService.cpp",
-        [("\tif (_running) {\n\t\t_PersistSession(true);\n\t}\n\ttry {", "try {")]),
+        [("\tif (wasShowing) {\n\t\t_PersistSession(true);\n\t}\n\ttry {", "try {")]),
     "prefetch-follows-direction": ("GMagpie/GalleryService.cpp",
         [("PhotoPrefetchIndex(_index, _playlist.size(), _stepDirection)", "(_index + 1) % _playlist.size()")]),
     "resume-omitted-when-empty": ("GMagpie/AppSettings.cpp",
         [("if (!data._galleryLastFolder.empty()) {", "if (true) {")]),
-    "cli-default-interval": ("GMagpie/App.cpp", [("uint32_t interval = 0;", "uint32_t interval = 3;")]),
-    "ui-default-interval": ("GMagpie/HomeViewModel.h",
+    "cli-default-interval": ("GMagpie/App.cpp", [("double interval = 0.0;", "double interval = 3.0;")]),
+    "ui-default-interval": ("GMagpie/AppSettings.h",
         [("double _galleryInterval = 0.0;", "double _galleryInterval = 5.0;")]),
 }
 

@@ -14,6 +14,8 @@
 #include "ContentDialogHelper.h"
 #include "LocalizationService.h"
 #include "App.h"
+#include "ClipboardImage.h"
+#include "GalleryService.h"
 #include "TitleBarControl.h"
 #include "MainWindow.h"
 #include "CandidateWindowItem.h"
@@ -127,6 +129,34 @@ static void SkipToggleSwitchAnimations(const DependencyObject& elem) {
 				storyboard.SkipToFill();
 			}
 		}
+	}
+}
+
+// Ctrl+V с картинкой в буфере: открыть её в апскейлере без сохранения сессии.
+// Только главное окно и только вне текстовых полей/диалогов; буфер здесь
+// читается на UI-потоке (не в LL-хуке), клавиша подавляется лишь при успехе.
+void RootPage::RootPage_PreviewKeyDown(IInspectable const&, Input::KeyRoutedEventArgs const& args) {
+	if (args.Key() != VirtualKey::V) return;
+	if (!(GetAsyncKeyState(VK_CONTROL) & 0x8000) || (GetAsyncKeyState(VK_MENU) & 0x8000) ||
+		(GetAsyncKeyState(VK_SHIFT) & 0x8000) || (GetAsyncKeyState(VK_LWIN) & 0x8000) ||
+		(GetAsyncKeyState(VK_RWIN) & 0x8000)) {
+		return;
+	}
+	if (GalleryService::Get().IsRunning()) return;
+	if (const IInspectable focused = FocusManager::GetFocusedElement(XamlRoot())) {
+		if (focused.try_as<TextBox>() || focused.try_as<MUXC::NumberBox>() ||
+			focused.try_as<RichEditBox>() || focused.try_as<PasswordBox>() ||
+			focused.try_as<AutoSuggestBox>()) {
+			return;
+		}
+		for (DependencyObject current = focused.try_as<DependencyObject>(); current;) {
+			if (current.try_as<ContentDialog>()) return;
+			current = VisualTreeHelper::GetParent(current);
+		}
+	}
+	if (!ClipboardHasImage()) return;
+	if (GalleryService::Get().StartClipboardImage()) {
+		args.Handled(true);
 	}
 }
 

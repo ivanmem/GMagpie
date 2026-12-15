@@ -54,6 +54,13 @@ struct JsonHelper {
 		bool required = false
 	) noexcept;
 
+	static bool ReadDouble(
+		const rapidjson::GenericObject<true, rapidjson::Value>& obj,
+		const char* name,
+		double& result,
+		bool required = false
+	) noexcept;
+
 	static bool ReadString(
 		const rapidjson::GenericObject<true, rapidjson::Value>& obj,
 		const char* name,

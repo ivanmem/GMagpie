@@ -20,6 +20,9 @@ def extract(source_path, start_anchor, end_anchor):
     code = source[start:end]
     # the slice ends with the doc comment of the following function - keep the
     # code up to and including its own closing brace (and its trailing ';')
+    if "}" not in code:
+        # a plain block of declarations (constants) without a function body
+        return code.rstrip() + "\n"
     cut = code.rindex("}")
     if code[cut + 1:cut + 2] == ";":
         cut += 1
@@ -34,16 +37,19 @@ app = repo / "src/GMagpie/App.cpp"
 parts = [
     ("Renderer.cpp: how many effect stages a photo needs",
      extract(renderer, "size_t CalcPhotoEffectStages(",
-             "ID3D11Texture2D* Renderer::_ResizePhotoEffects(")),
+             "// Сколько стадий апскейла реально строить с учётом свободной видеопамяти.")),
     ("Renderer.cpp: where the photo frame is letterboxed into (scaled copy)",
      extract(renderer, "RECT CalcPhotoSceneViewport(",
              "void Renderer::_CopySceneToTarget(")),
     ("GalleryService.cpp: the supported image extensions",
      extract(gallery, "static const std::unordered_set<std::wstring> SUPPORTED_EXTENSIONS",
              "// Цикл апскейлеров для Num6")),
+    ("GalleryService.cpp: scan and merge budgets",
+     extract(gallery, "constexpr size_t INITIAL_SCAN_MAX",
+             "// Фоновый обход альбома")),
     ("GalleryService.cpp: album scan (recursion, extension filter, order)",
      extract(gallery, "static std::vector<std::wstring> BuildPhotoPlaylist(",
-             "// Контекстное меню и")),
+             "// Интервал автолистания")),
     ("GalleryService.cpp: restoring a page from a changed album",
      extract(gallery, "static size_t PhotoResumeIndex(",
              "bool GalleryService::Start(")),
@@ -74,6 +80,19 @@ parts = [
     ("GalleryService.cpp: EXIF orientations that swap the displayed size",
      extract(gallery, "static bool PhotoAppliesExifRotation(",
              "namespace gallery_status {")),
+    ("GalleryService.cpp: slideshow interval normalization/parsing and page numbers",
+     extract(gallery, "double NormalizeGalleryInterval(",
+             "// Какой апскейлер включить на старте")),
+    ("NvidiaVfxParameters.h: the deployed VSR effect id",
+     extract(repo / "src/GMagpie.Core/include/NvidiaVfxParameters.h",
+             "inline constexpr std::string_view NVIDIA_VFX_VSR_ID",
+             "inline constexpr std::string_view NVIDIA_VFX_TRUE_HDR_ID")),
+    ("GalleryService.cpp: the VSR+Deblur combination id",
+     extract(gallery, "static constexpr std::string_view VSR_DEBLUR_ID",
+             "static const std::vector<std::string> UPSCALER_CANDIDATES")),
+    ("GalleryService.cpp: which upscaler to pick on start",
+     extract(gallery, "static int ChooseUpscalerIndex(",
+             "// Контекстное меню и")),
 ]
 
 out.joinpath("PhotoGalleryUnderTest.h").write_text(

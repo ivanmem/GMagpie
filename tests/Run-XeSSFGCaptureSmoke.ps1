@@ -96,7 +96,7 @@ try {
     [uint32]$owner = 0
     [void][XeSSCaptureQuit]::GetWindowThreadProcessId($window, [ref]$owner)
     if ($owner -eq $app.Id) {
-        [void][XeSSCaptureQuit]::PostMessage($window, [XeSSCaptureQuit]::RegisterWindowMessage('WM_MAGPIE_QUIT'), [IntPtr]::Zero, [IntPtr]::Zero)
+        [void][XeSSCaptureQuit]::PostMessage($window, [XeSSCaptureQuit]::RegisterWindowMessage('WM_GMAGPIE_QUIT'), [IntPtr]::Zero, [IntPtr]::Zero)
     }
     if (!$app.WaitForExit(15000)) { throw "Test GMagpie did not exit: PID $($app.Id), runtime $runtime" }
 }

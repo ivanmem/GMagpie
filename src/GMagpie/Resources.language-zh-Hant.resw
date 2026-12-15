@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!--
     Microsoft ResX Schema
@@ -526,6 +526,18 @@
   </data>
   <data name="Home_Advanced_InlineParams.Header" xml:space="preserve">
     <value>行內效果參數</value>
+  </data>
+  <data name="Home_Advanced_ApiServer.Header" xml:space="preserve">
+    <value>本機放大 API</value>
+  </data>
+  <data name="Home_Advanced_ApiServer.Description" xml:space="preserve">
+    <value>127.0.0.1 上的 HTTP 伺服器（預設連接埠 48123）：接收圖像並傳回放大後的結果。</value>
+  </data>
+  <data name="Home_Advanced_ApiServerPort.Header" xml:space="preserve">
+    <value>本機 API 連接埠</value>
+  </data>
+  <data name="Home_Advanced_ApiServerPort.Description" xml:space="preserve">
+    <value>127.0.0.1 上 HTTP 伺服器的連接埠。按 Enter 或離開輸入框時套用；正在執行的伺服器會以新連接埠重新啟動。</value>
   </data>
   <data name="Home_Advanced_SimulateExclusiveFullscreen.Header" xml:space="preserve">
     <value>執行效果組時模擬獨佔全螢幕</value>
@@ -4513,7 +4525,7 @@
     <value>操作</value>
   </data>
   <data name="Home_Gallery_Keys.Description" xml:space="preserve">
-    <value>方向鍵或滑鼠滾輪翻頁，Space 暫停，右鍵或 Num6 開啟選單（放大器、收藏、刪除），Insert 加入收藏，Delete 移到資源回收筒，Esc 退出。快捷鍵僅在放映視窗處於前景時生效。</value>
+    <value>方向鍵或滑鼠滾輪翻頁，Space 暫停，右鍵或 Num6 開啟選單（放大器、收藏、刪除），Insert 加入收藏，Delete 移到資源回收筒，Esc 退出。快捷鍵僅在放映視窗處於前景時生效。在主視窗按 Ctrl+V 可從剪貼簿開啟圖像進行放大。</value>
   </data>
   <data name="Home_Gallery_Favorite.Header" xml:space="preserve">
     <value>收藏資料夾</value>
@@ -4578,11 +4590,56 @@
   <data name="Gallery_Menu_Resume" xml:space="preserve">
     <value>繼續幻燈片</value>
   </data>
+  <data name="Gallery_Menu_Settings" xml:space="preserve">
+    <value>投影片設定…</value>
+  </data>
+  <data name="Gallery_Menu_JumpFolder" xml:space="preserve">
+    <value>跳轉到資料夾</value>
+  </data>
+  <data name="Gallery_SwitchFolderEmpty" xml:space="preserve">
+    <value>該資料夾中沒有支援的照片</value>
+  </data>
+  <data name="Gallery_SwitchFolderSlow" xml:space="preserve">
+    <value>無法快速掃描該資料夾，請從主視窗開啟</value>
+  </data>
+  <data name="Gallery_Settings_Title" xml:space="preserve">
+    <value>投影片設定</value>
+  </data>
+  <data name="Gallery_Settings_Interval" xml:space="preserve">
+    <value>間隔（秒）：</value>
+  </data>
+  <data name="Gallery_Settings_Paused" xml:space="preserve">
+    <value>暫停</value>
+  </data>
+  <data name="Gallery_Settings_OK" xml:space="preserve">
+    <value>確定</value>
+  </data>
+  <data name="Gallery_Settings_Cancel" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="Gallery_Settings_HeapChecks" xml:space="preserve">
+    <value>堆積檢查（診斷）</value>
+  </data>
+  <data name="Gallery_CounterEdit_Title" xml:space="preserve">
+    <value>跳轉到照片</value>
+  </data>
+  <data name="Gallery_CounterEdit_Label" xml:space="preserve">
+    <value>照片編號：</value>
+  </data>
+  <data name="Gallery_UnreadablePageToast" xml:space="preserve">
+    <value>無法開啟此頁面的照片</value>
+  </data>
   <data name="Gallery_Menu_Delete" xml:space="preserve">
     <value>移到資源回收筒</value>
   </data>
   <data name="Gallery_Menu_SaveAs" xml:space="preserve">
     <value>另存新檔…</value>
+  </data>
+  <data name="Gallery_Menu_CopyUpscaled" xml:space="preserve">
+    <value>複製放大後的圖像到剪貼簿</value>
+  </data>
+  <data name="Gallery_Menu_CopyOriginal" xml:space="preserve">
+    <value>複製原圖到剪貼簿</value>
   </data>
   <data name="Gallery_SaveAs_Filter" xml:space="preserve">
     <value>PNG 影像</value>
@@ -4590,8 +4647,14 @@
   <data name="Message_PhotoUpscaleNotReady" xml:space="preserve">
     <value>這張照片的放大尚未完成，請等百分比變為綠色</value>
   </data>
+  <data name="Message_PhotoCopiedToClipboard" xml:space="preserve">
+    <value>圖像已複製到剪貼簿</value>
+  </data>
   <data name="Gallery_Menu_Stop" xml:space="preserve">
     <value>關閉圖庫</value>
+  </data>
+  <data name="Gallery_Upscaler_Pixelated" xml:space="preserve">
+    <value>像素化</value>
   </data>
   <data name="Gallery_DeletedToast" xml:space="preserve">
     <value>檔案已刪除</value>

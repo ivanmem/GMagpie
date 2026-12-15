@@ -765,6 +765,46 @@ void AppSettings::GalleryFavoriteFolder(std::filesystem::path value) noexcept {
 	SaveAsync();
 }
 
+void AppSettings::GalleryInterval(double value) noexcept {
+	if (value == _galleryInterval) {
+		return;
+	}
+	_galleryInterval = value;
+	SaveAsync();
+}
+
+void AppSettings::GalleryHeapChecks(bool value) noexcept {
+	if (value == _galleryHeapChecks) {
+		return;
+	}
+	_galleryHeapChecks = value;
+	SaveAsync();
+}
+
+void AppSettings::GalleryApiServer(bool value) noexcept {
+	if (value == _galleryApiServer) {
+		return;
+	}
+	_galleryApiServer = value;
+	SaveAsync();
+}
+
+void AppSettings::GalleryApiPort(uint32_t value) noexcept {
+	if (value == _galleryApiPort) {
+		return;
+	}
+	_galleryApiPort = value;
+	SaveAsync();
+}
+
+void AppSettings::GalleryUpscaler(std::string value) noexcept {
+	if (value == _galleryUpscaler) {
+		return;
+	}
+	_galleryUpscaler = std::move(value);
+	SaveAsync();
+}
+
 void AppSettings::_UpdateWindowPlacement() noexcept {
 	const HWND hwndMain = implementation::App::Get().MainWindow().Handle();;
 	if (!hwndMain) {
@@ -921,6 +961,23 @@ std::string AppSettings::_Serialize(const _AppSettingsData& data) {
 	if (!data._galleryFavoriteFolder.empty()) {
 		writer.Key("galleryFavoriteFolder");
 		writer.String(StrHelper::UTF16ToUTF8(data._galleryFavoriteFolder.native()).c_str());
+	}
+	// Пишутся всегда: пропуск значения по умолчанию оставил бы в файле старое
+	writer.Key("galleryInterval");
+	writer.Double(data._galleryInterval);
+	writer.Key("galleryHeapChecks");
+	writer.Bool(data._galleryHeapChecks);
+	writer.Key("galleryApiServer");
+	writer.Bool(data._galleryApiServer);
+	writer.Key("galleryApiPort");
+	writer.Uint(data._galleryApiPort);
+	if (!data._galleryApiToken.empty()) {
+		writer.Key("galleryApiToken");
+		writer.String(data._galleryApiToken.c_str());
+	}
+	if (!data._galleryUpscaler.empty()) {
+		writer.Key("galleryUpscaler");
+		writer.String(data._galleryUpscaler.c_str());
 	}
 	writer.Key("experimentalFrameRefreshVersion");
 	writer.Uint(1);
@@ -1222,6 +1279,19 @@ void AppSettings::_LoadSettings(const rapidjson::GenericObject<true, rapidjson::
 		std::wstring favoriteFolder;
 		JsonHelper::ReadString(root, "galleryFavoriteFolder", favoriteFolder);
 		_galleryFavoriteFolder = std::move(favoriteFolder);
+		JsonHelper::ReadDouble(root, "galleryInterval", _galleryInterval);
+		JsonHelper::ReadBool(root, "galleryHeapChecks", _galleryHeapChecks);
+		JsonHelper::ReadBool(root, "galleryApiServer", _galleryApiServer);
+		JsonHelper::ReadUInt(root, "galleryApiPort", _galleryApiPort);
+		if (_galleryApiPort == 0 || _galleryApiPort > 65535) {
+			_galleryApiPort = 48123;
+		}
+		std::wstring galleryApiToken;
+		JsonHelper::ReadString(root, "galleryApiToken", galleryApiToken);
+		_galleryApiToken = StrHelper::UTF16ToUTF8(galleryApiToken);
+		std::wstring galleryUpscaler;
+		JsonHelper::ReadString(root, "galleryUpscaler", galleryUpscaler);
+		_galleryUpscaler = StrHelper::UTF16ToUTF8(galleryUpscaler);
 	}
 
 	[[maybe_unused]] bool result = ScalingModesService::Get().Import(root, true);

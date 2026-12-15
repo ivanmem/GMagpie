@@ -258,7 +258,7 @@ ScalingError ScalingWindow::_StartImpl(HWND hwndSrc, bool& rendererInitializatio
 		}
 	}
 
-	if (FindWindow(CommonSharedConstants::SCALING_WINDOW_CLASS_NAME, nullptr)) {
+	if (Win32Helper::FindOwnWindow(CommonSharedConstants::SCALING_WINDOW_CLASS_NAME)) {
 		Logger::Get().Error("已存在缩放窗口");
 		return ScalingError::ScalingAlreadyActive;
 	}
@@ -1167,9 +1167,21 @@ void ScalingWindow::RequestPhotoFile(std::wstring path) noexcept {
 	}
 }
 
-void ScalingWindow::SavePhotoUpscaled(std::filesystem::path savePath, std::wstring sourcePath) noexcept {
+void ScalingWindow::SavePhotoUpscaled(std::filesystem::path savePath, std::wstring sourcePath, bool quiet) noexcept {
 	if (_renderer && _options.photoSession) {
-		_renderer->SavePhotoUpscaled(std::move(savePath), std::move(sourcePath));
+		_renderer->SavePhotoUpscaled(std::move(savePath), std::move(sourcePath), quiet);
+	}
+}
+
+void ScalingWindow::CopyPhotoUpscaledToClipboard(std::wstring sourcePath) noexcept {
+	if (_renderer && _options.photoSession) {
+		_renderer->CopyPhotoUpscaledToClipboard(std::move(sourcePath));
+	}
+}
+
+void ScalingWindow::CopyPhotoOriginalToClipboard(std::wstring sourcePath) noexcept {
+	if (_renderer && _options.photoSession) {
+		_renderer->CopyPhotoOriginalToClipboard(std::move(sourcePath));
 	}
 }
 
@@ -1251,9 +1263,11 @@ void ScalingWindow::_CompleteFrontendRender(
 		Logger::Get().Info(fmt::format("Scaling output shown: run={} epoch={} mode={}",
 			RunId(), _sourceCoordinator.Epoch(), IsMonitorCapture() ? "Monitor" : _sourceCoordinator.ModeName()));
 		// 缩放已开始，给用户一个确认；失败路径已有错误提示
-		ShowToast(GetLocalizedString(L"Message_ScalingStarted"));
-		const auto& notice = _renderer->MotionConfigurationNotice();
-		if (!notice.empty()) ShowToast(notice);
+		if (!(_options.photoSession && _options.photoSession->apiSession)) {
+			ShowToast(GetLocalizedString(L"Message_ScalingStarted"));
+			const auto& notice = _renderer->MotionConfigurationNotice();
+			if (!notice.empty()) ShowToast(notice);
+		}
 	}
 }
 
@@ -2432,6 +2446,8 @@ void ScalingWindow::_FinishDestroy() noexcept {
 	}
 
 	_renderer.reset();
+	// Compare не переживает сессию: иначе следующая галерея увидела бы его включённым
+	SetPhotoPassThroughActive(false);
 	NvidiaForegroundCompatibility::FinishRetire();
 	Logger::Get().Info("Renderer 已析构");
 	if (!_ngxFaultedAtRetirementStart && NgxRuntimeGuard::IsFaulted()) {
@@ -2824,6 +2840,20 @@ bool ScalingWindow::_ShowMonitorCapture() noexcept {
 
 bool ScalingWindow::_Show() noexcept {
 	if (IsMonitorCapture()) return _ShowMonitorCapture();
+	// API-сессия: окно вывода никогда не показывается. Координация выполняется,
+	// первый кадр считается исполненным (возврат true до финальной проверки
+	// видимости), показ/фокус/props/оверлей пропускаются; stage не трогаем.
+	if (_options.photoSession && _options.photoSession->apiSession) {
+		if (!_sourceCoordinator.Ready() || _isDestroying || HasPendingSourceTransition()) return false;
+		if (!IsWindowVisible(SourceRoot()) || IsIconic(SourceRoot()) || !_EstablishWindowCoordination()) {
+			if (const auto report = _options.reportErrorDetails)
+				report(_srcTracker.Handle(), ScalingError::ScalingWindowCreationFailed,
+					"API session: window coordination failed", 0);
+			_DelayedStop(false, false);
+			return false;
+		}
+		return true;
+	}
 	if (!_sourceCoordinator.Ready() || _isDestroying || HasPendingSourceTransition()) return false;
 	if (!IsWindowVisible(SourceRoot()) || IsIconic(SourceRoot())) {
 		_DelayedStop(false, true);

@@ -110,6 +110,18 @@
     <ClInclude Include="include\Event.h">
       <Filter>Include</Filter>
     </ClInclude>
+    <ClInclude Include="include\PhotoFileCheck.h">
+      <Filter>Include</Filter>
+    </ClInclude>
+    <ClInclude Include="include\PhotoPixelComposite.h">
+      <Filter>Include</Filter>
+    </ClInclude>
+    <ClInclude Include="include\PhotoPageId.h">
+      <Filter>Include</Filter>
+    </ClInclude>
+    <ClInclude Include="include\PhotoBudget.h">
+      <Filter>Include</Filter>
+    </ClInclude>
     <ClInclude Include="include\WindowBase.h">
       <Filter>Include</Filter>
     </ClInclude>

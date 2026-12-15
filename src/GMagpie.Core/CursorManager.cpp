@@ -945,7 +945,9 @@ void CursorManager::_UpdateCursorState() noexcept {
 	const bool isSrcFocused = ScalingWindow::Get().IsSourceForeground();
 	// The parameter panel can occupy letterboxing. Keep that area reachable
 	// while it is visible, including the approach before ImGui owns the pointer.
-	const bool skipLetterboxing = isSrcFocused && !renderer.IsEffectParametersVisible();
+	// Фото: черные поля - часть кадра, счётчик живёт в них, пропускать их нельзя
+	const bool skipLetterboxing = isSrcFocused && !renderer.IsEffectParametersVisible() &&
+		!options.photoSession;
 	
 	const DWORD style = GetWindowExStyle(hwndScaling);
 	const HWND hwndFore = Win32Helper::GetRealForegroundWindow();
@@ -1138,7 +1140,9 @@ void CursorManager::_UpdateCursorState() noexcept {
 	// 只要光标缩放后的位置在缩放窗口上，且该位置未被其他窗口遮挡，便可以隐藏光标。
 	// 即使当前并未捕获光标也是如此。1:1 独立叠加层下保留原生系统硬件光标。
 	const bool nativeCursor = IsNativeHardwareCursorActive();
-	_ShowSystemCursor(nativeCursor || !_shouldDrawCursor);
+	// Фото: системный курсор показываем всегда - свой рисуется только в области
+	// изображения, а счётчик живёт в полях letterbox
+	_ShowSystemCursor(nativeCursor || !_shouldDrawCursor || options.photoSession);
 
 	_ClipCursorForMonitors(cursorPos);
 
@@ -1509,7 +1513,9 @@ void CursorManager::_ClipCursorForMonitors(POINT cursorPos) noexcept {
 	const RECT& srcRect = renderer.SrcRect();
 	const RECT& destRect = renderer.DestRect();
 
-	const bool skipLetterboxing = ScalingWindow::Get().IsSourceForeground() && !renderer.IsEffectParametersVisible();
+	const bool skipLetterboxing = ScalingWindow::Get().IsSourceForeground() &&
+		!renderer.IsEffectParametersVisible() &&
+		!ScalingWindow::Get().Options().photoSession;
 
 	// 根据当前光标位置的四个方向有无屏幕来确定应该在哪些方向限制光标，但这无法
 	// 处理屏幕之间存在间隙的情况。解决办法是 _StopCapture 只在目标位置存在屏幕时才取消捕获，
@@ -1930,8 +1936,11 @@ bool CursorManager::_StopCapture(POINT& cursorPos, bool onDestroy) noexcept {
 	//
 	// 在有黑边的情况下自动将光标调整到全屏窗口外
 
-	POINT newCursorPos = SrcToScaling(cursorPos, ScalingWindow::Get().IsSourceForeground() &&
-		!ScalingWindow::Get().Renderer().IsEffectParametersVisible());
+	// Фото: поля - часть кадра, не пропускаем их и при выходе из захвата
+	const bool skipLetterboxingOnExit = ScalingWindow::Get().IsSourceForeground() &&
+		!ScalingWindow::Get().Renderer().IsEffectParametersVisible() &&
+		!ScalingWindow::Get().Options().photoSession;
+	POINT newCursorPos = SrcToScaling(cursorPos, skipLetterboxingOnExit);
 
 	if (onDestroy || MonitorFromPoint(newCursorPos, MONITOR_DEFAULTTONULL)) {
 		cursorPos = newCursorPos;

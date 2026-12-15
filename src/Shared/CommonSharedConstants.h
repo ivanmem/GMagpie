@@ -1,18 +1,20 @@
 #pragma once
 
 struct CommonSharedConstants {
-	static constexpr const wchar_t* SINGLE_INSTANCE_MUTEX_NAME = L"{4C416227-4A30-4A2F-8F23-8701544DD7D6}";
-	static constexpr const wchar_t* TOUCH_HELPER_SINGLE_INSTANCE_MUTEX_NAME = L"{BD7A3F98-F4A9-44B6-9C8A-17B8DE00FEC3}";
+	// GMagpie-имена специально отличаются от upstream-Magpie: обе программы
+	// должны запускаться одновременно, а мьютекс/сообщения — общий ресурс системы
+	static constexpr const wchar_t* SINGLE_INSTANCE_MUTEX_NAME = L"{d25d7cdb-b813-432d-87a4-26acfc07c899}";
+	static constexpr const wchar_t* TOUCH_HELPER_SINGLE_INSTANCE_MUTEX_NAME = L"{042e39d1-9f11-4304-8634-112ae210862e}";
 
 	static constexpr const wchar_t* MAIN_WINDOW_CLASS_NAME = L"Magpie_Main";
 	static constexpr const wchar_t* TITLE_BAR_WINDOW_CLASS_NAME = L"Magpie_TitleBar";
 	static constexpr const wchar_t* NOTIFY_ICON_WINDOW_CLASS_NAME = L"Magpie_NotifyIcon";
 	static constexpr const wchar_t* HOTKEY_WINDOW_CLASS_NAME = L"Magpie_Hotkey";
-	static constexpr const wchar_t* SCALING_WINDOW_CLASS_NAME = L"Window_Magpie_967EB565-6F73-4E94-AE53-00CC42592A22";
+	static constexpr const wchar_t* SCALING_WINDOW_CLASS_NAME = L"Window_GMagpie_967EB565-6F73-4E94-AE53-00CC42592A22";
 	static constexpr const wchar_t* RENDERER_CHILD_WINDOW_CLASS_NAME = L"Magpie_Renderer";
 	static constexpr const wchar_t* SCALING_BORDER_HELPER_WINDOW_CLASS_NAME = L"Magpie_ScalingBorderHelper";
 	static constexpr const wchar_t* DDF_WINDOW_CLASS_NAME = L"Window_Magpie_C322D752-C866-4630-91F5-32CB242A8930";
-	static constexpr const wchar_t* TOUCH_HELPER_WINDOW_CLASS_NAME = L"Magpie_TouchHelper";
+	static constexpr const wchar_t* TOUCH_HELPER_WINDOW_CLASS_NAME = L"GMagpie_TouchHelper";
 	static constexpr const wchar_t* TOUCH_HELPER_HOLE_WINDOW_CLASS_NAME = L"Magpie_TouchHelperHole";
 	static constexpr const wchar_t* TOAST_WINDOW_CLASS_NAME = L"Magpie_Toast";
 	// Строка состояния фотогалереи; рендер сообщает ей, применён ли апскейл к показанной странице
@@ -43,10 +45,12 @@ struct CommonSharedConstants {
 	static constexpr UINT WM_GALLERY_UPSCALE_STATE = WM_APP + 0x47;
 	enum PhotoUpscaleState : WPARAM { PHOTO_UPSCALE_PENDING = 0, PHOTO_UPSCALE_APPLIED = 1, PHOTO_UPSCALE_NOT_NEEDED = 2 };
 
-	static constexpr const wchar_t* WM_MAGPIE_SHOWME = L"WM_MAGPIE_SHOWME";
-	static constexpr const wchar_t* WM_MAGPIE_QUIT = L"WM_MAGPIE_QUIT";
-	static constexpr const wchar_t* WM_MAGPIE_SCALINGCHANGED = L"MagpieScalingChanged";
-	static constexpr const wchar_t* WM_MAGPIE_TOUCHHELPER = L"MagpieTouchHelper";
+	// Имена констант сохранены, значения — GMagpie: иначе SHOWME/QUIT одного
+	// экземпляра доставались бы соседней программе Magpie
+	static constexpr const wchar_t* WM_MAGPIE_SHOWME = L"WM_GMAGPIE_SHOWME";
+	static constexpr const wchar_t* WM_MAGPIE_QUIT = L"WM_GMAGPIE_QUIT";
+	static constexpr const wchar_t* WM_MAGPIE_SCALINGCHANGED = L"GMagpieScalingChanged";
+	static constexpr const wchar_t* WM_MAGPIE_TOUCHHELPER = L"GMagpieTouchHelper";
 
 	static constexpr const wchar_t* APP_RESOURCE_MAP_ID = L"GMagpie/Resources";
 

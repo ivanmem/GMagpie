@@ -259,7 +259,7 @@
 				              IsOpen="{x:Bind ViewModel.IsShowTouchSupportInfoBar, Mode=OneWay}"
 				              Severity="Informational">
 					<muxc:InfoBar.Resources>
-						<ResourceDictionary Source="ms-appx:///Magpie/BlueInfoBarStyle.xaml" />
+						<ResourceDictionary Source="ms-appx:///GMagpie/BlueInfoBarStyle.xaml" />
 					</muxc:InfoBar.Resources>
 				</muxc:InfoBar>
 				<muxc:InfoBar x:Uid="Home_TouchSupport_Warn"
@@ -274,6 +274,30 @@
 					</local:SettingsCard.HeaderIcon>
 					<ToggleSwitch x:Uid="ToggleSwitch"
 					              IsOn="{x:Bind ViewModel.IsInlineParams, Mode=TwoWay}" />
+				</local:SettingsCard>
+				<local:SettingsCard x:Uid="Home_Advanced_ApiServer"
+				                    IsWrapEnabled="True">
+					<local:SettingsCard.HeaderIcon>
+						<FontIcon Glyph="&#xE8D7;" />
+					</local:SettingsCard.HeaderIcon>
+					<ToggleSwitch x:Uid="ToggleSwitch"
+					              IsOn="{x:Bind ViewModel.IsGalleryApiServer, Mode=TwoWay}" />
+				</local:SettingsCard>
+				<local:SettingsCard x:Uid="Home_Advanced_ApiServerPort"
+				                    IsWrapEnabled="True">
+					<local:SettingsCard.HeaderIcon>
+						<FontIcon Glyph="&#xE8D7;" />
+					</local:SettingsCard.HeaderIcon>
+					<muxc:NumberBox Width="140"
+					                KeyDown="ApiPortNumberBox_KeyDown"
+					                LargeChange="100"
+					                LostFocus="ApiPortNumberBox_LostFocus"
+					                Maximum="65535"
+					                Minimum="1"
+					                NumberFormatter="{x:Bind local:App.IntegerFormatter, Mode=OneTime}"
+					                SmallChange="1"
+					                SpinButtonPlacementMode="Compact"
+					                Value="{x:Bind ViewModel.GalleryApiPort, Mode=OneWay}" />
 				</local:SettingsCard>
 				<local:SettingsCard x:Uid="Settings_General_SmoothMotionCompatibilityMode"
 				                    IsWrapEnabled="True">
@@ -301,7 +325,7 @@
 							                 Orientation="Horizontal"
 							                 VerticalSpacing="4">
 								<Button Click="{x:Bind ViewModel.LocateMagpieLogs}"
-								        Content="Magpie" />
+								        Content="GMagpie" />
 								<Button Click="{x:Bind ViewModel.LocateTouchHelperLogs}"
 								        Content="TouchHelper" />
 								<Button Click="{x:Bind ViewModel.LocateUpdaterLogs}"

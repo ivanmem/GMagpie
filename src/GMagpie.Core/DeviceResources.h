@@ -19,6 +19,10 @@ public:
 
 	bool IsTearingSupported() const noexcept { return _isTearingSupported; }
 	bool IsFP16Supported() const noexcept { return _isFP16Supported; }
+	// Программный (WARP) адаптер: нативные VSR/Deblur на нём не работают
+	bool IsSoftwareAdapter() const noexcept;
+	// Свободная локальная видеопамять адаптера; UINT64_MAX - неизвестно
+	uint64_t AvailableVideoMemory() const noexcept;
 
 	ID3D11SamplerState* GetSampler(D3D11_FILTER filterMode, D3D11_TEXTURE_ADDRESS_MODE addressMode) noexcept;
 

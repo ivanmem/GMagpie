@@ -6,6 +6,7 @@
       xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
       xmlns:muxc="using:Microsoft.UI.Xaml.Controls"
       Loaded="RootPage_Loaded"
+      PreviewKeyDown="RootPage_PreviewKeyDown"
       mc:Ignorable="d">
 	<Page.Resources>
 		<DataTemplate x:Key="ProfileNavigationItemContentTemplate"

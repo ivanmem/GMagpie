@@ -88,15 +88,16 @@ public static class WinZ {
 }
 '@
 
-$SCALING_CLASS = 'Window_Magpie_967EB565-6F73-4E94-AE53-00CC42592A22'
+$SCALING_CLASS = 'Window_GMagpie_967EB565-6F73-4E94-AE53-00CC42592A22'
 $STAGE_CLASS = 'GMagpie.PhotoStage'
 $STATUS_CLASS = 'GMagpie.GalleryStatus'
 
 $rows = [WinZ]::TopDown()
 
-# Окна только нашего GMagpie (F:\Projects\cpp\Magpie\bin), не любой системы
+# Окна только нашего GMagpie (bin\ в дереве репозитория), не любой системы
+$repoBin = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\bin')) + '\'
 $magpie = Get-Process GMagpie -ErrorAction SilentlyContinue | Where-Object {
-    try { $_.Path -like 'F:\Projects\cpp\Magpie\bin\*' } catch { $false }
+    try { $_.Path.StartsWith($repoBin) } catch { $false }
 }
 if (-not $magpie) { Write-Output 'GMagpie (наш) не запущен — проверять нечего.'; exit 2 }
 $pids = @($magpie.Id)

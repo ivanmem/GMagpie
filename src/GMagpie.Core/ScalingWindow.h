@@ -25,6 +25,17 @@ public:
 		return instance;
 	}
 
+	// Shared-состояние для UI-потока: зеркало АКТИВИРОВАННОГО Compare
+	// (_isPassThroughActive), а не запрошенного: между нажатием и активацией
+	// возможен один тик удержания, это best-effort. Сбрасывается при завершении
+	// сессии в _FinishDestroy.
+	void SetPhotoPassThroughActive(bool value) noexcept {
+		_photoPassThroughActive.store(value, std::memory_order_relaxed);
+	}
+	bool IsPhotoPassThroughActive() const noexcept {
+		return _photoPassThroughActive.load(std::memory_order_relaxed);
+	}
+
 	// 用于检查当前缩放是否结束
 	static uint32_t RunId() noexcept {
 		return _runId.load(std::memory_order_relaxed);
@@ -93,7 +104,9 @@ public:
 	void RequestPhotoPrefetch(std::wstring path) noexcept;
 
 	// Фото-сессия: «Сохранить как» - апскейл показываемой страницы в файл
-	void SavePhotoUpscaled(std::filesystem::path savePath, std::wstring sourcePath) noexcept;
+	void SavePhotoUpscaled(std::filesystem::path savePath, std::wstring sourcePath, bool quiet = false) noexcept;
+	void CopyPhotoUpscaledToClipboard(std::wstring sourcePath) noexcept;
+	void CopyPhotoOriginalToClipboard(std::wstring sourcePath) noexcept;
 	bool RenderNextDLSSFGFrame() noexcept;
 	bool HasPendingDLSSFGFrame() const noexcept { return !_dlssFgFrameJobs.empty(); }
 	bool HasPendingFrontendRender() const noexcept { return _frontendRenderPending; }
@@ -343,6 +356,8 @@ private:
 	GpuPriorityMode _liveRequestedGpuPriority = GpuPriorityMode::High;
 	std::unique_ptr<class Renderer> _renderer;
 	std::unique_ptr<class CursorManager> _cursorManager;
+	// Зеркало Renderer::_isPassThroughActive для UI-потока галереи
+	std::atomic<bool> _photoPassThroughActive{ false };
 
 	class SrcTracker _srcTracker;
 	HMONITOR _captureMonitor = nullptr;

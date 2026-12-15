@@ -11,6 +11,7 @@
 #include <fstream>
 #include <iostream>
 #include <optional>
+#include <stop_token>
 #include <string>
 #include <string_view>
 #include <unordered_set>
@@ -23,6 +24,8 @@
 // min/max из <Windows.h> ломают std::min/std::max в извлечённом коде
 #define NOMINMAX
 #include <Windows.h>
+#include "PhotoPixelComposite.h"
+#include "PhotoBudget.h"
 
 namespace fs = std::filesystem;
 
@@ -228,6 +231,116 @@ void TestPlaylist() {
 	fs::remove_all(root, ec);
 	std::cout << "Playlist: recursion, mixed case, foreign files, directory-with-extension, "
 		"deterministic order, missing and empty folders passed.\n";
+}
+
+void TestAlbumBatch() {
+	// Дерево как на большом альбоме: системные каталоги в корне, фото в подпапках
+	const fs::path root = fs::temp_directory_path()
+		/ ("magpie-gallery-batch-" + std::to_string(
+			std::chrono::steady_clock::now().time_since_epoch().count()));
+	std::error_code ec;
+	fs::create_directories(root / "$RECYCLE.BIN", ec);
+	assert(!ec);
+	fs::create_directories(root / "System Volume Information", ec);
+	fs::create_directories(root / "album" / "deep", ec);
+	for (const char* name : { "root.jpg", "$RECYCLE.BIN/trash.webp",
+		"System Volume Information/sys.png", "album/a.png", "album/deep/b.jpg", "album/notes.txt" }) {
+		std::ofstream(PagePath(root, name)) << "x";
+	}
+
+	const auto future = std::chrono::steady_clock::now() + std::chrono::hours(1);
+	const auto now = [] { return std::chrono::steady_clock::now(); };
+
+	// Системные каталоги отсеиваются ниже корня, чужие файлы не считаются
+	PhotoBatch all = CollectPhotoBatch(root.native(), true, 100, future, std::stop_token{}, now);
+	assert(all.complete);
+	assert(all.files.size() == 3);
+
+	// Корень, открытый напрямую, не фильтруется: фото из него находятся
+	PhotoBatch recycle = CollectPhotoBatch((root / "$RECYCLE.BIN").native(), true, 100, future,
+		std::stop_token{}, now);
+	assert(recycle.complete);
+	assert(recycle.files.size() == 1);
+
+	// Быстрый обход корня не объявляет всё дерево обойдённым, даже если фото в корне есть
+	PhotoBatch peek = CollectPhotoBatch(root.native(), false, 100, future, std::stop_token{}, now);
+	assert(!peek.complete);
+	assert(!peek.files.empty());
+
+	// maxCount ограничивает пачку и снимает complete
+	PhotoBatch limited = CollectPhotoBatch(root.native(), true, 1, future, std::stop_token{}, now);
+	assert(limited.files.size() == 1);
+	assert(!limited.complete);
+
+	// Дедлайн проверяется посреди обхода: часы теста идут по 1 мс, дедлайн через 2 мс
+	auto clock = std::chrono::steady_clock::now();
+	const auto tickingNow = [&clock] {
+		clock += std::chrono::milliseconds(1);
+		return clock;
+	};
+	PhotoBatch timed = CollectPhotoBatch(root.native(), true, 100,
+		std::chrono::steady_clock::now() + std::chrono::milliseconds(2), std::stop_token{}, tickingNow);
+	assert(!timed.complete);
+	assert(timed.files.size() < 3);
+
+	// NextDecodableIndex: сам start проверяется первым, не больше maxTries, без перехода границы
+	assert(NextDecodableIndex(2, 5, 5, [](size_t i) { return i == 2; }) == std::optional<size_t>(2));
+	assert(!NextDecodableIndex(0, 5, 5, [](size_t) { return false; }));
+	assert(NextDecodableIndex(0, 10, 6, [](size_t i) { return i == 5; }) == std::optional<size_t>(5));
+	assert(!NextDecodableIndex(0, 10, 5, [](size_t i) { return i == 5; }));
+	assert(!NextDecodableIndex(4, 5, 5, [](size_t i) { return i == 0; }));
+	assert(!NextDecodableIndex(5, 5, 5, [](size_t) { return true; }));
+
+	// Бюджет тика досчёта: не больше MERGE_BUDGET путей
+	assert(MergeBudget(0) == MERGE_BUDGET);
+	assert(MergeBudget(1999) == 1);
+	assert(MergeBudget(2000) == 0);
+	assert(MergeBudget(5000) == 0);
+
+	// Итог начальной пачки: сразу показывать, обход в фоне или «изображений нет»
+	assert(DecideStartOutcome(10, false) == 2);
+	assert(DecideStartOutcome(10, true) == 2);
+	assert(DecideStartOutcome(0, true) == 0);
+	assert(DecideStartOutcome(0, false) == 1);
+
+	// Слияние досчёта: дедупликация, пропуск несуществующих, старые индексы не сдвигаются
+	std::vector<std::wstring> playlist{ L"a", L"b" };
+	std::unordered_set<std::wstring> known{ L"a", L"b" };
+	const size_t added = MergePhotoPaths(playlist, known, { L"c", L"a", L"missing" },
+		[](const std::wstring& path) { return path != L"missing"; });
+	assert(added == 1);
+	assert((playlist == std::vector<std::wstring>{ L"a", L"b", L"c" }));
+	assert(known.contains(L"c"));
+	// Несуществующий путь не помечен известным: появившись позже, он ещё сможет попасть в плейлист
+	assert(!known.contains(L"missing"));
+
+	// Финальная сортировка: текущая страница сохраняется по пути, пропавшая - клампится
+	std::vector<std::wstring> sorted{ L"b", L"c", L"a" };
+	size_t index = 1;
+	SortPhotoPlaylist(sorted, L"c", index);
+	assert((sorted == std::vector<std::wstring>{ L"a", L"b", L"c" }));
+	assert(index == 2);
+	index = 2;
+	SortPhotoPlaylist(sorted, L"gone", index);
+	assert(index == 2);
+	index = 99;
+	SortPhotoPlaylist(sorted, L"gone", index);
+	assert(index == 2);
+	std::vector<std::wstring> noPages;
+	size_t noPagesIndex = 5;
+	SortPhotoPlaylist(noPages, L"x", noPagesIndex);
+	assert(noPagesIndex == 0);
+
+	// Resume: один раз, с клампом, только без openFile и без листания пользователем
+	assert(ResolveResumePage(5, 3, true, false, 5, [](size_t) { return true; }) == std::optional<size_t>(2));
+	assert(!ResolveResumePage(0, 3, false, false, 5, [](size_t) { return true; }));
+	assert(!ResolveResumePage(0, 3, true, true, 5, [](size_t) { return true; }));
+	assert(!ResolveResumePage(0, 0, true, false, 5, [](size_t) { return false; }));
+	assert(ResolveResumePage(1, 4, true, false, 5, [](size_t i) { return i == 2; }) == std::optional<size_t>(2));
+
+	fs::remove_all(root, ec);
+	std::cout << "Album batch: system folders skipped below the root, the root itself kept, "
+		"root peek never complete, max count and deadline stop the walk, decodable index passed.\n";
 }
 
 void TestResumeIndex() {
@@ -531,11 +644,218 @@ void TestPhotoSceneViewport() {
 		"takes the 1:1 path, target clipping and offsets passed.\n";
 }
 
+// Интервал слайдшоу и номер страницы: одни и те же чистые правила у CLI,
+// главной страницы и окна галереи (минимум 0,1 с, 0 - выключено)
+void TestSlideshowIntervalAndPage() {
+	// Нормализация: мусор и отрицательное - выключено, минимум и максимум
+	assert(NormalizeGalleryInterval(std::nan("")) == 0);
+	assert(NormalizeGalleryInterval(-1.0) == 0);
+	assert(NormalizeGalleryInterval(0.0) == 0);
+	assert(NormalizeGalleryInterval(0.05) == 0.1);
+	assert(NormalizeGalleryInterval(0.1) == 0.1);
+	assert(NormalizeGalleryInterval(2.5) == 2.5);
+	assert(NormalizeGalleryInterval(3600.0) == 3600.0);
+	assert(NormalizeGalleryInterval(3601.0) == 3600.0);
+
+	// Разбор текста: точка и запятая равнозначны, пробелы по краям допустимы
+	assert(ParseGalleryInterval(L"1,5") == 1.5);
+	assert(ParseGalleryInterval(L"1.5") == 1.5);
+	assert(ParseGalleryInterval(L" 2 ") == 2.0);
+	assert(ParseGalleryInterval(L"0") == 0.0);
+	assert(!ParseGalleryInterval(L""));
+	assert(!ParseGalleryInterval(L"  "));
+	assert(!ParseGalleryInterval(L"abc"));
+	assert(!ParseGalleryInterval(L"-1"));
+	assert(!ParseGalleryInterval(L"1.2.3"));
+
+	// Секунды -> миллисекунды: 0,3 с ровно 300 (двоичная дробь не даёт 299)
+	assert(IntervalMilliseconds(0.3) == std::chrono::milliseconds(300));
+	assert(IntervalMilliseconds(0.1) == std::chrono::milliseconds(100));
+
+	// Номер страницы: с единицы на входе, с нуля на выходе, кламп к альбому
+	assert(PhotoPageFromText(L"12", 340) == 11);
+	assert(PhotoPageFromText(L"999", 340) == 339);
+	assert(PhotoPageFromText(L" 1 ", 340) == 0);
+	assert(!PhotoPageFromText(L"0", 340));
+	assert(!PhotoPageFromText(L"abc", 340));
+	assert(!PhotoPageFromText(L"", 340));
+	assert(!PhotoPageFromText(L"5", 0));
+	assert(!PhotoPageFromText(L"-3", 340));
+	assert(!PhotoPageFromText(L"99999999999999999999999999", 340));
+
+	std::cout << "Slideshow interval and page: normalization (NaN/negative/zero/min/max), "
+		"dot and comma parsing, millisecond rounding, page clamping and rejects passed.\n";
+}
+
+// Какой апскейлер включить на старте: сохранённый выбор главнее, иначе VSR только
+// при доказанном VSR в стартовой цепи профиля, затем ACNet и Pixelated.
+void TestChooseUpscaler() {
+	const std::string vsr(NVIDIA_VFX_VSR_ID);
+	const std::string deblur(VSR_DEBLUR_ID);
+	const std::vector<std::string> withVsr{ "ACNet", deblur, vsr, "Nearest" };
+
+	// Сохранённый выбор в цикле - он и побеждает
+	assert(ChooseUpscalerIndex(withVsr, "ACNet", "Other", true) == 0);
+	assert(ChooseUpscalerIndex(withVsr, deblur, "Other", true) == 1);
+	// Сохранённый = эффект профиля - оригинал профиля
+	assert(ChooseUpscalerIndex(withVsr, "Other", "Other", true) == -1);
+	// Неизвестный сохранённый игнорируется
+	assert(ChooseUpscalerIndex(withVsr, "Gone", "Other", true) == 1);  // VSR+Deblur
+	// Профиль сам VSR: VSR+Deblur всё равно приоритетнее, профильный VSR - оригинал
+	assert(ChooseUpscalerIndex({ vsr }, "", vsr, true) == -1);
+	assert(ChooseUpscalerIndex({ "ACNet", deblur, vsr }, "", vsr, true) == 1);
+	// Профиль Nearest, VSR не доказан: ACNet важнее Nearest
+	assert(ChooseUpscalerIndex({ "ACNet", "Nearest" }, "", "Nearest", false) == 0);
+	// VSR не первым, а позже в профиле - VSR всё равно выбирается
+	assert(ChooseUpscalerIndex({ deblur, vsr }, "", "ACNet", true) == 0);
+	// Профиль без VSR и VSR в цикле - VSR автоматически не выбирается
+	assert(ChooseUpscalerIndex({ deblur, "Nearest" }, "", "Other", false) == 1);
+	// Совсем всё плохо - Nearest; нет ничего - оригинал профиля
+	assert(ChooseUpscalerIndex({ "Nearest" }, "", "Other", false) == 0);
+	assert(ChooseUpscalerIndex({}, "", "Other", false) == -1);
+
+	std::cout << "Upscaler choice: saved wins, profile row, unknown saved, VSR gated by "
+		"a working profile VSR, ACNet, Pixelated and original passed.\n";
+}
+
+// Прозрачное - на чёрный фон перед показом: кадр для цепи непрозрачный BGRA.
+void TestPhotoPixelComposite() {
+	// Прозрачный белый -> чёрный
+	uint8_t white[4] = { 255, 255, 255, 0 };
+	CompositeBgraOverBlack(white, sizeof(white));
+	assert(white[0] == 0 && white[1] == 0 && white[2] == 0 && white[3] == 255);
+
+	// Полупрозрачный красный (a=128) -> половина цвета, округление
+	uint8_t red[4] = { 0, 0, 255, 128 };
+	CompositeBgraOverBlack(red, sizeof(red));
+	assert(red[0] == 0 && red[1] == 0 && red[2] == 128 && red[3] == 255);
+
+	// Непрозрачный не меняется
+	uint8_t opaque[4] = { 10, 20, 30, 255 };
+	CompositeBgraOverBlack(opaque, sizeof(opaque));
+	assert(opaque[0] == 10 && opaque[1] == 20 && opaque[2] == 30 && opaque[3] == 255);
+
+	// Хвост нецелого числа байт не читается и не меняется
+	uint8_t tail[6] = { 255, 255, 255, 0, 7, 9 };
+	CompositeBgraOverBlack(tail, sizeof(tail));
+	assert(tail[0] == 0 && tail[3] == 255 && tail[4] == 7 && tail[5] == 9);
+
+	// Шаг больше ширины: зазор между строками не трогается
+	uint8_t frame[2 * 8] = {};
+	frame[0] = frame[1] = frame[2] = 255;  // строка 0: прозрачный белый
+	frame[3] = 0;
+	frame[4] = frame[5] = frame[6] = frame[7] = 0xAB;  // зазор
+	frame[8] = 1; frame[9] = 2; frame[10] = 3; frame[11] = 255;  // строка 1: непрозрачный
+	frame[12] = frame[13] = frame[14] = frame[15] = 0xCD;  // зазор
+	NormalizeDecodedPhotoBgra(frame, 1, 2, 8);
+	assert(frame[0] == 0 && frame[3] == 255);
+	assert(frame[4] == 0xAB && frame[7] == 0xAB);
+	assert(frame[8] == 1 && frame[11] == 255);
+	assert(frame[12] == 0xCD && frame[15] == 0xCD);
+
+	// Невалидные входы ничего не читают и не пишут
+	NormalizeDecodedPhotoBgra(nullptr, 4, 4, 16);
+	uint8_t untouched[4] = { 1, 2, 3, 4 };
+	NormalizeDecodedPhotoBgra(untouched, 0, 1, 4);
+	NormalizeDecodedPhotoBgra(untouched, 1, 0, 4);
+	NormalizeDecodedPhotoBgra(untouched, 2, 1, 4);  // шаг меньше width * 4
+	assert(untouched[0] == 1 && untouched[1] == 2 && untouched[2] == 3 && untouched[3] == 4);
+
+	std::cout << "Photo pixel composite: transparent and half-transparent over black, "
+		"opaque untouched, tail bytes and row gaps preserved, invalid inputs passed.\n";
+}
+
+// Бюджет видеопамяти: не апскейлить, если нужно больше, чем свободно; Deblur
+// пропускается отдельно, если на VSR хватает.
+void TestPhotoBudget() {
+	// Нулевые размеры и монотонность
+	assert(EstimatePhotoUpscaleBytes(0, 0, true) == 0);
+	assert(EstimatePhotoUpscaleBytes(0, 720, false) == 0);
+	const uint64_t vsr720 = EstimatePhotoUpscaleBytes(1280, 720, false);
+	const uint64_t deblur720 = EstimatePhotoUpscaleBytes(1280, 720, true);
+	const uint64_t vsr8mp = EstimatePhotoUpscaleBytes(2880, 2794, false);
+	const uint64_t deblur8mp = EstimatePhotoUpscaleBytes(2880, 2794, true);
+	assert(vsr720 < deblur720);
+	assert(deblur720 < vsr8mp);
+	assert(vsr8mp < deblur8mp);
+	// Оценка согласована с замерами: 8 МП с Deblur - больше 12 ГиБ, 720p - меньше 4 ГиБ
+	assert(deblur8mp > 12 * GIB && deblur8mp < 17 * GIB);
+	assert(deblur720 < 4 * GIB);
+	assert(vsr8mp > 10 * GIB);
+
+	// Правило экрана: фото не меньше кадра по любой стороне - никакого апскейла
+	assert(DecidePhotoUpscale(3840, 100, 3840, 2160, UINT64_MAX, false, false) == PhotoUpscaleDecision::None);
+	assert(DecidePhotoUpscale(100, 2160, 3840, 2160, UINT64_MAX, false, false) == PhotoUpscaleDecision::None);
+	// Программный адаптер и нулевая свободная память
+	assert(DecidePhotoUpscale(1280, 720, 3840, 2160, UINT64_MAX, true, false) == PhotoUpscaleDecision::None);
+	assert(DecidePhotoUpscale(1280, 720, 3840, 2160, 0, false, false) == PhotoUpscaleDecision::None);
+	assert(DecidePhotoUpscale(0, 0, 3840, 2160, UINT64_MAX, false, false) == PhotoUpscaleDecision::None);
+	// Хватает на всё
+	assert(DecidePhotoUpscale(1280, 720, 3840, 2160, UINT64_MAX, false, false) == PhotoUpscaleDecision::VsrDeblur);
+	// Хватает ровно на VSR - Deblur пропускается
+	assert(DecidePhotoUpscale(1280, 720, 3840, 2160, vsr720, false, false) == PhotoUpscaleDecision::VsrOnly);
+	// Модель в кэше: VSR не просит памяти, Deblur решается по остатку
+	assert(DecidePhotoUpscale(1280, 720, 3840, 2160, deblur720, false, true) == PhotoUpscaleDecision::VsrDeblur);
+	assert(DecidePhotoUpscale(1280, 720, 3840, 2160, 0, false, true) == PhotoUpscaleDecision::VsrOnly);
+
+	std::cout << "Photo budget: estimate monotonic and calibrated, screen rule, software "
+		"adapter, empty memory, VSR-only and cached-model decisions passed.\n";
+}
+
+// Соседи текущей папки для быстрого меню: сортировка без регистра, системный
+// мусор отсеян, текущая видна всегда.
+void TestSiblingFolders() {
+	const fs::path root = fs::temp_directory_path()
+		/ ("magpie-gallery-siblings-" + std::to_string(
+			std::chrono::steady_clock::now().time_since_epoch().count()));
+	std::error_code ec;
+	for (const char* dir : { "A", "b", "c", "$RECYCLE.BIN", "notADir/child" }) {
+		fs::create_directories(PagePath(root, dir), ec);
+		assert(!ec);
+	}
+	std::ofstream(root / "file.txt") << "x";
+
+	// Сортировка без учёта регистра, $RECYCLE.BIN отсеян, файл не каталог
+	auto list = ListSiblingFolders((root / "b").wstring(), 10);
+	assert(list.size() == 4);
+	assert(fs::path(list[0]).filename() == L"A");
+	assert(fs::path(list[1]).filename() == L"b");
+	assert(fs::path(list[2]).filename() == L"c");
+	assert(fs::path(list[3]).filename() == L"notADir");
+
+	// Усечение не выбрасывает текущую, даже если по сортировке она дальше лимита
+	list = ListSiblingFolders((root / "c").wstring(), 2);
+	assert(list.size() == 2);
+	assert(std::any_of(list.begin(), list.end(),
+		[](const std::wstring& path) { return fs::path(path).filename() == L"c"; }));
+
+	// Текущая с другим регистром - та же папка, дубля нет
+	list = ListSiblingFolders((root / "B").wstring(), 10);
+	assert(list.size() == 4);
+	// Завершающий слэш - та же папка, не второй пункт с пустой подписью
+	list = ListSiblingFolders((root / "b").wstring() + L"\\", 10);
+	assert(list.size() == 4);
+	{
+		std::vector<std::wstring> unique = list;
+		std::ranges::sort(unique);
+		assert(std::adjacent_find(unique.begin(), unique.end()) == unique.end());
+	}
+
+	// Отсутствующий родитель и корень диска - пусто
+	assert(ListSiblingFolders((root / "gone" / "sub").wstring(), 10).empty());
+	assert(ListSiblingFolders(L"D:\\", 10).empty());
+
+	fs::remove_all(root, ec);
+	std::cout << "Sibling folders: case-insensitive order, system folder filtered, current "
+		"kept on truncation and by equivalent path, missing parent and drive root empty.\n";
+}
+
 } // namespace
 
 int main() {
 	TestStageCount();
 	TestPlaylist();
+	TestAlbumBatch();
 	TestResumeIndex();
 	TestPrefetchDirection();
 	TestScalePercent();
@@ -546,4 +866,9 @@ int main() {
 	TestWheelPaging();
 	TestStagePlacement();
 	TestPhotoSceneViewport();
+	TestSlideshowIntervalAndPage();
+	TestChooseUpscaler();
+	TestPhotoPixelComposite();
+	TestPhotoBudget();
+	TestSiblingFolders();
 }

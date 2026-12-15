@@ -142,6 +142,25 @@ bool JsonHelper::ReadFloat(
 	return true;
 }
 
+bool JsonHelper::ReadDouble(
+	const rapidjson::GenericObject<true, rapidjson::Value>& obj,
+	const char* name,
+	double& result,
+	bool required
+) noexcept {
+	auto node = obj.FindMember(name);
+	if (node == obj.MemberEnd()) {
+		return !required;
+	}
+
+	if (!node->value.IsNumber()) {
+		return false;
+	}
+
+	result = node->value.GetDouble();
+	return true;
+}
+
 bool JsonHelper::ReadString(
 	const rapidjson::GenericObject<true, rapidjson::Value>& obj,
 	const char* name,

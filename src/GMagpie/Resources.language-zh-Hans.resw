@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!--
     Microsoft ResX Schema
@@ -628,6 +628,18 @@
   </data>
   <data name="Home_Advanced_InlineParams.Header" xml:space="preserve">
     <value>内联效果参数</value>
+  </data>
+  <data name="Home_Advanced_ApiServer.Header" xml:space="preserve">
+    <value>本地放大 API</value>
+  </data>
+  <data name="Home_Advanced_ApiServer.Description" xml:space="preserve">
+    <value>127.0.0.1 上的 HTTP 服务器（默认端口 48123）：接收图片并返回放大后的结果。</value>
+  </data>
+  <data name="Home_Advanced_ApiServerPort.Header" xml:space="preserve">
+    <value>本地 API 端口</value>
+  </data>
+  <data name="Home_Advanced_ApiServerPort.Description" xml:space="preserve">
+    <value>127.0.0.1 上 HTTP 服务器的端口。按 Enter 或离开输入框时应用；正在运行的服务器会以新端口重启。</value>
   </data>
   <data name="Home_Advanced_SimulateExclusiveFullscreen.Description" xml:space="preserve">
     <value>仅适用于全屏模式。启用后可以阻止某些应用的通知和弹窗</value>
@@ -4574,7 +4586,7 @@
     <value>操作</value>
   </data>
   <data name="Home_Gallery_Keys.Description" xml:space="preserve">
-    <value>方向键或鼠标滚轮翻页，Space 暂停，右键或 Num6 打开菜单（放大器、收藏、删除），Insert 添加到收藏，Delete 移到回收站，Esc 退出。快捷键仅在放映窗口处于前台时生效。</value>
+    <value>方向键或鼠标滚轮翻页，Space 暂停，右键或 Num6 打开菜单（放大器、收藏、删除），Insert 添加到收藏，Delete 移到回收站，Esc 退出。快捷键仅在放映窗口处于前台时生效。在主窗口按 Ctrl+V 可从剪贴板打开图片进行放大。</value>
   </data>
   <data name="Home_Gallery_Favorite.Header" xml:space="preserve">
     <value>收藏文件夹</value>
@@ -4639,11 +4651,56 @@
   <data name="Gallery_Menu_Resume" xml:space="preserve">
     <value>继续幻灯片</value>
   </data>
+  <data name="Gallery_Menu_Settings" xml:space="preserve">
+    <value>幻灯片设置…</value>
+  </data>
+  <data name="Gallery_Menu_JumpFolder" xml:space="preserve">
+    <value>跳转到文件夹</value>
+  </data>
+  <data name="Gallery_SwitchFolderEmpty" xml:space="preserve">
+    <value>该文件夹中没有支持的照片</value>
+  </data>
+  <data name="Gallery_SwitchFolderSlow" xml:space="preserve">
+    <value>无法快速扫描该文件夹，请从主窗口打开</value>
+  </data>
+  <data name="Gallery_Settings_Title" xml:space="preserve">
+    <value>幻灯片设置</value>
+  </data>
+  <data name="Gallery_Settings_Interval" xml:space="preserve">
+    <value>间隔（秒）：</value>
+  </data>
+  <data name="Gallery_Settings_Paused" xml:space="preserve">
+    <value>暂停</value>
+  </data>
+  <data name="Gallery_Settings_OK" xml:space="preserve">
+    <value>确定</value>
+  </data>
+  <data name="Gallery_Settings_Cancel" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="Gallery_Settings_HeapChecks" xml:space="preserve">
+    <value>堆检查（诊断）</value>
+  </data>
+  <data name="Gallery_CounterEdit_Title" xml:space="preserve">
+    <value>跳转到照片</value>
+  </data>
+  <data name="Gallery_CounterEdit_Label" xml:space="preserve">
+    <value>照片编号：</value>
+  </data>
+  <data name="Gallery_UnreadablePageToast" xml:space="preserve">
+    <value>无法打开该页面的照片</value>
+  </data>
   <data name="Gallery_Menu_Delete" xml:space="preserve">
     <value>移到回收站</value>
   </data>
   <data name="Gallery_Menu_SaveAs" xml:space="preserve">
     <value>另存为…</value>
+  </data>
+  <data name="Gallery_Menu_CopyUpscaled" xml:space="preserve">
+    <value>复制放大后的图像到剪贴板</value>
+  </data>
+  <data name="Gallery_Menu_CopyOriginal" xml:space="preserve">
+    <value>复制原图到剪贴板</value>
   </data>
   <data name="Gallery_SaveAs_Filter" xml:space="preserve">
     <value>PNG 图像</value>
@@ -4651,8 +4708,14 @@
   <data name="Message_PhotoUpscaleNotReady" xml:space="preserve">
     <value>这张照片的放大尚未完成，请等百分比变为绿色</value>
   </data>
+  <data name="Message_PhotoCopiedToClipboard" xml:space="preserve">
+    <value>图像已复制到剪贴板</value>
+  </data>
   <data name="Gallery_Menu_Stop" xml:space="preserve">
     <value>关闭图库</value>
+  </data>
+  <data name="Gallery_Upscaler_Pixelated" xml:space="preserve">
+    <value>像素化</value>
   </data>
   <data name="Gallery_DeletedToast" xml:space="preserve">
     <value>文件已删除</value>

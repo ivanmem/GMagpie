@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -605,6 +605,18 @@
   </data>
   <data name="Home_Advanced_InlineParams.Header" xml:space="preserve">
     <value>Сделать параметры эффекта встроенными</value>
+  </data>
+  <data name="Home_Advanced_ApiServer.Header" xml:space="preserve">
+    <value>Локальный API апскейла</value>
+  </data>
+  <data name="Home_Advanced_ApiServer.Description" xml:space="preserve">
+    <value>HTTP-сервер на 127.0.0.1 (порт по умолчанию 48123): принимает картинку и возвращает апскейлнутую.</value>
+  </data>
+  <data name="Home_Advanced_ApiServerPort.Header" xml:space="preserve">
+    <value>Порт локального API</value>
+  </data>
+  <data name="Home_Advanced_ApiServerPort.Description" xml:space="preserve">
+    <value>Порт HTTP-сервера на 127.0.0.1. Применяется по нажатии Enter или уходу из поля; включённый сервер перезапускается на новом порту.</value>
   </data>
   <data name="Home_Advanced_SimulateExclusiveFullscreen.Description" xml:space="preserve">
     <value>Применяется только к полноэкранному масштабированию. При включении подавляет определенные уведомления и всплывающие окна приложений</value>
@@ -1474,7 +1486,7 @@
     <value>Управление</value>
   </data>
   <data name="Home_Gallery_Keys.Description" xml:space="preserve">
-    <value>Стрелки или колесо мыши - листать, Space - пауза, правая кнопка или Num6 - меню (апскейлер, избранное, удаление), Insert - в избранное, Delete - в корзину, Esc - выход. Клавиши действуют, пока окно показа в фокусе.</value>
+    <value>Стрелки или колесо мыши - листать, Space - пауза, правая кнопка или Num6 - меню (апскейлер, избранное, удаление), Insert - в избранное, Delete - в корзину, Esc - выход. Клавиши действуют, пока окно показа в фокусе. Ctrl+V в главном окне открывает картинку из буфера обмена в апскейлере.</value>
   </data>
   <data name="Home_Gallery_Favorite.Header" xml:space="preserve">
     <value>Папка избранного</value>
@@ -1539,11 +1551,56 @@
   <data name="Gallery_Menu_Resume" xml:space="preserve">
     <value>Продолжить слайдшоу</value>
   </data>
+  <data name="Gallery_Menu_Settings" xml:space="preserve">
+    <value>Настройки слайдшоу…</value>
+  </data>
+  <data name="Gallery_Menu_JumpFolder" xml:space="preserve">
+    <value>Перейти в папку</value>
+  </data>
+  <data name="Gallery_SwitchFolderEmpty" xml:space="preserve">
+    <value>В этой папке нет поддерживаемых фото</value>
+  </data>
+  <data name="Gallery_SwitchFolderSlow" xml:space="preserve">
+    <value>Не удалось быстро обойти папку - открой её из главного окна</value>
+  </data>
+  <data name="Gallery_Settings_Title" xml:space="preserve">
+    <value>Настройки слайдшоу</value>
+  </data>
+  <data name="Gallery_Settings_Interval" xml:space="preserve">
+    <value>Интервал, с:</value>
+  </data>
+  <data name="Gallery_Settings_Paused" xml:space="preserve">
+    <value>Пауза</value>
+  </data>
+  <data name="Gallery_Settings_OK" xml:space="preserve">
+    <value>ОК</value>
+  </data>
+  <data name="Gallery_Settings_Cancel" xml:space="preserve">
+    <value>Отмена</value>
+  </data>
+  <data name="Gallery_Settings_HeapChecks" xml:space="preserve">
+    <value>Проверки кучи (диагностика)</value>
+  </data>
+  <data name="Gallery_CounterEdit_Title" xml:space="preserve">
+    <value>Перейти к фото</value>
+  </data>
+  <data name="Gallery_CounterEdit_Label" xml:space="preserve">
+    <value>Номер фото:</value>
+  </data>
+  <data name="Gallery_UnreadablePageToast" xml:space="preserve">
+    <value>Фото на этой странице не открывается</value>
+  </data>
   <data name="Gallery_Menu_Delete" xml:space="preserve">
     <value>Удалить в корзину</value>
   </data>
   <data name="Gallery_Menu_SaveAs" xml:space="preserve">
     <value>Сохранить как…</value>
+  </data>
+  <data name="Gallery_Menu_CopyUpscaled" xml:space="preserve">
+    <value>Копировать апскейлнутую в буфер</value>
+  </data>
+  <data name="Gallery_Menu_CopyOriginal" xml:space="preserve">
+    <value>Копировать оригинал в буфер</value>
   </data>
   <data name="Gallery_SaveAs_Filter" xml:space="preserve">
     <value>Изображение PNG</value>
@@ -1551,8 +1608,14 @@
   <data name="Message_PhotoUpscaleNotReady" xml:space="preserve">
     <value>Апскейл этого фото ещё не готов - подождите, пока процент станет зелёным</value>
   </data>
+  <data name="Message_PhotoCopiedToClipboard" xml:space="preserve">
+    <value>Картинка скопирована в буфер обмена</value>
+  </data>
   <data name="Gallery_Menu_Stop" xml:space="preserve">
     <value>Закрыть галерею</value>
+  </data>
+  <data name="Gallery_Upscaler_Pixelated" xml:space="preserve">
+    <value>Пиксельный</value>
   </data>
   <data name="Gallery_DeletedToast" xml:space="preserve">
     <value>Файл удалён</value>

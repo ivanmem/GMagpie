@@ -1,5 +1,7 @@
 #include "pch.h"
 #include "PhotoFrameSource.h"
+#include "PhotoFileCheck.h"
+#include "PhotoPixelComposite.h"
 #include "BackendDescriptorStore.h"
 #include "DeviceResources.h"
 #include "DirectXHelper.h"
@@ -9,6 +11,7 @@
 #include "StrHelper.h"
 #include "Win32Helper.h"
 #include <robuffer.h>
+#include <wincodec.h>
 #include <fstream>
 #include <winrt/Windows.Graphics.Imaging.h>
 #include <winrt/Windows.Storage.h>
@@ -291,6 +294,35 @@ FrameSourceState PhotoFrameSource::_Update() noexcept {
 	return FrameSourceState::NewFrame;
 }
 
+bool PhotoFrameSource::IsDecodableFile(const std::wstring& path) noexcept {
+	try {
+		winrt::com_ptr<IWICImagingFactory> wic =
+			winrt::try_create_instance<IWICImagingFactory>(CLSID_WICImagingFactory);
+		if (!wic) {
+			return false;
+		}
+		winrt::com_ptr<IWICBitmapDecoder> decoder;
+		if (FAILED(wic->CreateDecoderFromFilename(path.c_str(), nullptr, GENERIC_READ,
+			WICDecodeMetadataCacheOnDemand, decoder.put()))) {
+			return false;
+		}
+		winrt::com_ptr<IWICBitmapFrameDecode> frame;
+		if (FAILED(decoder->GetFrame(0, frame.put()))) {
+			return false;
+		}
+		UINT width = 0, height = 0;
+		return SUCCEEDED(frame->GetSize(&width, &height)) && width > 0 && height > 0;
+	} catch (...) {
+		return false;
+	}
+}
+
+// Свободная обёртка для GMagpie: заголовок класса не входит в include-каталог Core,
+// который видит проект GMagpie
+bool IsDecodablePhotoFile(const std::wstring& path) noexcept {
+	return PhotoFrameSource::IsDecodableFile(path);
+}
+
 bool PhotoFrameSource::DecodeCanvas(const std::wstring& path, Canvas& out, SIZE fitTo) noexcept {
 	std::string pathUtf8 = StrHelper::UTF16ToUTF8(path);
 	try {
@@ -313,10 +345,10 @@ bool PhotoFrameSource::DecodeCanvas(const std::wstring& path, Canvas& out, SIZE 
 
 		// Ориентация по EXIF и единый BGRA8 (он же DXGI B8G8R8A8) — тот формат,
 		// который цепь эффектов получает от всех источников захвата; профиль — sRGB.
-		// AlphaMode::Ignore: фотография непрозрачна, а цепь и представление считают
-		// B8G8R8A8 straight (не premultiplied). От premultiplied или webp с альфой
-		// полупрозрачные области подмешают предыдущий кадр и исказят цвет. Ниже
-		// alpha принудительно выставляется в 255.
+		// AlphaMode::Straight: альфа должна быть носителем прозрачности по контракту
+		// (Ignore её не обязуется сохранять). Прозрачные пиксели ниже компонуются над
+		// чёрным, а альфа выставляется в 255: цепь и представление считают кадр
+		// непрозрачным straight BGRA.
 		wgi::BitmapTransform transform;
 		if (fitTo.cx > 0 && fitTo.cy > 0) {
 			// Масштаб один на обе стороны, поэтому его можно считать по ориентированному размеру, а применять
@@ -330,11 +362,14 @@ bool PhotoFrameSource::DecodeCanvas(const std::wstring& path, Canvas& out, SIZE 
 			}
 		}
 		wgi::SoftwareBitmap bitmap = decoder.GetSoftwareBitmapAsync(
-			wgi::BitmapPixelFormat::Bgra8, wgi::BitmapAlphaMode::Ignore,
+			wgi::BitmapPixelFormat::Bgra8, wgi::BitmapAlphaMode::Straight,
 			transform, wgi::ExifOrientationMode::RespectExifOrientation,
 			wgi::ColorManagementMode::ColorManageToSRgb).get();
 		if (bitmap.BitmapPixelFormat() != wgi::BitmapPixelFormat::Bgra8) {
-			bitmap = wgi::SoftwareBitmap::Convert(bitmap, wgi::BitmapPixelFormat::Bgra8);
+			// Формат конвертации меняем вместе с альфой: после Convert альфа
+			// обязана остаться straight, иначе rgb*a/255 для premultiplied неверен
+			bitmap = wgi::SoftwareBitmap::Convert(bitmap, wgi::BitmapPixelFormat::Bgra8,
+				wgi::BitmapAlphaMode::Straight);
 		}
 
 		const uint32_t width = static_cast<uint32_t>(bitmap.PixelWidth());
@@ -364,7 +399,8 @@ bool PhotoFrameSource::DecodeCanvas(const std::wstring& path, Canvas& out, SIZE 
 		const uint32_t stride = static_cast<uint32_t>(plane.Stride);
 		// Ссылку держим живой всё время чтения, иначе память под указателем разблокируют
 		auto bufferReference = planeBuffer.CreateReference();
-		uint8_t* pixels = bufferReference.data();
+		// Плоскость может начинаться не с нулевого байта буфера (как в WebP/GIF-ветках)
+		uint8_t* pixels = bufferReference.data() + plane.StartIndex;
 		if (!pixels) {
 			Logger::Get().Error(fmt::format("Указатель пикселей пуст ({})", pathUtf8));
 			return false;
@@ -379,17 +415,16 @@ bool PhotoFrameSource::DecodeCanvas(const std::wstring& path, Canvas& out, SIZE 
 			const uint8_t* src = pixels + (size_t)y * stride;
 			uint8_t* dst = out.pixels.data() + (size_t)y * width * 4;
 			memcpy(dst, src, (size_t)width * 4);
-			// Непрозрачно: в webp альфа-канал может быть заполнен, ниже ожидается straight
-			for (uint32_t x = 3; x < width * 4; x += 4) {
-				dst[x] = 0xFF;
-			}
 		}
+		// Прозрачное - на чёрный фон, альфа 255: кадр для цепи непрозрачный
+		NormalizeDecodedPhotoBgra(out.pixels.data(), width, height, width * 4);
 
 		out.width = width;
 		out.height = height;
 		out.path = path;
 
-		Logger::Get().Info(fmt::format("Фотография декодирована: {} ({}x{})", pathUtf8, width, height));
+		Logger::Get().Info(fmt::format("Фотография декодирована: {} ({}x{}, stride {}, буфер {} байт)",
+			pathUtf8, width, height, stride, out.pixels.size()));
 		return true;
 	} catch (const winrt::hresult_error& e) {
 		Logger::Get().ComError(fmt::format("Не удалось декодировать фотографию ({})", pathUtf8), e.code());
@@ -450,10 +485,10 @@ bool PhotoFrameSource::_OpenWebp(const wgi::BitmapDecoder& decoder, const std::w
 uint32_t PhotoFrameSource::_ComposeGifFrame(GifPlayer& player) {
 	const uint32_t rowBytes = player.width * 4;
 	if (!player.webpDelays.empty()) {
-		// WebP: кадр уже полный, просто копия непрозрачного BGRA
+		// WebP: кадр уже полный, копия BGRA с композитом над чёрным
 		const wgi::BitmapFrame frame = player.decoder.GetFrameAsync(player.index).get();
 		const wgi::SoftwareBitmap bitmap = frame.GetSoftwareBitmapAsync(wgi::BitmapPixelFormat::Bgra8,
-			wgi::BitmapAlphaMode::Ignore, wgi::BitmapTransform(), wgi::ExifOrientationMode::IgnoreExifOrientation,
+			wgi::BitmapAlphaMode::Straight, wgi::BitmapTransform(), wgi::ExifOrientationMode::IgnoreExifOrientation,
 			wgi::ColorManagementMode::ColorManageToSRgb).get();
 		const wgi::BitmapBuffer buffer = bitmap.LockBuffer(wgi::BitmapBufferAccessMode::Read);
 		const wgi::BitmapPlaneDescription plane = buffer.GetPlaneDescription(0);
@@ -464,9 +499,8 @@ uint32_t PhotoFrameSource::_ComposeGifFrame(GifPlayer& player) {
 		for (uint32_t y = 0; y < rows; ++y) {
 			uint8_t* dst = player.canvas.data() + size_t(y) * rowBytes;
 			memcpy(dst, reference.data() + plane.StartIndex + size_t(y) * plane.Stride, bytes);
-			for (size_t x = 3; x < bytes; x += 4) {
-				dst[x] = 0xFF;
-			}
+			// Кадр полный и straight: прозрачное - на чёрный, альфа 255
+			CompositeBgraOverBlack(dst, bytes);
 		}
 		const uint32_t delay = player.webpDelays[player.index];
 		player.index = (player.index + 1) % player.frameCount;

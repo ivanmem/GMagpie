@@ -129,6 +129,10 @@
     <ClInclude Include="include\WindowBase.h" />
     <ClInclude Include="include\WindowHelper.h" />
     <ClInclude Include="include\Event.h" />
+    <ClInclude Include="include\PhotoFileCheck.h" />
+    <ClInclude Include="include\PhotoPixelComposite.h" />
+    <ClInclude Include="include\PhotoPageId.h" />
+    <ClInclude Include="include\PhotoBudget.h" />
     <ClInclude Include="OverlayDrawer.h" />
     <ClInclude Include="IndependentOverlayLayer.h" />
     <ClInclude Include="PresenterBase.h" />
@@ -162,6 +166,7 @@
     <ClInclude Include="include\XeSSFGParameters.h" />
     <ClInclude Include="TextureHelper.h" />
     <ClInclude Include="ClipboardHelper.h" />
+    <ClInclude Include="include\ClipboardImage.h" />
     <ClInclude Include="YasHelper.h" />
     <ClInclude Include="DLSSSRUpscaler.h" />
     <ClInclude Include="include\DLSSSRParameters.h" />
@@ -347,9 +352,13 @@
     <ClCompile Include="NvidiaVfxFrameGenerator.cpp" />
     <ClCompile Include="$(VFXProxyDir)\NVVideoEffectsProxy.cpp" Condition="($(EnableRTXVideoDenoise) Or $(EnableNvidiaVfx)) And '$(Platform)' == 'x64'">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <!-- LTCG падает C1001 на кодогенерации этих SDK-обёрток (см. HANDOVER);
+           для прокси выигрыша от whole-program optimization нет -->
+      <WholeProgramOptimization>false</WholeProgramOptimization>
     </ClCompile>
     <ClCompile Include="$(VFXProxyDir)\nvCVImageProxy.cpp" Condition="($(EnableRTXVideoDenoise) Or $(EnableNvidiaVfx)) And '$(Platform)' == 'x64'">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <WholeProgramOptimization>false</WholeProgramOptimization>
     </ClCompile>
     <ClCompile Include="$(FSR3SdkDir)\Kits\FidelityFX\api\internal\ffx_assert.cpp" Condition="$(EnableAmdOpticalFlow) And '$(Platform)' == 'x64'">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>

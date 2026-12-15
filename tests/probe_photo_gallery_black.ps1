@@ -110,7 +110,7 @@ $targetPid = [uint32]$launched.Id
 
 $out = [IntPtr]::Zero
 for ($i = 0; $i -lt 200; $i++) {
-    $out = [B]::FindForPid('Window_Magpie_967EB565-6F73-4E94-AE53-00CC42592A22', $targetPid)
+    $out = [B]::FindForPid('Window_GMagpie_967EB565-6F73-4E94-AE53-00CC42592A22', $targetPid)
     if ($out -ne [IntPtr]::Zero) { break }
     Start-Sleep -Milliseconds 50
 }

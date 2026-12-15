@@ -8,6 +8,7 @@
 #include "AutoStartHelper.h"
 #include "CommonSharedConstants.h"
 #include "FileDialogHelper.h"
+#include "GalleryService.h"
 #include "LocalizationService.h"
 #include "Logger.h"
 #include "RtssService.h"
@@ -456,6 +457,34 @@ void SettingsViewModel::IsInlineParams(bool value) {
 	if (settings.IsInlineParams() == value) return;
 	settings.IsInlineParams(value);
 	RaisePropertyChanged(L"IsInlineParams");
+}
+
+bool SettingsViewModel::IsGalleryApiServer() const noexcept {
+	return AppSettings::Get().GalleryApiServer();
+}
+
+void SettingsViewModel::IsGalleryApiServer(bool value) {
+	// Неудачный старт (порт занят) откатывает тоггл: настройка не сохранена
+	GalleryService::Get().SetApiServerEnabled(value);
+	RaisePropertyChanged(L"IsGalleryApiServer");
+}
+
+double SettingsViewModel::GalleryApiPort() const noexcept {
+	return static_cast<double>(AppSettings::Get().GalleryApiPort());
+}
+
+void SettingsViewModel::GalleryApiPort(double value) {
+	// NumberBox коммитит значение по Enter/потере фокуса; здесь только целое 1..65535
+	// (NaN и бесконечность отсекаются сравнением диапазона, каст — только внутри него)
+	const bool valid = value >= 1.0 && value <= 65535.0 &&
+		value == static_cast<double>(static_cast<int32_t>(value));
+	if (valid) {
+		// Неудача (порт занят) откатывает значение и, если сервер в итоге
+		// остановился, обновляет и тоггл
+		GalleryService::Get().SetApiServerPort(static_cast<uint32_t>(value));
+	}
+	RaisePropertyChanged(L"GalleryApiPort");
+	RaisePropertyChanged(L"IsGalleryApiServer");
 }
 
 bool SettingsViewModel::IsDeveloperMode() const noexcept {
