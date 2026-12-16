@@ -8,6 +8,7 @@
 #include "GalleryService.h"
 #include "Logger.h"
 #include "NvidiaVfxParameters.h"
+#include "PhotoBudget.h"
 #include "PhotoFileCheck.h"
 #include "PhotoPageId.h"
 #include "ScalingService.h"
@@ -146,7 +147,8 @@ bool IsSupportedPhoto(std::wstring_view path) {
 // сборках с включённым RTX Video (MP_ENABLE_RTX_VIDEO_DENOISE), иначе выбор убивал
 // сессию на инициализации рендерера. Остальные проверяются на доступность при
 // запуске галереи (GetEffect + CanScale); отсутствующий — пропускается с логом.
-// В меню остались только ACNet (нейросетевой апскейлер, единственный конкурент VSR) и VSR; прочие
+// В меню остались только ACNet (нейросетевой апскейлер, единственный конкурент VSR),
+// Anime4K GAN x3 L (аниме и линейные рисунки) и VSR; прочие
 // ресемплеры (Lanczos, Jinc, NIS) скрыты по просьбе пользователя. Оригинал профиля - всегда первая строка.
 // Не эффект, а сочетание: RTX VSR в режиме Deblur (тот же размер, снимает мыло) и затем обычный RTX VSR.
 // На мыльных фото и анимациях один VSR почти не отличается от простого увеличения
@@ -154,6 +156,7 @@ static constexpr std::string_view VSR_DEBLUR_ID = "RTXVideo\\RTXVideo_VSR+Deblur
 
 static const std::vector<std::string> UPSCALER_CANDIDATES = {
 	"ACNet"
+	, std::string(ANIME4K_GAN_X3_ID)
 #ifdef MP_ENABLE_RTX_VIDEO_DENOISE
 	, std::string(NVIDIA_VFX_VSR_ID)
 	, std::string(VSR_DEBLUR_ID)
@@ -166,6 +169,11 @@ static const std::vector<std::string> UPSCALER_CANDIDATES = {
 // «Папка\\Имя» показываем без папки, у VSR — принятое короткое имя «RTX VSR».
 // В конфигурацию и сравнения уходит по-прежнему полный id.
 static std::wstring UpscalerDisplayName(const std::string& name) {
+	// Брендовые короткие имена: полное имя каталога («Anime4K Upscale GAN x3 L»)
+	// не помещается в меню, а переводить название продукта нечего
+	if (name == ANIME4K_GAN_X3_ID) {
+		return L"Anime4K GAN x3 L";
+	}
 	std::string shown = name;
 	if (const auto sep = shown.rfind('\\'); sep != std::string::npos) {
 		shown = shown.substr(sep + 1);
@@ -1494,6 +1502,7 @@ int GalleryService::_MapApiUpscaler(const std::wstring& name) {
 	if (lower == L"vsr-deblur" || lower == L"vsr+deblur") return findCycle(std::string(VSR_DEBLUR_ID));
 	if (lower == L"vsr") return findCycle(std::string(NVIDIA_VFX_VSR_ID));
 	if (lower == L"acnet") return findCycle("ACNet");
+	if (lower == L"anime") return findCycle(std::string(ANIME4K_GAN_X3_ID));
 	if (lower == L"pixelated" || lower == L"pixel" || lower == L"nearest") return findCycle("Nearest");
 	return -2;
 }

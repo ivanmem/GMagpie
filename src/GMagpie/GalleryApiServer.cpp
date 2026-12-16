@@ -645,7 +645,7 @@ void GalleryApiServer::_HandleClient(uint64_t clientHandle) noexcept {
 		SendResponse(client, 400, ErrorJson("format must be jpeg or png"));
 		return;
 	}
-	static const std::vector<std::string> knownUpscalers{ "", "vsr", "vsr-deblur", "acnet", "pixelated", "original" };
+	static const std::vector<std::string> knownUpscalers{ "", "vsr", "vsr-deblur", "acnet", "anime", "pixelated", "original" };
 	if (std::ranges::find(knownUpscalers, ToLowerAscii(upscaler)) == knownUpscalers.end()) {
 		SendResponse(client, 400, ErrorJson("unknown upscaler"));
 		return;

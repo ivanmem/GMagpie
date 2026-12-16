@@ -1,7 +1,7 @@
 <p align="center"><img src="./src/GMagpie/Icons/SVG/Magpie%20Icon%20Full%20Disabled.svg" width="150" height="150" alt="GMagpie"></p>
 <h1 align="center">GMagpie</h1>
 
-**Версия 0.3.0** · [Скачать](https://github.com/ivanmem/GMagpie/releases/tag/v0.3.0-experimental) · [Заметки к выпуску](docs/RELEASE_NOTES_v0.3.0-experimental.md)
+**Версия 0.4.0** · [Скачать](https://github.com/ivanmem/GMagpie/releases/tag/v0.4.0-experimental) · [Заметки к выпуску](docs/RELEASE_NOTES_v0.4.0-experimental.md)
 
 GMagpie - полноэкранная фотогалерея для Windows с апскейлом фото через RTX Video и другие эффекты. Это неофициальный форк [Magpie Experimental](https://github.com/SAOG0721/Magpie): галерея берёт его цепочку эффектов, но подаёт в неё исходные пиксели файла, а не захват окна просмотрщика. В основе лежит [Blinue/Magpie](https://github.com/Blinue/Magpie).
 
@@ -57,7 +57,7 @@ Content-Type: application/json
 - `image` — data URL или base64 (обязательно);
 - `maxWidth`, `maxHeight` — ящик результата с сохранением пропорций (по умолчанию 1536×1536);
 - `format` — `jpeg` (по умолчанию, качество 85) или `png`; `quality` — для jpeg;
-- `upscaler` — `vsr`, `vsr-deblur`, `acnet`, `pixelated`, `original` или пусто (выбор галереи).
+- `upscaler` — `vsr`, `vsr-deblur`, `acnet`, `anime`, `pixelated`, `original` или пусто (выбор галереи).
 
 Ответ: `{"image": "data:...", "width": ..., "height": ...}`.
 Ошибки: `{"error": "..."}` с кодами 400/401/403/404/409/413/500/503.

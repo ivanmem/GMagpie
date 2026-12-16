@@ -7,6 +7,7 @@
 #include "EffectHelper.h"
 #include "EffectsProfiler.h"
 #include "Logger.h"
+#include "PhotoBudget.h"
 #include "ScalingOptions.h"
 #include "ScalingWindow.h"
 #include "StrHelper.h"
@@ -783,7 +784,8 @@ bool EffectDrawer::UpdateParameters(
 
 // Предельная длина стороны промежуточных текстур эффект-цепи фото-сессии (заметно ниже D3D11 16384, заодно ограничивает VRAM).
 // Это просто предохранитель от того, чтобы большая фотография убила сессию, а не политика качества картинки.
-constexpr LONG MAX_PHOTO_EFFECT_TEXTURE_DIM = 8192;
+// Число одно на всё дерево (PhotoBudget.h): им же считает стадии Renderer и бюджет апскейла.
+constexpr LONG MAX_PHOTO_EFFECT_TEXTURE_DIM = static_cast<LONG>(PHOTO_CHAIN_TEXTURE_LIMIT);
 
 SIZE EffectDrawer::CalcOutputSize(
 	const EffectDesc& desc,

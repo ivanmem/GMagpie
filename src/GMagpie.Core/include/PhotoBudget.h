@@ -1,7 +1,30 @@
 #pragma once
 #include <cstdint>
+#include <string_view>
 
 namespace GMagpie {
+
+// Предел стороны промежуточной текстуры фото-цепочки (заметно ниже D3D11 16384
+// и заодно ограничивает VRAM). Один на всё дерево: Renderer считает стадии,
+// EffectDrawer сжимает выход при упоре, бюджет апскейла пропускает страницу.
+inline constexpr uint32_t PHOTO_CHAIN_TEXTURE_LIMIT = 8192;
+
+// Единственный вариант Anime4K в списке апскейлеров галереи: GAN x3 L (один
+// эффект, 8 проходов, фиксированный выход 3×). Кратность заложена в UV, поэтому
+// предохранитель цепи не должен его сжимать. Имя одно на всё дерево.
+inline constexpr std::string_view ANIME4K_GAN_X3_ID = "Anime4K\\Anime4K_Upscale_GAN_x3_L";
+
+// true - фиксированная кратность multiplier уже не влезает в предел стороны
+// текстуры: пропорциональное сжатие предохранителем сдвинет и обрежет кадр,
+// лучше показать оригинал.
+inline bool FixedUpscaleExceedsChainLimit(uint32_t width, uint32_t height,
+	uint32_t multiplier) noexcept {
+	if (width == 0 || height == 0 || multiplier == 0) {
+		return false;
+	}
+	return static_cast<uint64_t>(width) * multiplier > PHOTO_CHAIN_TEXTURE_LIMIT
+		|| static_cast<uint64_t>(height) * multiplier > PHOTO_CHAIN_TEXTURE_LIMIT;
+}
 
 // Оценка памяти под апскейл страницы. Калибрована по живым замерам:
 // 0,92 МП (1280x720): VSR 1,86 ГБ, VSR+Deblur 2,67 ГБ;

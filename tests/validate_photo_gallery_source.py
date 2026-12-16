@@ -480,6 +480,31 @@ def run_checks():
           "builds where the native RTX Video backend is compiled in (offering it in a build "
           "without the SDK killed the session on selection), gated again by the runtime "
           "availability check that skips machines without the VFX runtime")
+    check("anime4k-in-upscaler-cycle",
+          "std::string(ANIME4K_GAN_X3_ID)" in candidates
+          and 'if (lower == L"anime") return findCycle(std::string(ANIME4K_GAN_X3_ID));'
+              in body(gallery, "int GalleryService::_MapApiUpscaler("),
+          "the user asked for Anime4K in the upscaler picker: GAN x3 L must be a cycle "
+          "candidate and reachable by its API name anime; the effect id is one shared "
+          "constant (PhotoBudget.h), so the menu and the API cannot drift apart")
+    upscaler_whitelist = re.search(r"knownUpscalers\{([^}]*)\}", api_server)
+    check("anime-in-api-whitelist",
+          upscaler_whitelist is not None and '"anime"' in upscaler_whitelist.group(1),
+          "the HTTP layer has its own whitelist of upscaler names: without anime there, "
+          "the request is rejected with 400 before _MapApiUpscaler runs, so adding the "
+          "alias to the mapper alone would leave the API broken")
+    guard_body = body(renderer, "size_t Renderer::_BudgetLimitedStages(")
+    guard_at = guard_body.find("FixedUpscaleExceedsChainLimit(")
+    budget_at = guard_body.find("DecidePhotoUpscale(")
+    check("anime4k-chain-limit-guard",
+          guard_at >= 0 and budget_at >= 0 and guard_at < budget_at
+          and "ANIME4K_GAN_X3_ID" in guard_body
+          and "for (size_t i = 0; i < keep; ++i)" in guard_body[:guard_at]
+          and "CalcOutputSize(" in guard_body[guard_at:],
+          "Anime4K x3 writes its 3x ratio into UV: when the chain safeguard clamps the "
+          "output the picture shifts and gets cropped. The guard must sit inside the walk "
+          "over the kept stages (the effect need not be first in the profile chain) and "
+          "bail out to the original before the VRAM decision")
 
     mouse = body(gallery, "LRESULT CALLBACK GalleryService::_MouseHookProc(")
     check("wheel-data-source",
@@ -907,6 +932,13 @@ REGRESSIONS = {
         [("\t, std::string(NVIDIA_VFX_VSR_ID)", "")]),
     "acnet-in-upscaler-cycle": ("GMagpie/GalleryService.cpp",
         [("\t\"ACNet\"\n", "\t\"Bicubic\"\n")]),
+    "anime4k-in-upscaler-cycle": ("GMagpie/GalleryService.cpp",
+        [("\t, std::string(ANIME4K_GAN_X3_ID)\n", "")]),
+    "anime-in-api-whitelist": ("GMagpie/GalleryApiServer.cpp",
+        [('"anime", ', "")]),
+    "anime4k-chain-limit-guard": ("GMagpie.Core/Renderer.cpp",
+        [("if (std::string_view(_photoEffectOptionsAll[i].name) == ANIME4K_GAN_X3_ID",
+          "if (false")]),
     "cycle-dedup-profile-effect": ("GMagpie/GalleryService.cpp",
         [("\tstd::erase(_upscalerCycle, _originalFirst[0].name);\n", "")]),
     "delete-goes-to-recycle-bin": ("GMagpie/GalleryService.cpp",

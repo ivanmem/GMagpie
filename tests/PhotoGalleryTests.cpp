@@ -798,8 +798,19 @@ void TestPhotoBudget() {
 	assert(DecidePhotoUpscale(1280, 720, 3840, 2160, deblur720, false, true) == PhotoUpscaleDecision::VsrDeblur);
 	assert(DecidePhotoUpscale(1280, 720, 3840, 2160, 0, false, true) == PhotoUpscaleDecision::VsrOnly);
 
+	// Фиксированная кратность Anime4K x3: граница предела стороны текстуры 8192
+	assert(!FixedUpscaleExceedsChainLimit(2730, 1000, 3));  // 8190 влезает
+	assert(FixedUpscaleExceedsChainLimit(2731, 1000, 3));   // 8193 не влезает
+	assert(!FixedUpscaleExceedsChainLimit(1000, 2730, 3));  // портретная сторона тоже
+	assert(FixedUpscaleExceedsChainLimit(1000, 2731, 3));
+	assert(!FixedUpscaleExceedsChainLimit(8192, 1, 1));     // ровно предел - влезает
+	assert(FixedUpscaleExceedsChainLimit(8193, 1, 1));
+	assert(!FixedUpscaleExceedsChainLimit(0, 0, 3));        // размер неизвестен - не мешаем
+	assert(!FixedUpscaleExceedsChainLimit(100, 100, 0));
+	assert(std::string_view(ANIME4K_GAN_X3_ID) == "Anime4K\\Anime4K_Upscale_GAN_x3_L");
+
 	std::cout << "Photo budget: estimate monotonic and calibrated, screen rule, software "
-		"adapter, empty memory, VSR-only and cached-model decisions passed.\n";
+		"adapter, empty memory, VSR-only and cached-model decisions, Anime4K x3 chain limit passed.\n";
 }
 
 // Соседи текущей папки для быстрого меню: сортировка без регистра, системный

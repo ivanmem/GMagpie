@@ -5361,8 +5361,7 @@ size_t CalcPhotoEffectStages(const std::vector<EffectOption>& effects,
 	};
 	// Согласовано с «предохранителем» в EffectDrawer: промежуточная текстура больше этой стороны сжимается пропорционально,
 	// а эффекты с кратностью в UV (ACNet и т. п.) при сжатии дают сдвиг увеличения и обрезку.
-	constexpr LONG MAX_CHAIN_TEXTURE_DIM = 8192;
-
+	// Константа общая с EffectDrawer и бюджетом апскейла (PhotoBudget.h).
 	SIZE size = srcSize;
 	for (size_t i = 0; i < effects.size(); ++i) {
 		if (size.cx >= target.cx && size.cy >= target.cy) {
@@ -5371,7 +5370,8 @@ size_t CalcPhotoEffectStages(const std::vector<EffectOption>& effects,
 		}
 		const SIZE next = EffectDrawer::CalcOutputSize(descs[i], effects[i], size);
 		if (next.cx <= 0 || next.cy <= 0
-			|| next.cx > MAX_CHAIN_TEXTURE_DIM || next.cy > MAX_CHAIN_TEXTURE_DIM) {
+			|| next.cx > static_cast<LONG>(PHOTO_CHAIN_TEXTURE_LIMIT)
+			|| next.cy > static_cast<LONG>(PHOTO_CHAIN_TEXTURE_LIMIT)) {
 			// Размер непредсказуем или даёт промежуточный выход за предел: оставляем прочие стадии —
 			// закроет цепь нормализующая стадия; это лучше, чем деформировать работающие
 			break;
@@ -5385,6 +5385,26 @@ size_t CalcPhotoEffectStages(const std::vector<EffectOption>& effects,
 // 0 - не апскейлить: показываем оригинал, состояние «не нужен».
 size_t Renderer::_BudgetLimitedStages(size_t keep, UINT width, UINT height) noexcept {
 	if (!ScalingWindow::Get().Options().photoSession) return keep;
+	// Anime4K x3 закладывает кратность в UV: если предохранитель цепи сожмёт
+	// выход, кадр съедет и обрежется. Считаем размер на входе стадии (эффект
+	// может быть не первым в цепи профиля) и лучше показываем оригинал.
+	if (keep > 0 && keep <= _photoEffectOptionsAll.size()
+		&& keep <= _photoEffectDescsAll.size()) {
+		SIZE size{ static_cast<LONG>(width), static_cast<LONG>(height) };
+		for (size_t i = 0; i < keep; ++i) {
+			if (std::string_view(_photoEffectOptionsAll[i].name) == ANIME4K_GAN_X3_ID
+				&& FixedUpscaleExceedsChainLimit(
+					static_cast<uint32_t>(std::max(0L, size.cx)),
+					static_cast<uint32_t>(std::max(0L, size.cy)), 3)) {
+				Logger::Get().Info(fmt::format(
+					"Фото: Anime4K x3 не влезает в предел текстуры ({}x{}) - апскейл пропущен",
+					width, height));
+				return 0;
+			}
+			size = EffectDrawer::CalcOutputSize(_photoEffectDescsAll[i], _photoEffectOptionsAll[i], size);
+			if (size.cx <= 0 || size.cy <= 0) break;
+		}
+	}
 	const RECT frame = ScalingWindow::Get().RendererRect();
 	const SIZE effective = PhotoEffectiveFrameSize(frame);
 	// Одно значение на решение и на лог: между двумя вызовами бюджет мог измениться
