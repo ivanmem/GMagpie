@@ -789,3 +789,9 @@ foreground-окно — сначала ALT + `SetForegroundWindow` на окно
 - Живой API-тест: в текущем конфиге секции галереи не было (galleryApi-ключей ноль), для теста временно добавлены galleryApiServer=true и galleryApiPort=48123, после теста конфиг восстановлен байт-в-байт из бэкапа (hash совпал, ключей снова ноль). /health 200; `anime` на 1800x1200 с ящиком 6000 отличается от `original` (апскейл реально применён); в цикле 5 апскейлеров (было 4); `bogusname` → 400 unknown upscaler; `original` → 200.
 - Ограничение живого теста guard: экран 2560x1600; Anime4K первым эффектом даёт 3×source ≤ 7677 < 8192, а фото ≥ экрана отсекается раньше guard, поэтому на 2800x1000 anime == original. Путь guard покрыт CPU-тестом `FixedUpscaleExceedsChainLimit` и инвариантом `anime4k-chain-limit-guard`; достижим, когда Anime4K не первый в цепи профиля (например [ACNet, Anime4K] с большим ящиком).
 - Меню и сохранение выбора живьём не проверялись: UI-автоматизация запрещена пользователем; путь сохранения не менялся (строка id эффекта в GalleryUpscaler). Коммит и релиз не делались - пользователь не просил.
+### 2026-12-17: релиз GMagpie v0.4.0 опубликован
+
+- Коммит e584fa61, тег v0.4.0-experimental перемещён с upstream 68226643 на него и запушен; main запушен.
+- Сборка: scripts/Build-Release.ps1 -PrepareRelease -Version 0.4.0.
+- Asset GMagpie-Experimental-x64.zip: 62539493 байт, sha256 2E46F22112F63CF83FF24D4904F445E7BAF33BA3FE1BFA14192C6E0CCAB2D85B; GitHub Release "GMagpie v0.4.0" в ivanmem/GMagpie (notes из docs/RELEASE_NOTES_v0.4.0-experimental.md), Latest.
+- bin\x64\Release не обновлён релизной сборкой: запущенный пользователем экземпляр держит exe; обновить после его закрытия.
